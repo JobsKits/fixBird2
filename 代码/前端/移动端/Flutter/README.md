@@ -44,7 +44,7 @@ flutter build web \
 
 构建目录为 `Dist/Web/`，由项目 Go 服务通过 `/client-flutter/` 同源提供。工程工具链采用 [**Flutter**](https://flutter.dev/)／[**Dart**](https://dart.dev)，具体 SDK 版本由构建环境记录。`--no-wasm-dry-run` 关闭可选 WASM 兼容性预演，上述命令生成 JavaScript 版 Flutter Web。
 
-本工程同时含 `android/`、`ios/` 平台工程，可在 Android Studio / Xcode 选择设备，由维护者运行 `flutter run`。当前演示后端只允许回环监听，手机不能直接用电脑局域网地址连接。Android USB 调试可执行 `adb reverse tcp:8098 tcp:8098`，再填 `http://127.0.0.1:8098`；模拟器访问宿主机通常使用 `http://10.0.2.2:8098`，仍需核对实际网络映射。iOS 模拟器可用 Mac 回环地址；跨设备使用需另行部署可信 HTTPS 服务。测试、线上两个地址在「设置 → 切换服务地址」分别保存，切换后重新登录。Android Release 默认拒绝明文 HTTP，Debug 支持本机开发地址；iOS 已提供本地网络说明与 ATS 配置。
+本工程同时含 `android/`、`ios/` 平台工程，可在 Android Studio / Xcode 选择设备，由维护者运行 `flutter run`。同一 Wi-Fi 真机可使用 [MacOS 局域网联调](../../../../部署/MacOS/README.md#lan-debug) 输出的完整 HTTPS 基址，设备和应用须信任本轮 CA。Android USB 调试可执行 `adb reverse tcp:8098 tcp:8098`，再填 `http://127.0.0.1:8098`；模拟器访问宿主机通常使用 `http://10.0.2.2:8098`，仍需核对实际网络映射。iOS 模拟器可用 Mac 回环地址。测试、线上两个地址在「设置 → 切换服务地址」分别保存，切换后重新登录。Android Release 默认拒绝明文 HTTP，Debug 支持本机开发地址；iOS 已提供本地网络说明与 ATS 配置。
 
 单独执行 `flutter run -d chrome` 是另一个源，Go 当前不放开跨源 CORS，不能把跨源登录失败当作真实API已联通；正式网页联调使用上述同源路径。更换浏览器／清除应用数据会清除已保存的地址。账号密码与令牌不持久化。
 

@@ -31,6 +31,8 @@
 
 `Initialize-DependencyResolver`、`Get-OfficialDependencyAsset`、`Resolve-LatestDeploymentTool` 负责官方latest稳定版与显式／PATH／多缓存择新；`Save-VerifiedDownload` 只对网络故障退避。`New-ModuleManifestCopy`、`Get-ModuleBuildEnvironment`、`Test-BusinessModuleUpdates` 使用本轮 `module.mod/module.sum` 报告业务更新，只有查询未完成可按原锁继续，源码／路径校验失败停止。原生进程仍由本轮Job Object管理。
 
+本地部署子菜单默认仅本机／模拟器，三个本地模式均使用运行目录中的调试 CA 签发回环 HTTPS 证书。局域网模式额外使用确认的私有 IPv4；公网穿透客户端验证回环 HTTPS 源站。终端公布经严格健康检查的手机基址，扫码页只收录局域网或公网地址。服务器模式使用回环 HTTP。构建和等待显示已用时间，退出回收会话进程与服务密钥。
+
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、生命周期与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 平台目录分别提供“部署”和“反部署”两种独立快捷入口，只转交 `Deployment/` 与 `Undeployment/` 中各自唯一的规范实现；反部署复用原点核验、数据备份默认／清零选择及危险确认。部署入口先展示自述并确认，再用 fzf 选择本地穿透或服务器模式；只读检查／计划不下载、不创建文件、不启动业务。菜单／解析器可按静态锁引导；选定模式后通过官方稳定发行版元数据核对平台、版本和摘要，只有版本达标且功能健康才复用；公共 SDK 与 Go 缓存位于机器环境，业务运行资料位于本项目独立用户目录。

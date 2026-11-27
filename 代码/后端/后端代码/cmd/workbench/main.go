@@ -3,6 +3,8 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -44,7 +46,16 @@ func run() error {
 	clearStorage := flag.Bool("clear-storage", false, "停止服务后清零本应用TiDB聚合快照，不删除数据库或其它表")
 	confirmClear := flag.Bool("confirm-clear-storage", false, "明确确认已停止写入且同意清零本应用数据")
 	clearBackup := flag.String("clear-storage-backup", "", "备份后清零时引用已验证备份，拒绝删除备份之后的新写入")
+	lanCertificateDir := flag.String("prepare-lan-tls", "", "在新的会话目录生成本地调试证书")
+	lanCertificateIP := flag.String("lan-ip", "", "额外纳入证书的局域网私有IPv4")
+	localCADir := flag.String("local-ca-dir", "", "保存并复用本地调试CA的绝对目录")
 	flag.Parse()
+	if *lanCertificateDir != "" || *lanCertificateIP != "" || *localCADir != "" {
+		if *clearStorage || *confirmClear || *clearBackup != "" || *backup != "" || *restore != "" || *restoreTarget != "" {
+			return errors.New("生成调试证书不能与存储操作混用")
+		}
+		return prepareLANTLS(*lanCertificateDir, *lanCertificateIP, *localCADir)
+	}
 	if *clearStorage || *confirmClear || *clearBackup != "" {
 		if !*clearStorage || !*confirmClear || *backup != "" || *restore != "" || *restoreTarget != "" {
 			return errors.New("清零必须同时提供-clear-storage和-confirm-clear-storage，不能与备份或恢复参数混用")
@@ -116,7 +127,7 @@ func run() error {
 	host, _, err := net.SplitHostPort(address)
 	ip := net.ParseIP(host)
 	if err != nil || (host != "localhost" && (ip == nil || !ip.IsLoopback())) {
-		return errors.New("啄木鸟维修平台合成演示仅允许回环地址，真实内测须另行验证可信HTTPS与运维配置")
+		return errors.New("WB_ADDR须为本机回环地址，局域网联调使用独立HTTPS监听")
 	}
 	svc, err := workbench.New(p)
 	if err != nil {
@@ -164,16 +175,108 @@ func run() error {
 		}
 		business.ServeHTTP(w, r)
 	})
-	server := &http.Server{Addr: address, Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
-	go func() {
-		<-ctx.Done()
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		_ = server.Shutdown(ctx)
+	localTLS := tlsFiles{cert: env("WB_LOCAL_TLS_CERT", ""), key: env("WB_LOCAL_TLS_KEY", "")}
+	lanTLS := tlsFiles{cert: env("WB_LAN_TLS_CERT", ""), key: env("WB_LAN_TLS_KEY", "")}
+	return serveWorkbench(ctx, handler, address, localTLS, env("WB_LAN_ADDR", ""), lanTLS)
+}
+
+type tlsFiles struct {
+	cert string
+	key  string
+}
+
+func (files tlsFiles) config(host, label string) (*tls.Config, error) {
+	if files.cert == "" || files.key == "" {
+		return nil, fmt.Errorf("%sHTTPS须同时提供证书与私钥", label)
+	}
+	certificate, err := tls.LoadX509KeyPair(files.cert, files.key)
+	if err != nil {
+		return nil, fmt.Errorf("无法加载%sTLS材料：%w", label, err)
+	}
+	leaf, err := x509.ParseCertificate(certificate.Certificate[0])
+	if err != nil {
+		return nil, fmt.Errorf("无法解析%s服务证书：%w", label, err)
+	}
+	if err := leaf.VerifyHostname(host); err != nil {
+		return nil, fmt.Errorf("%s证书与监听地址不匹配：%w", label, err)
+	}
+	return &tls.Config{Certificates: []tls.Certificate{certificate}, MinVersion: tls.VersionTLS12}, nil
+}
+
+func serveWorkbench(ctx context.Context, handler http.Handler, loopbackAddr string, loopbackTLS tlsFiles, lanAddr string, lanTLS tlsFiles) error {
+	newServer := func(address string) *http.Server {
+		return &http.Server{Addr: address, Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
+	}
+	loopback := newServer(loopbackAddr)
+	if loopbackTLS != (tlsFiles{}) {
+		host, _, err := net.SplitHostPort(loopbackAddr)
+		if err != nil {
+			return err
+		}
+		loopback.TLSConfig, err = loopbackTLS.config(host, "本机")
+		if err != nil {
+			return err
+		}
+	}
+	servers := []*http.Server{loopback}
+	listeners := make([]net.Listener, 0, 2)
+	defer func() {
+		for _, listener := range listeners {
+			_ = listener.Close()
+		}
 	}()
-	log.Printf("啄木鸟维修平台 · 合成演示 · http://%s/", address)
-	if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+	local, err := net.Listen("tcp", loopbackAddr)
+	if err != nil {
 		return err
+	}
+	listeners = append(listeners, local)
+	if lanAddr != "" || lanTLS != (tlsFiles{}) {
+		host, _, err := net.SplitHostPort(lanAddr)
+		ip := net.ParseIP(host)
+		if err != nil || ip.To4() == nil || !ip.IsPrivate() {
+			return errors.New("局域网联调须绑定指定的私有IPv4")
+		}
+		lan := newServer(lanAddr)
+		lan.TLSConfig, err = lanTLS.config(host, "局域网")
+		if err != nil {
+			return err
+		}
+		lanListener, err := net.Listen("tcp4", lanAddr)
+		if err != nil {
+			return err
+		}
+		servers = append(servers, lan)
+		listeners = append(listeners, lanListener)
+	}
+	results := make(chan error, len(servers))
+	for index, server := range servers {
+		listener := listeners[index]
+		if server.TLSConfig != nil {
+			label := "本机调试"
+			if index != 0 {
+				label = "局域网真机联调"
+			}
+			log.Printf("啄木鸟维修平台 · %s · https://%s/", label, server.Addr)
+			go func() { results <- server.ServeTLS(listener, "", "") }()
+		} else {
+			log.Printf("啄木鸟维修平台 · 合成演示 · http://%s/", server.Addr)
+			go func() { results <- server.Serve(listener) }()
+		}
+	}
+	var serveErr error
+	select {
+	case <-ctx.Done():
+	case serveErr = <-results:
+	}
+	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	for _, server := range servers {
+		if err := server.Shutdown(shutdown); err != nil {
+			_ = server.Close()
+		}
+	}
+	if !errors.Is(serveErr, http.ErrServerClosed) {
+		return serveErr
 	}
 	return nil
 }

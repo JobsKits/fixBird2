@@ -111,13 +111,23 @@ extension UIViewController {
         ) as? UIBarButtonItem {
             return item
         }
-        let item = UIBarButtonItem.make(customView: jobsDemoThemeButton)
+        let item = makeJobsNavigationControlItem(jobsDemoThemeButton)
         objc_setAssociatedObject(
             self,
             &jobsDemoThemeBarButtonItemAssociatedKey,
             item,
             .OBJC_ASSOCIATION_RETAIN_NONATOMIC
         )
+        return item
+    }
+    private func makeJobsNavigationControlItem(_ button: UIButton) -> UIBarButtonItem {
+        let item = UIBarButtonItem.make(customView: button)
+        #if os(iOS)
+        if #available(iOS 26.0, *) {
+            // UIKit 的共享玻璃在自定义按钮背景之外独立绘制。
+            item.hidesSharedBackground = true
+        }
+        #endif
         return item
     }
     /// 页面业务按钮不再并排占用导航栏，统一由主题入口下拉列表承载。
@@ -295,7 +305,7 @@ extension UIViewController {
         guard isNavigationChild || isPresentedPage,
               gk_navLeftBarButtonItem == nil,
               gk_navLeftBarButtonItems?.isEmpty != false else { return self }
-        gk_navLeftBarButtonItem = UIBarButtonItem.make(customView: makeDefaultBackButton())
+        gk_navLeftBarButtonItem = makeJobsNavigationControlItem(makeDefaultBackButton())
         return self
     }
     /// 统一配置 GKNav
@@ -311,8 +321,8 @@ extension UIViewController {
             gk_navTitle = title.asString
             // 避免上游用 JobsText("xxx".tr) 这种写法时 marker 串台
             TRBind.consumeMarkerIfNeeded()
-            let btn = leftButton ?? makeDefaultBackButton()
-            gk_navLeftBarButtonItem = UIBarButtonItem.make(customView: btn)
+            gk_navLeftBarButtonItem = leftButton.map { UIBarButtonItem.make(customView: $0) }
+                ?? makeJobsNavigationControlItem(makeDefaultBackButton())
             if let items = rightButtons, !items.isEmpty {
                 items.forEach { jobs_prepareNavRightButtonIfNeeded($0) }
                 /// 用UIStackView来解决各个子控件的相距问题，以及数据源倒序问题
@@ -338,8 +348,8 @@ extension UIViewController {
             jobsBindGKNavigationTheme()
             // 让 GK 标题也具备自动刷新能力
             tr_setGKNavTitle(title)
-            let btn = leftButton ?? makeDefaultBackButton()
-            gk_navLeftBarButtonItem = UIBarButtonItem.make(customView: btn)
+            gk_navLeftBarButtonItem = leftButton.map { UIBarButtonItem.make(customView: $0) }
+                ?? makeJobsNavigationControlItem(makeDefaultBackButton())
             if let items = rightButtons, !items.isEmpty {
                 items.forEach { jobs_prepareNavRightButtonIfNeeded($0) }
                 /// 用UIStackView来解决各个子控件的相距问题，以及数据源倒序问题
@@ -579,6 +589,7 @@ extension UIViewController {
             .byImage("chevron.left".sysImg.withRenderingMode(.alwaysTemplate), for: .normal)
             .byContentEdgeInsets(.zero)
             .byTitleEdgeInsets(.zero)
+            .byClearConfigurationBackground()
             .onTap { [weak self] _ in
                 guard let self else { return }
                 goBack("") // 系统通用返回

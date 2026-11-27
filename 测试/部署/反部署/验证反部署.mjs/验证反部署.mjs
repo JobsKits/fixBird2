@@ -37,6 +37,7 @@ BACKEND
 chmod u+x "$RUNTIME_ROOT/workbench"
 printf encrypted-snapshot > "$RUNTIME_ROOT/data/snapshot.enc"
 printf 12345678901234567890123456789012 > "$RUNTIME_ROOT/keys/storage.key"
+printf fixture-session > "$RUN_DIR/session-record"
 mkdir -p "$ENV_ROOT/SharedSDK"
 printf shared > "$ENV_ROOT/SharedSDK/original"
 deploy_state_seal "$RUNTIME_ROOT/workbench"
@@ -72,8 +73,82 @@ function run(shell,script,env,input){
   return spawnSync(shell,['-c',script],{cwd:root,env:{...isolated,...env,NO_COLOR:'1',PATH:'/usr/bin:/bin:/usr/sbin:/sbin'},input,encoding:'utf8',timeout:60000});
 }
 function check(ok,name,detail=''){if(ok){passed++;console.log('PASS '+name);}else{failed++;console.log('FAIL '+name+' '+detail.slice(-1000));}}
+function lanRuntimeChecks(deployModule, undeployEntrypoint) {
+  const dir = path.join(temp, 'MacOS-lan-runtime');
+  const home = path.join(dir, 'Home');
+  const project = path.join(dir, '中文 空格工程');
+  const backend = path.join(project, '代码/后端/后端代码');
+  const oldRuntime = path.join(home, 'Library/Application Support/JobsSoftwareProjects/RepairWorkbench/Runtime');
+  const environments = path.join(home, 'Library/Caches/JobsSoftwareEnvironments');
+  const oldState = path.join(oldRuntime, 'deploy-state');
+  const oldSnapshot = path.join(oldRuntime, 'data/snapshot.enc');
+  const oldKey = path.join(oldRuntime, 'keys/storage.key');
+  fs.mkdirSync(path.join(backend, 'cmd/workbench'), {recursive: true});
+  fs.writeFileSync(path.join(backend, 'go.mod'), 'module fixture.invalid/workbench\n');
+  fs.mkdirSync(oldState, {recursive: true});
+  fs.mkdirSync(path.dirname(oldSnapshot), {recursive: true});
+  fs.mkdirSync(path.dirname(oldKey), {recursive: true});
+  const oldSettings = `schema\t1\nproject_root\t${path.join(dir, '啄木鸟维修平台-V3.8')}\nruntime_root\t${oldRuntime}\nenv_root\t${environments}\n`;
+  fs.writeFileSync(path.join(oldState, 'settings.tsv'), oldSettings);
+  fs.writeFileSync(path.join(oldState, 'processes.tsv'), '');
+  fs.writeFileSync(path.join(oldState, 'artifacts.tsv'), '');
+  fs.writeFileSync(oldSnapshot, 'original-snapshot');
+  fs.writeFileSync(oldKey, 'original-key');
+  const undeploy = path.join(project, path.basename(undeployEntrypoint));
+  fs.copyFileSync(undeployEntrypoint, undeploy);
+
+  const env = {
+    HOME: home, TMPDIR: dir, CASE_ROOT: dir, DEPLOY_SOURCE: deployModule, FIXTURE_UNDEPLOY: undeploy,
+    WB_DATA_DIR: path.dirname(oldSnapshot), WB_KEY_FILE: oldKey, WB_TIDB_DSN: 'fixture-only', WB_REQUIRE_DB_TLS: 'true'
+  };
+  const id = spawnSync('/usr/bin/cksum', [], {input: project, encoding: 'utf8'}).stdout.split(' ')[0];
+  const lanRuntime = `${oldRuntime}-LAN-${id}`;
+  const lanSettings = path.join(lanRuntime, 'deploy-state/settings.tsv');
+  const oldStateUnchanged = () => fs.readFileSync(path.join(oldState, 'settings.tsv'), 'utf8') === oldSettings &&
+    fs.readFileSync(oldSnapshot, 'utf8') === 'original-snapshot' && fs.readFileSync(oldKey, 'utf8') === 'original-key' &&
+    fs.readdirSync(oldRuntime).sort().join(',') === 'data,deploy-state,keys';
+  // 由真实主流程完成选择、接管与首轮登记。替换终端、Wi-Fi 探测和首个工具阶段。
+  const deploy = `source "$DEPLOY_SOURCE"
+SCRIPT_ENTRY="$CASE_ROOT/中文 空格工程/deploy.command"
+show_script_intro_and_wait() { prepare_display_context; }
+prepare_fzf() { FZF_EXECUTABLE=fixture_fzf; }
+fixture_fzf() {
+  if [ "$FIXTURE_CANCEL" = 1 ]; then return 1; fi
+  case "$*" in
+    *--expect=left*) printf '\\nlan\\t局域网真机联调\\n';;
+    *) printf 'local\\t本地部署\\n';;
+  esac
+}
+configure_lan_access() { [ "$DEPLOY_MODE" = lan ] || fail '未选中局域网。'; }
+run_deploy_stage() { printf 'handoff-ready\\n'; exit 0; }
+main
+`;
+  const cancelled = run('/bin/zsh', deploy, {...env, FIXTURE_CANCEL: '1'});
+  check(cancelled.status === 0 && !fs.existsSync(lanRuntime) && oldStateUnchanged(),
+    'MacOS取消局域网选择不写入旧运行目录', cancelled.stdout + cancelled.stderr);
+  const started = run('/bin/zsh', deploy, env);
+  const settings = fs.existsSync(lanSettings) ? fs.readFileSync(lanSettings, 'utf8').trimEnd().split('\n') : [];
+  check(started.status === 0 && started.stdout.includes('handoff-ready') && oldStateUnchanged() &&
+    settings.includes(`project_root\t${project}`) && settings.includes(`runtime_root\t${lanRuntime}`) &&
+    settings.includes(`project_env\t${path.join(environments, 'Projects/RepairWorkbench', `${id}-lan`)}`) &&
+    settings.includes(`data_dir\t${path.join(lanRuntime, 'data')}`) && settings.includes(`key_file\t${path.join(lanRuntime, 'keys/storage.key')}`) &&
+    settings.includes('storage\tfile') && settings.includes('db_dsn\t'),
+    'MacOS局域网独立接管且不继承旧业务存储', started.stdout + started.stderr);
+  const foreign = run('/bin/zsh', deploy, {...env, WB_RUNTIME_DIR: oldRuntime});
+  check(foreign.status !== 0 && !foreign.stdout.includes('handoff-ready') && oldStateUnchanged(),
+    'MacOS局域网显式指向其它项目原点时拒绝接管', foreign.stdout + foreign.stderr);
+
+  for (const option of ['--check', '--plan']) {
+    const inspected = run('/bin/zsh', 'exec /bin/zsh -f "$FIXTURE_UNDEPLOY" "$FIXTURE_OPTION" --lan',
+      {...env, FIXTURE_OPTION: option});
+    check(inspected.status === 0 && inspected.stdout.includes(`运行资料：${lanRuntime}\n`) &&
+      inspected.stdout.includes(`配对程序：${path.join(lanRuntime, 'workbench')}\n`) && oldStateUnchanged(),
+      `MacOS配对反部署 ${option} --lan 只读核对独立原点`, inspected.stdout + inspected.stderr);
+  }
+}
 for(const sys of systems){const mac=sys==='MacOS',shell=mac?'/bin/zsh':'/bin/bash';const deploy=mac?'【MacOS】启动维修工作台.command':'【Linux】部署维修工作台.sh';const remove=mac?'【MacOS】反部署维修工作台.command':'【Linux】反部署维修工作台.sh';const ds=path.join(root,'部署',sys,'Deployment',deploy,deploy);const us=path.join(root,'部署',sys,'Undeployment',remove,remove);const dmod=path.join(temp,sys+'-deploy.sh'),umod=path.join(temp,sys+'-undeploy.sh');for(const [src,dst] of [[ds,dmod],[us,umod]]){const text=fs.readFileSync(src,'utf8');if(!text.endsWith('main "$@"\n'))throw Error('入口结构异常');fs.writeFileSync(dst,text.slice(0,-'main "$@"\n'.length));check(spawnSync(shell,['-n',src]).status===0,sys+'语法 '+path.basename(src));}
  if(mac){
+  if(process.platform==='darwin')lanRuntimeChecks(dmod,us);
   // 只运行真实选择与读取分支，使用替身菜单；确认前不调用停机或数据处理。
   const confirmation=`source "$UNDEPLOY_SOURCE"
 choose() {

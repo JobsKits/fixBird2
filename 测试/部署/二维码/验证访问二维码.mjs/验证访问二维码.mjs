@@ -46,7 +46,7 @@ show_access_qr
 first="$QR_PAGE"
 [ -f "$first" ] || exit 10
 grep -F 'https://fixture-a.trycloudflare.com/admin/' "$first" >/dev/null || exit 11
-grep -F '仅本机，手机不可用' "$first" >/dev/null || exit 12
+if grep -F '127.0.0.1' "$first" >/dev/null; then exit 12; fi
 PUBLIC_URL=https://fixture-b.trycloudflare.com
 show_access_qr
 [ "$first" != "$QR_PAGE" ] || exit 13
@@ -73,37 +73,56 @@ kill -TERM "$API_PID"; wait "$API_PID" 2>/dev/null || true; API_PID=''
 QR_BINARY="$QR_TOOL"
 PUBLIC_URL=''
 show_access_qr
-grep -F '手机不可用' "$QR_PAGE" >/dev/null || exit 19
-expire_access_qr
-grep -F '已失效' "$RUN_DIR/access-qr-4/index.html" >/dev/null || exit 20
-[ -z "$QR_PAGE" ] || exit 21
+[ -z "$QR_PAGE" ] && [ ! -d "$RUN_DIR/access-qr-4" ] || exit 19
+start_browser_menu
+handle_browser_menu_result
+grep -F '本机地址' "$RUN_DIR/menu-input" >/dev/null || exit 20
+if grep -F '打开扫码页面' "$RUN_DIR/menu-input" >/dev/null; then exit 21; fi
 # 会话已由原部署原点清单纳管，辅助产物无需新增删除边界。
 grep -F 'session' "$SOURCE" >/dev/null || exit 22
 # 非TTY日志不得残留ANSI。
 LC_ALL=C awk 'index($0,sprintf("%c",27)){exit 1}' "$LOG_FILE" || exit 23
+# 局域网二维码、菜单和手机调试基址必须共享同一个实际地址。
+LAN_URL=https://192.168.1.78:18198
+show_access_qr
+grep -F "$LAN_URL/admin/" "$QR_PAGE" >/dev/null || exit 24
+grep -F "手机调试设置 → 服务地址｜$LAN_URL" "$LOG_FILE" >/dev/null || exit 25
+fixture_fzf() { cat > "$RUN_DIR/menu-input"; printf '\\nlan-admin\\t同一 Wi-Fi\\n'; }
+start_browser_menu
+handle_browser_menu_result
+[ "$(cat "$RUN_DIR/opened")" = "$LAN_URL/admin/" ] || exit 26
+grep -F "$LAN_URL/" "$RUN_DIR/menu-input" >/dev/null || exit 27
+if grep -F '公网地址' "$RUN_DIR/menu-input" >/dev/null; then exit 28; fi
+if grep -F '127.0.0.1' "$QR_PAGE" >/dev/null; then exit 29; fi
+expire_access_qr
 RUN_DIR=''
 `);
     execute(mac ? '/bin/zsh' : '/bin/bash', [fixture], { SOURCE: functions, CASE_ROOT: runDir, QR_TOOL: binary });
     console.log(`PASS ${system}: URL/card/menu/update/expiry/failure/plain-log`); count++;
     if (mac && process.platform === 'darwin') {
       // 用系统图像识别解码实际PNG，避免只验证页面文案却遗漏码内地址。
-      const decoded = JSON.parse(execute('/usr/bin/osascript', ['-l', 'JavaScript', '-e', `
+      const decodePNG = (generation) => JSON.parse(execute('/usr/bin/osascript', ['-l', 'JavaScript', '-e', `
 ObjC.import('AppKit');
 ObjC.import('CoreImage');
 function run(argv) {
   var detector = $.CIDetector.detectorOfTypeContextOptions($.CIDetectorTypeQRCode, $.CIContext.contextWithOptions($.NSDictionary.dictionary), $({CIDetectorAccuracy: 'CIDetectorAccuracyHigh'}));
   var result = [];
-  for (var name of ['01.png', '02.png', '03.png', '04.png']) {
+  for (var name of ['01.png', '02.png']) {
     var image = $.CIImage.imageWithContentsOfURL($.NSURL.fileURLWithPath(argv[0] + '/' + name));
     var features = detector.featuresInImage(image);
     if (Number(features.count) !== 1) throw new Error('PNG必须能解出唯一二维码：' + name);
     result.push(ObjC.unwrap(features.objectAtIndex(0).messageString));
   }
   return JSON.stringify(result);
-}`, path.join(runDir, 'access-qr-2')]));
-      const expected = ['https://fixture-b.trycloudflare.com/', 'https://fixture-b.trycloudflare.com/admin/', 'http://127.0.0.1:18198/', 'http://127.0.0.1:18198/admin/'];
+}`, path.join(runDir, `access-qr-${generation}`)]));
+      const decoded = decodePNG(2);
+      const expected = ['https://fixture-b.trycloudflare.com/', 'https://fixture-b.trycloudflare.com/admin/'];
       if (JSON.stringify(decoded) !== JSON.stringify(expected)) throw new Error(`MacOS二维码内容错误：${JSON.stringify(decoded)}`);
-      console.log('PASS MacOS: actual-PNG-decode/frontend/admin/loopback'); count++;
+      console.log('PASS MacOS: actual-PNG-decode/public/frontend/admin'); count++;
+      const lan = decodePNG(4);
+      const expectedLAN = ['https://192.168.1.78:18198/', 'https://192.168.1.78:18198/admin/'];
+      if (JSON.stringify(lan) !== JSON.stringify(expectedLAN)) throw new Error(`MacOS局域网二维码内容错误：${JSON.stringify(lan)}`);
+      console.log('PASS MacOS: actual-PNG-decode/LAN/frontend/admin'); count++;
     }
   }
   const ps = path.join(temp, 'windows-fixture.ps1');
@@ -119,6 +138,7 @@ foreach ($name in @('Write-DeployLog', 'Expire-AccessQr', 'Show-AccessQr')) {
     . ([scriptblock]::Create($matches[0].Extent.Text))
 }
 $script:QrBinary=$env:QR_TOOL; $script:QrPage=$null; $script:QrGeneration=0
+$script:LanUrl=$null
 $script:RunDirectory=$env:CASE_ROOT; $script:AppEnvironment=@{WB_ADDR='127.0.0.1:18198'}
 $script:LogFile=Join-Path $script:RunDirectory 'deploy.log'
 Show-AccessQr 'https://fixture-a.trycloudflare.com'
@@ -134,12 +154,16 @@ Show-AccessQr 'https://fixture-c.trycloudflare.com'
 if ($script:QrPage) { throw '失败时保留旧入口。' }
 $script:QrBinary=$env:QR_TOOL
 Show-AccessQr ''
-if ((Get-Content $script:QrPage -Raw) -notmatch '仅本机，手机不可用') { throw '回环未标记。' }
+if ($script:QrPage) { throw '仅回环不应生成二维码。' }
+$script:LanUrl='https://192.168.1.78:18198'
+Show-AccessQr ''
+$lanPage = Get-Content $script:QrPage -Raw
+if ($lanPage -notmatch 'https://192\.168\.1\.78:18198/admin/' -or $lanPage -match '127\.0\.0\.1') { throw '局域网二维码地址错误或包含回环。' }
 `);
   const windowsSource = path.join(root, '部署/Windows/Deployment/【Windows】部署.ps1/【Windows】部署.ps1');
   const windowsDir = path.join(temp, 'Windows'); fs.mkdirSync(windowsDir);
   execute(process.env.PWSH_BIN || 'pwsh', ['-NoProfile', '-File', ps], { PS_SOURCE: windowsSource, QR_TOOL: binary, CASE_ROOT: windowsDir, NO_COLOR: '1' });
-  console.log('PASS Windows: actual-render/update/expiry/failure/loopback'); count++;
+  console.log('PASS Windows: actual-render/update/expiry/failure/no-loopback/LAN'); count++;
   console.log(`通过 ${count} 组；未执行目标系统原生部署或手机公网验收。`);
   fs.rmSync(temp, { recursive: true });
 } catch (error) {

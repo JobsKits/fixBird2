@@ -23,12 +23,14 @@
 
 在本目录打开终端执行：
 
-```shell
-/bin/zsh './【MacOS】反部署维修工作台.command/【MacOS】反部署维修工作台.command'
-/bin/zsh './【MacOS】反部署维修工作台.command/【MacOS】反部署维修工作台.command' --plan
-/bin/zsh './【MacOS】反部署维修工作台.command/【MacOS】反部署维修工作台.command' --check
+```zsh
+/bin/zsh './【MacOS】反部署维修工作台.command'
+/bin/zsh './【MacOS】反部署维修工作台.command' --plan
+/bin/zsh './【MacOS】反部署维修工作台.command' --check
+/bin/zsh './【MacOS】反部署维修工作台.command' --lan --check
 ```
 
+- 反部署真机联调实例使用 `/bin/zsh './【MacOS】反部署维修工作台.command' --lan`，可一并传入 `--check` 或 `--plan`。曾显式指定 `WB_RUNTIME_DIR` 或 `WB_ENV_ROOT` 时，使用与部署一致的值。
 - 普通入口先阅读自述并按回车；fzf默认选择“数据库／文件数据备份”，也可选择“清零”或取消。第二层执行确认默认取消；选定清零并核对范围后，直接按回车复核，无需输入空格；其它非空输入或输入结束取消。Esc、空选和选择器异常不进入删除。
 - 反部署复用已有fzf，按 `WB_FZF_BIN`、PATH、本项目专属工具及既有共享缓存发现；不会为了删除再安装SDK。缺少选择器时停止并说明如何指定现有工具。
 - `--check`／`--plan` 不下载、不创建缓存或日志、不停止进程、不读写数据库；没有原点清单时明确显示保留旧环境。

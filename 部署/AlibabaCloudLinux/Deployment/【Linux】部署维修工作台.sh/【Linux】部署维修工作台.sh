@@ -224,7 +224,7 @@ JOBS_STYLE_APPLIED
     if ! (umask 077; {
         printf '#!/bin/sh\n'
         printf '[ -t 0 ] && [ "$(tty)" = '\''%s'\'' ] || { printf '\''请在原终端运行恢复入口。\\n'\'' >&2; exit 1; }\n' "$jobs_style_tty"
-        printf 'printf '\''本操作会覆盖此终端当前配色。确认恢复脚本启动前的配色，请输入 YES：'\'' >&2\n'
+        printf 'printf '\''本操作会覆盖此终端当前配色。确认恢复脚本启动前的配色，请输入全大写 YES（区分大小写）：'\'' >&2\n'
         printf 'IFS= read -r jobs_restore_choice\n[ "$jobs_restore_choice" = YES ] || exit 1\n'
         printf 'printf '\''%%s\\033[0m'\'' '\''%s'\'' > /dev/tty\n' "$jobs_style_saved"
     } > "$jobs_style_recovery"); then
@@ -332,139 +332,57 @@ jobs_terminal_style_bootstrap "$0" "$@"
 # <<< Jobs terminal style protection v1 <<<
 
 # JOBS_INPUT_CHOICE_STYLE_BEGIN
-# 只展示提示选项；不读取答案、不改变默认值、返回码或业务环境。
+# 只负责显示，不读取答案或改变业务模式。
 jobs_prompt_color_ready() {
   [ -z "${NO_COLOR+x}" ] && [ -n "${TERM:-}" ] && [ "${TERM:-}" != dumb ] &&
-    [ "${PLAIN_OUTPUT:-0}" != 1 ] && [ "${IS_SOURCETREE_RUNTIME:-0}" != 1 ]
+    [ "${PLAIN_OUTPUT:-0}" != 1 ] && [ "${IS_SOURCETREE_RUNTIME:-0}" != 1 ] &&
+    ! env | LC_ALL=C grep -iE '^(SOURCETREE|SOURCE_TREE)' >/dev/null
 }
-# 原生 awk 分段着色；任意/非空输入优先，括号内外沿用同一个选项。
+# 仅显式等待输入的提示加粗；普通终端消息保留原有颜色。
 jobs_prompt_format() {
-  /usr/bin/awk -v color="${1:-0}" -v lines="${2:-0}" -v keep="${3:-0}" '
-    function typedEnter(value, start, prefix) {
-      prefix = substr(value, 1, start - 1)
-      gsub(/[“”‘’「」『』"]/, "", prefix)
-      gsub(sprintf("%c", 39), "", prefix)
-      if (prefix ~ /(空格|[Ss][Pp][Aa][Cc][Ee])[[:space:]]*(后|再|并|[Tt][Hh][Ee][Nn])?[[:space:]]*$/) return 1
-      return prefix ~ /(输入|键入|填写|[Tt]ype)[^；;|]*[[:alnum:]_+-]+[[:space:]]*(后|再|并)?[[:space:]]*$/
-    }
-    function greenPosition(value, token, start) {
-      if (match(value, /(直接|仅|只需|只|按下|按)?[[:space:]]*(回车|回車)/)) {
-        start = RSTART
-        return typedEnter(value, start) ? 0 : start
-      }
-      if (!match(value, /(^|[^[:alnum:]_])([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn])([^[:alnum:]_]|$)/)) return 0
-      start = RSTART
-      token = substr(value, RSTART, RLENGTH)
-      match(token, /[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]/)
-      start += RSTART - 1
-      return typedEnter(value, start) ? 0 : start
-    }
-    function segment(value, inherited, start, kind, prefix, body, red, green, connector, left, right, splitAt) {
-      if (value == "") return value
-      kind = inherited
-      start = 1
-      if (!kind) {
-        if (match(value, /(输入)?(任意|任何)(非空)?(字符|内容|输入|键)|非空(字符|内容|输入)?|其它输入|其他输入|[Tt]ype (anything|any[^ ]*)|[Pp]ress any key/)) {
-          red = RSTART
-        }
-        green = greenPosition(value)
-        if (red && green && green < red) {
-          left = substr(value, 1, red - 1)
-          right = substr(value, red)
-          connector = ""
-          if (match(left, /(或者|或)[[:space:]]*$/)) {
-            connector = substr(left, RSTART)
-            left = substr(left, 1, RSTART - 1)
-          }
-          return segment(left, 0) connector segment(right, 31)
-        }
-        if (red && green && red < green && match(value, /或[[:space:]]*(直接|仅|只需|只|按下|按)?(回车|回車)/)) {
-          splitAt = RSTART
-          return segment(substr(value, 1, splitAt - 1), 31) "或" segment(substr(value, splitAt + length("或")), 0)
-        }
-        if (red) {
-          kind = 31
-          start = red
-        } else if (green) {
-          kind = 32
-          start = green
-        }
-      }
-      if (!kind || !color) return value
-      prefix = substr(value, 1, start - 1)
-      body = substr(value, start)
-      return prefix esc "[1;" kind "m" body esc "[0m"
-    }
-    function render(value, output, part, boundary, inherited, kind, consumed, depth, original) {
-      original = value
-      gsub(esc "\\[[0-9;]*m", "", value)
-      if (color && keep && !greenPosition(value) && value !~ /(任意|任何|非空|其它输入|其他输入|[Tt]ype (anything|any[^ ]*)|[Pp]ress any key)/) return original
-      output = ""
-      inherited = 0
-      depth = 0
-      while (match(value, /[；;\/|，,、？?：:=＝（）()\[\]【】]/)) {
-        part = substr(value, 1, RSTART - 1)
-        boundary = substr(value, RSTART, RLENGTH)
-        consumed = RSTART + RLENGTH
-        output = output segment(part, inherited) boundary
-        if (boundary ~ /[（(\[【]/) {
-          depth++
-          if (part ~ /(任意|任何|非空|其它输入|其他输入|[Tt]ype (anything|any[^ ]*)|[Pp]ress any key)/) inherited = 31
-          else if (greenPosition(part)) inherited = 32
-        } else if (boundary ~ /[）)\]】]/) {
-          if (depth) depth--
-        } else if (boundary ~ /[：:=＝]/) {
-          if (!inherited) {
-            if (part ~ /(任意|任何|非空|其它输入|其他输入)/) inherited = 31
-            else if (greenPosition(part)) inherited = 32
-          }
-        } else if (!depth) inherited = 0
-        value = substr(value, consumed)
-      }
-      return output segment(value, inherited)
+  /usr/bin/awk -v mode="${1:-plain}" -v frame="${2:-0}" '
+    function render(text) {
+      if (mode == "original") return text
+      gsub(esc "\\[[0-9;:]*m", "", text)
+      if (mode == "prompt" && length(text)) return esc "[1;31m" text esc "[0m"
+      return text
     }
     BEGIN { esc = sprintf("%c", 27); first = 1 }
     {
-      if (lines == 2) {
+      if (frame == 1) {
         if (!first) printf "%s\n", render(pending)
         pending = $0
-        first = 0
-        next
+      } else {
+        if (!first) printf "\n"
+        printf "%s", render($0)
       }
-      if (!lines && !first) printf "\n"
-      printf "%s", render($0)
-      if (lines) printf "\n"
       first = 0
     }
     END {
-      if (lines == 2 && !first) {
+      if (frame == 1 && !first) {
         sub(sprintf("%c", 1) "$", "", pending)
         printf "%s", render(pending)
       }
     }
   '
 }
-# read 的命令替换会使 stdout 成为管道，按输入与提示所在 stderr 判断终端。
+# read 的提示输出到 stderr；命令替换内 stdout 是管道。
 jobs_prompt_render() {
-  local jobs_prompt_color=0
-  if [ -t 0 ] && [ -t 2 ] && jobs_prompt_color_ready; then jobs_prompt_color=1; fi
-  printf "%s" "$1" | jobs_prompt_format "$jobs_prompt_color" 0
+  local mode=plain
+  if [ -t 0 ] && [ -t 2 ] && jobs_prompt_color_ready; then mode=prompt; fi
+  printf '%s' "$1" | jobs_prompt_format "$mode"
 }
-# 仅放在显示链末端；tee 在此函数之前接收纯文本，不把 ANSI 写入日志。
-jobs_prompt_stream() {
-  local jobs_prompt_color=0
-  if [ -t 1 ] && jobs_prompt_color_ready; then jobs_prompt_color=1; fi
-  jobs_prompt_format "$jobs_prompt_color" 1 1
-}
-# 显示管道保留原末尾换行；只删除本轮追加的最后一个结束标记。
+# 保留原末尾换行，过滤器只消费本轮追加的最后一个结束标记。
 jobs_prompt_filter() {
-  local jobs_prompt_color=0
-  if [ -t 1 ] && jobs_prompt_color_ready; then jobs_prompt_color=1; fi
-  { /bin/cat; printf '\001'; } | jobs_prompt_format "$jobs_prompt_color" 2 1
+  local mode=plain
+  if [ -t 1 ] && jobs_prompt_color_ready; then mode="${1:-prompt}"; fi
+  { /bin/cat; printf '\001'; } | jobs_prompt_format "$mode" 1
 }
 # 仅包装原 printf/echo/print 展示，原参数、尾换行与显示命令退出码保持不变。
 jobs_prompt_output() {
   local jobs_prompt_status=0 jobs_prompt_stderr=0 jobs_prompt_arg="" jobs_prompt_previous=""
+  local jobs_prompt_mode=plain
+  if [ -t 0 ]; then jobs_prompt_mode=prompt; fi
   if [ "${1:-}" = print ]; then
     for jobs_prompt_arg in "$@"; do
       case "$jobs_prompt_arg" in -?*u2*|-u2) jobs_prompt_stderr=1 ;; esac
@@ -475,33 +393,33 @@ jobs_prompt_output() {
   fi
   if [ -n "${ZSH_VERSION:-}" ]; then
     if [ "$jobs_prompt_stderr" = 1 ]; then
-      "$@" 2>&1 | jobs_prompt_filter >&2
+      "$@" 2>&1 | jobs_prompt_filter "$jobs_prompt_mode" >&2
       jobs_prompt_status=$(( ${pipestatus[1]} != 0 ? ${pipestatus[1]} : ${pipestatus[2]} ))
     else
-      "$@" | jobs_prompt_filter
+      "$@" | jobs_prompt_filter "$jobs_prompt_mode"
       jobs_prompt_status=$(( ${pipestatus[1]} != 0 ? ${pipestatus[1]} : ${pipestatus[2]} ))
     fi
   elif [ -n "${BASH_VERSION:-}" ]; then
-    "$@" | jobs_prompt_filter
+    "$@" | jobs_prompt_filter "$jobs_prompt_mode"
     jobs_prompt_status=$(( ${PIPESTATUS[0]} != 0 ? ${PIPESTATUS[0]} : ${PIPESTATUS[1]} ))
   else
-    "$@" | jobs_prompt_filter
+    "$@" | jobs_prompt_filter "$jobs_prompt_mode"
     jobs_prompt_status=$?
   fi
   return "$jobs_prompt_status"
 }
-# 仅替换日志 primitive 的 tee：磁盘同步追加纯文，终端保留非选项原色。
+# 同步保留纯文本日志与终端普通消息颜色。
 jobs_prompt_tee() {
   local jobs_prompt_log="$1" jobs_prompt_line="" jobs_prompt_newline=0
   while :; do
     jobs_prompt_line=""
     if IFS= read -r jobs_prompt_line; then jobs_prompt_newline=1; else jobs_prompt_newline=0; [ -n "$jobs_prompt_line" ] || break; fi
     if [ "$jobs_prompt_newline" = 1 ]; then
-      { printf '%s\n' "$jobs_prompt_line"; printf '\001'; } | jobs_prompt_format 0 2 >> "$jobs_prompt_log" || return $?
-      printf '%s\n' "$jobs_prompt_line" | jobs_prompt_filter || return $?
+      { printf '%s\n' "$jobs_prompt_line"; printf '\001'; } | jobs_prompt_format plain 1 >> "$jobs_prompt_log" || return $?
+      printf '%s\n' "$jobs_prompt_line" | jobs_prompt_filter original || return $?
     else
-      { printf '%s' "$jobs_prompt_line"; printf '\001'; } | jobs_prompt_format 0 2 >> "$jobs_prompt_log" || return $?
-      printf '%s' "$jobs_prompt_line" | jobs_prompt_filter || return $?
+      { printf '%s' "$jobs_prompt_line"; printf '\001'; } | jobs_prompt_format plain 1 >> "$jobs_prompt_log" || return $?
+      printf '%s' "$jobs_prompt_line" | jobs_prompt_filter original || return $?
     fi
   done
 }
@@ -514,6 +432,8 @@ RUNTIME_ROOT=""
 PLATFORM_LABEL=""
 SCRIPT_PATH=""
 LOG_FILE=""
+DEPLOY_STAGE_PID=""
+DEPLOY_STARTED=""
 CHECK_MODE=0
 PLAN_MODE=0
 PLAN_TARGET=""
@@ -530,6 +450,10 @@ BROWSER_MENU_PID=""
 BROWSER_MENU_PAUSED=0
 BROWSER_OPEN_PIDS=()
 PUBLIC_URL=""
+LOCAL_URL=""
+LOCAL_CA_DIR=""
+LAN_ADDR=""
+LAN_URL=""
 QR_BINARY=""
 QR_PAGE=""
 QR_GENERATION=0
@@ -593,15 +517,15 @@ show_script_intro_and_wait() {
   prepare_display_context
   parse_options "$@"
   display_line '1;31' '================ 维修平台双模式部署 ================'
-  display_line '0;34' '1、本地部署＋内网穿透：运行本机后端，免费Quick Tunnel生成临时HTTPS公网链接。'
+  display_line '0;34' '1、本地部署：默认仅本机，或选择同一 Wi-Fi 真机 HTTPS 联调及可选公网穿透。'
   display_line '0;34' '   默认浏览器访问：打开链接→输入允许的邮箱→收取并填写验证码→进入工作台。'
   display_line '0;34' '   邮箱只用于公网入口身份验证，与维修业务无关；原生App／API联调请选择公开演示，仅用合成数据。'
   display_line '0;34' '2、服务器部署：仅构建并运行后端，不建立穿透；保留回环监听与现有数据语义。'
   display_line '0;34' '3、菜单用健康Go／fzf引导；选定模式后查询官方最新稳定工具，校验下载至本项目机器缓存。'
   display_line '0;34' '4、不安装系统服务、不改全局网络、PATH或电源；公网联调仅用合成数据。'
-  jobs_prompt_output display_line '0;34' '5、回车后用fzf选择；部署前Esc／空选取消，子菜单←返回。Ctrl+C停止本次子进程，保留业务数据。'
+  display_line '0;34' '5、回车后用fzf选择；部署前Esc／空选取消，子菜单←返回。Ctrl+C停止本次子进程，保留业务数据。'
   display_line '0;34' '6、启动后显示各端URL与离线二维码，fzf可打开公网／本机地址或扫码页面；服务保持运行。'
-  jobs_prompt_output display_line '0;34' '   网页菜单Esc仅收起，原终端回车再选；Linux需桌面会话和xdg-open，无桌面时只提示，不安装桌面或停止服务。'
+  display_line '0;34' '   网页菜单Esc仅收起，原终端回车再选；Linux需桌面会话和xdg-open，无桌面时只提示，不安装桌面或停止服务。'
   display_line '0;34' "日志：$LOG_FILE（正常确认后才创建）；--check／--plan不写日志。"
   if [ "$CHECK_MODE" = 1 ] || [ "$PLAN_MODE" = 1 ]; then return 0; fi
   [ -t 0 ] && [ -t 1 ] || { printf '%s\n' '没有交互终端；正常部署必须在终端使用fzf。只读审阅用--check或--plan。' >&2; exit 1; }
@@ -617,13 +541,13 @@ parse_options() {
       --check) CHECK_MODE=1;;
       --plan) PLAN_MODE=1;;
       --mode) shift; [ "$#" -gt 0 ] || { printf '%s\n' '--mode缺少值。' >&2; exit 2; }; PLAN_TARGET="$1";;
-      --help|-h) printf '%s\n' '用法：入口 [--check | --plan [--mode local|server]]；正常运行必须交互选择。'; exit 0;;
+      --help|-h) printf '%s\n' '用法：入口 [--check | --plan [--mode private|lan|local|server]]；正常运行必须交互选择。'; exit 0;;
       *) printf '未知参数：%s\n' "$1" >&2; exit 2;;
     esac
     shift
   done
   if [ -n "$PLAN_TARGET" ] && [ "$PLAN_MODE" != 1 ]; then printf '%s\n' '--mode只用于--plan，不能跳过fzf。' >&2; exit 2; fi
-  case "$PLAN_TARGET" in ''|local|server) ;; *) printf '%s\n' '计划模式只接受local或server。' >&2; exit 2;; esac
+  case "$PLAN_TARGET" in ''|private|lan|local|server) ;; *) printf '%s\n' '计划模式只接受private、lan、local或server。' >&2; exit 2;; esac
 }
 # 将指定样式的文本显示到终端，并在日志已经建立后追加纯文本记录。
 display_line() {
@@ -634,6 +558,47 @@ log_message() {
   display_line "$1" "$2"
   [ -n "$RUN_DIR" ] && printf '%s\n' "$2" >> "$LOG_FILE"
 }
+# 计时只在实际部署阶段运行，菜单与确认期间保持终端安静。
+stop_deploy_stage_timer() {
+  if [ -n "$DEPLOY_STAGE_PID" ]; then
+    kill -TERM "$DEPLOY_STAGE_PID" 2>/dev/null || true
+    wait "$DEPLOY_STAGE_PID" 2>/dev/null || true
+    DEPLOY_STAGE_PID=''
+  fi
+}
+run_deploy_stage() {
+  local name="$1" started="$SECONDS" result
+  shift
+  log_message '1;36' "开始｜${name}；Ctrl+C 取消本轮。"
+  (
+    trap - EXIT
+    local pulse=''
+    trap '[ -z "$pulse" ] || kill "$pulse" 2>/dev/null; exit 0' TERM INT HUP
+    while kill -0 "$$" 2>/dev/null; do
+      sleep 5 &
+      pulse=$!
+      wait "$pulse" || exit 0
+      kill -0 "$$" 2>/dev/null || exit 0
+      log_message '0;36' "进行中｜${name}｜已用 $((SECONDS - started)) 秒；Ctrl+C 取消。"
+    done
+  ) &
+  DEPLOY_STAGE_PID=$!
+  "$@"
+  result=$?
+  stop_deploy_stage_timer
+  if [ "$result" = 0 ]; then
+    log_message '0;34' "完成｜${name}｜用时 $((SECONDS - started)) 秒。"
+  else
+    log_message '1;31' "未完成｜${name}｜用时 $((SECONDS - started)) 秒，退出码 ${result}。"
+  fi
+  return "$result"
+}
+finish_deploy_timing() {
+  [ -n "$DEPLOY_STARTED" ] || return 0
+  log_message '1;36' "本轮部署用时 $((SECONDS - DEPLOY_STARTED)) 秒。"
+  DEPLOY_STARTED=''
+}
+
 # 在当前执行层明确失败并触发本次子进程清理。
 fail() { log_message '1;31' "✖ $1"; exit "${2:-1}"; }
 # 识别实际系统与CPU架构，拒绝错误平台包。
@@ -655,7 +620,7 @@ handle_readonly_modes() {
   printf '公共环境：%s\n运行资料：%s\n' "$ENV_ROOT" "$RUNTIME_ROOT"
   [ -f "$PROJECT_DIR/代码/前端/PC端/Web/维修工作台/index.html" ] || { printf '%s\n' '缺少Web页面。' >&2; exit 1; }
   [ -f "$PROJECT_DIR/部署/deploy-tools.lock.tsv" ] || { printf '%s\n' '缺少工具锁定清单。' >&2; exit 1; }
-  printf '%s\n' '模式：本地部署＋内网穿透（默认浏览器访问，指定邮箱收验证码；App／API联调可选公开演示）；服务器部署（无隧道）。'
+  printf '%s\n' '模式：本地部署（仅本机／局域网真机／公网穿透）；服务器部署（无隧道）。'
   printf '计划选择：%s\n' "${PLAN_TARGET:-由正常运行fzf选择}"
   printf '%s\n' '正常流程：确认→引导fzf并选择模式→引导Go编译解析器→查询官方稳定工具并择新→业务库只检查更新→readonly构建新二进制→本机health→必要隧道→fzf选地址打开浏览器并持续监控→退出清理。'
   printf '%s\n' '只读完成：没有下载、缓存/配置/日志写入、构建、业务启动或公网连接。'
@@ -681,6 +646,7 @@ $runtime_parent"; fi
   (set -C; : > "$LOG_FILE") 2>/dev/null || { printf '%s\n' '无法独占创建部署日志；已有同名文件时不会覆盖或跟随软链接。' >&2; exit 1; }
   trap cleanup EXIT
   deploy_state_initialize "$runtime_existed"
+  trap 'exit 129' HUP
   trap 'exit 130' INT
   trap 'exit 143' TERM
   trap cleanup EXIT
@@ -688,6 +654,8 @@ $runtime_parent"; fi
 # 仅终止本次启动并仍属于本次作业的后端与隧道进程。
 cleanup() {
   [ "${ZSH_SUBSHELL:-0}" = 0 ] && [ "${BASH_SUBSHELL:-0}" = 0 ] || return 0
+  stop_deploy_stage_timer
+  finish_deploy_timing
   cleanup_dependency_commands
   local child guard
   for child in "$BROWSER_MENU_PID" "$TUNNEL_PID" "$API_PID"; do
@@ -706,6 +674,7 @@ cleanup() {
   done
   BROWSER_MENU_PID=""; API_PID=""; TUNNEL_PID=""
   expire_access_qr
+  cleanup_debug_private_key
   deploy_state_finish
 }
 # 计算SHA256，不引入额外语言运行时。
@@ -837,7 +806,8 @@ dependency_command_worker() {
   trap 'exit 129' HUP
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  "$@" > "$output" 2>> "$LOG_FILE" &
+  if [ "$output" = - ]; then "$@" &
+  else "$@" > "$output" 2>> "$LOG_FILE" & fi
   child=$!
   child_started="$(LC_ALL=C ps -p "$child" -o lstart= 2>/dev/null)"
   DEPENDENCY_WORKER_CHILD="$child"; DEPENDENCY_WORKER_STARTED="$child_started"
@@ -888,7 +858,7 @@ prepare_dependency_resolver() {
   prepare_module_copy "$source" resolver
   DEPENDENCY_RESOLVER="$RUN_DIR/dependency-versions"
   log_message '0;34' '依赖检查｜准备本轮官方稳定版本解析器；不会修改源码或全局工具。'
-  (cd "$source" && GOROOT= GOWORK=off GOTOOLCHAIN=local GOTELEMETRY=off run_dependency_command "$RUN_DIR/dependency-build.out" "$GO_EXECUTABLE" build -mod=readonly -modfile="$MODULE_MODFILE" -o "$DEPENDENCY_RESOLVER" .) >> "$LOG_FILE" 2>&1 || fail '版本解析器构建失败，停止部署。'
+  (cd "$source" && GOROOT= GOWORK=off GOTOOLCHAIN=local GOTELEMETRY=off run_dependency_command "$RUN_DIR/dependency-build.out" "$GO_EXECUTABLE" build -mod=readonly -buildvcs=false -modfile="$MODULE_MODFILE" -o "$DEPENDENCY_RESOLVER" .) >> "$LOG_FILE" 2>&1 || fail '版本解析器构建失败，停止部署。'
 }
 # 读取实际稳定版号，拒绝把开发版或预发布输出当作稳定工具。
 tool_version() {
@@ -1026,6 +996,7 @@ tool_healthy() {
       "$candidate" --version >/dev/null 2>&1 || return 1
       info="$("$candidate" tunnel --help 2>/dev/null)" || return 1
       printf '%s\n' "$info" | grep -- '--url' >/dev/null && printf '%s\n' "$info" | grep -- '--config' >/dev/null && printf '%s\n' "$info" | grep -- '--no-autoupdate' >/dev/null || return 1
+      printf '%s\n' "$info" | grep -- '--origin-ca-pool' >/dev/null || return 1
       [ "${PUBLIC_TUNNEL:-0}" = 1 ] || printf '%s\n' "$info" | grep -- '--allowed-mail' >/dev/null;;
     *) return 1;;
   esac
@@ -1039,28 +1010,70 @@ prepare_fzf() {
 select_deploy_mode() {
   local selected code scope
   while :; do
-    selected="$(printf '%s\n' $'local\t本地部署＋内网穿透' $'server\t服务器部署' | FZF_DEFAULT_OPTS='' FZF_DEFAULT_OPTS_FILE=/dev/null FZF_DEFAULT_COMMAND='' "$FZF_EXECUTABLE" --no-multi --delimiter='\t' --with-nth=2 --height=40% --border --prompt='部署模式 > ' --header='回车选择；Esc取消。本地模式生成公网链接，默认浏览器需用指定邮箱收验证码。')"
+    selected="$(printf '%s\n' $'local\t本地部署' $'server\t服务器部署' | FZF_DEFAULT_OPTS='' FZF_DEFAULT_OPTS_FILE=/dev/null FZF_DEFAULT_COMMAND='' "$FZF_EXECUTABLE" --no-multi --delimiter='\t' --with-nth=2 --height=40% --border --prompt='部署模式 > ' --header='回车选择；Esc取消。默认仅本机，可选同一 Wi-Fi 真机或公网穿透。')"
     code=$?
     case "$code" in 0) ;; 1|130) log_message '0;34' '已取消，没有构建或启动业务。'; exit 0;; *) fail "fzf选择器异常退出：$code。" "$code";; esac
     [ -n "$selected" ] || { log_message '0;34' '已取消，没有构建或启动业务。'; exit 0; }
     case "$selected" in
       $'server\t服务器部署') DEPLOY_MODE=server; return 0;;
-      $'local\t本地部署＋内网穿透') DEPLOY_MODE=local;;
+      $'local\t本地部署') ;;
       *) fail '选择结果异常。';;
     esac
-    scope="$(printf '%s\n' $'private\t浏览器访问（指定邮箱收验证码）' $'public\t公开演示／App联调（隧道不验证邮箱）' | FZF_DEFAULT_OPTS='' FZF_DEFAULT_OPTS_FILE=/dev/null FZF_DEFAULT_COMMAND='' "$FZF_EXECUTABLE" --no-multi --delimiter='\t' --with-nth=2 --height=40% --border --expect=left --prompt='外网访问方式 > ' --header=$'默认浏览器：打开公网链接→输入允许的邮箱→收取并填写验证码。\n邮箱只验证访问者身份，与维修业务无关。\n原生App／API不能完成网页验证码，请选公开演示。\n公开演示：取得链接即可到达服务入口；仅用合成数据。\n←返回部署模式；Esc全取消。')"
-    code=$?
-    case "$code:$scope" in 0:left|1:left|0:$'left\nprivate\t浏览器访问（指定邮箱收验证码）'|0:$'left\npublic\t公开演示／App联调（隧道不验证邮箱）') continue;; esac
-    case "$code" in 0) ;; 1|130) log_message '0;34' '已取消，没有构建或启动业务。'; exit 0;; *) fail "fzf访问范围选择器异常退出：$code。" "$code";; esac
-    [ -n "$scope" ] || { log_message '0;34' '已取消，没有构建或启动业务。'; exit 0; }
-    case "$scope" in
-      $'\nprivate\t浏览器访问（指定邮箱收验证码）') PUBLIC_TUNNEL=0; return 0;;
-      $'\npublic\t公开演示／App联调（隧道不验证邮箱）') PUBLIC_TUNNEL=1; return 0;;
-      *) fail '访问范围选择异常。';;
-    esac
+
+    while :; do
+      scope="$(printf '%s\n' $'private\t仅本机／模拟器（默认）' $'lan\t局域网真机联调（同一 Wi-Fi，无穿透）' $'tunnel\t公网穿透（合成演示）' | FZF_DEFAULT_OPTS='' FZF_DEFAULT_OPTS_FILE=/dev/null FZF_DEFAULT_COMMAND='' "$FZF_EXECUTABLE" --no-multi --no-sort --delimiter='\t' --with-nth=2 --height=40% --border --expect=left --prompt='本地部署 > ' --header='本机或模拟器用回环地址；手机同网联调选局域网。←返回；Esc取消。')"
+      code=$?
+      case "$scope" in left|$'left\n'*) continue 2;; esac
+      case "$code" in 0) ;; 1|130) exit 0;; *) fail "fzf本地访问选择异常：$code。" "$code";; esac
+      case "$scope" in
+        $'\nprivate\t'*) DEPLOY_MODE=private; return 0;;
+        $'\nlan\t'*) DEPLOY_MODE=lan; return 0;;
+        $'\ntunnel\t'*) DEPLOY_MODE=local;;
+        '') exit 0;;
+        *) fail '本地访问选择异常。';;
+      esac
+      scope="$(printf '%s\n' $'private\t浏览器访问（指定邮箱收验证码）' $'public\t公开演示／App联调（隧道不验证邮箱）' | FZF_DEFAULT_OPTS='' FZF_DEFAULT_OPTS_FILE=/dev/null FZF_DEFAULT_COMMAND='' "$FZF_EXECUTABLE" --no-multi --delimiter='\t' --with-nth=2 --height=40% --border --expect=left --prompt='外网访问方式 > ' --header=$'默认浏览器：打开公网链接→输入允许的邮箱→收取并填写验证码。\n邮箱只验证访问者身份，与维修业务无关。\n原生App／API不能完成网页验证码，请选公开演示。\n公开演示：取得链接即可到达服务入口；仅用合成数据。\n←返回部署模式；Esc全取消。')"
+      code=$?
+      case "$code:$scope" in 0:left|1:left|0:$'left\nprivate\t浏览器访问（指定邮箱收验证码）'|0:$'left\npublic\t公开演示／App联调（隧道不验证邮箱）') continue;; esac
+      case "$code" in 0) ;; 1|130) log_message '0;34' '已取消，没有构建或启动业务。'; exit 0;; *) fail "fzf访问范围选择器异常退出：$code。" "$code";; esac
+      [ -n "$scope" ] || { log_message '0;34' '已取消，没有构建或启动业务。'; exit 0; }
+      case "$scope" in
+        $'\nprivate\t浏览器访问（指定邮箱收验证码）') PUBLIC_TUNNEL=0; return 0;;
+        $'\npublic\t公开演示／App联调（隧道不验证邮箱）') PUBLIC_TUNNEL=1; return 0;;
+        *) fail '访问范围选择异常。';;
+      esac
+    done
   done
 }
-# 仅为本地模式收集受限访问邮箱，公开访问必须明确输入PUBLIC。
+# 只列系统已分配且处于活动状态的私有 IPv4，选定后仍须确认。
+configure_lan_access() {
+  [ "$DEPLOY_MODE" = lan ] || return 0
+  command -v ip >/dev/null 2>&1 || fail '局域网联调需要系统 ip 命令。'
+  local rows selected result ip interface port confirmation
+  rows="$(ip -o -4 addr show up scope global | awk '
+    {
+      split($4, address, "/")
+      split(address[1], octet, ".")
+      if (octet[1] == 10 || (octet[1] == 172 && octet[2] >= 16 && octet[2] <= 31) || (octet[1] == 192 && octet[2] == 168))
+        printf "%s\t%s\n", address[1], $2
+    }
+  ')" || fail '无法读取活动网卡。'
+  [ -n "$rows" ] || fail '没有可用的私有 IPv4；请先连接与手机相同的 Wi-Fi。'
+  selected="$(printf '%s\n' "$rows" | FZF_DEFAULT_OPTS='' FZF_DEFAULT_OPTS_FILE=/dev/null FZF_DEFAULT_COMMAND='' "$FZF_EXECUTABLE" --no-multi --no-sort --height=40% --prompt='同网接口 > ' --header='选择与手机接入同一可信网络的地址；Esc取消。')"
+  result=$?
+  case "$result" in 0) ;; 1|130) exit 0;; *) fail "网卡选择异常：${result}。" "$result";; esac
+  [ -n "$selected" ] && printf '%s\n' "$rows" | grep -Fxq -- "$selected" || fail '请选择本机已分配的地址。'
+  ip="${selected%%$'\t'*}"; interface="${selected#*$'\t'}"
+  port="$(workbench_port)" || fail '监听端口须在1..65535。'
+  LAN_ADDR="$ip:$port"
+  LAN_URL="https://$LAN_ADDR"
+  log_message '1;31' '关闭此运行终端，服务将结束'
+  log_message '1;36' "同一 Wi-Fi 真机联调｜${interface}｜${LAN_URL}｜仅使用合成测试资料，无穿透。"
+  jobs_prompt_output printf '%s' '已了解局域网访问范围，按回车继续；其它输入取消：'
+  IFS= read -r confirmation || exit 0
+  [ -z "$confirmation" ] || exit 0
+}
+# 仅为公网穿透收集受限访问邮箱，公开访问必须明确输入PUBLIC。
 configure_tunnel_access() {
   [ "$DEPLOY_MODE" = local ] || return 0
   log_message '1;31' '关闭此运行终端，服务将结束'
@@ -1109,13 +1122,24 @@ prepare_tunnel_tool() {
   install_cached_tool cloudflared; CLOUDFLARED_EXECUTABLE="$TOOL_RESULT"
   if [ "$PUBLIC_TUNNEL" != 1 ]; then "$CLOUDFLARED_EXECUTABLE" tunnel --help 2>&1 | grep -- '--allowed-mail' >/dev/null || fail '当前cloudflared未提供邮箱限制，不会回退为公开访问。'; fi
 }
+workbench_port() {
+  local address="${WB_ADDR:-127.0.0.1:8098}" port
+  port="${address##*:}"
+  case "$port" in ''|*[!0-9]*) return 1;; esac
+  [ "$port" -gt 0 ] && [ "$port" -le 65535 ] || return 1
+  printf '%s\n' "$port"
+}
 # 解析项目本地路径并保留原有数据、密钥和回环监听语义。
 configure_paths() {
   export WB_ADDR="${WB_ADDR:-127.0.0.1:8098}"
   case "$WB_ADDR" in 127.0.0.1:*|localhost:*|'[::1]':*) ;; *) fail 'WB_ADDR只允许本机回环地址。';; esac
-  local port="${WB_ADDR##*:}"
-  case "$port" in ''|*[!0-9]*) fail '监听端口无效。';; esac
-  [ "$port" -gt 0 ] && [ "$port" -le 65535 ] || fail '监听端口须在1..65535。'
+  workbench_port >/dev/null || fail '监听端口须在1..65535。'
+  unset WB_LOCAL_TLS_CERT WB_LOCAL_TLS_KEY WB_LAN_ADDR WB_LAN_TLS_CERT WB_LAN_TLS_KEY
+  if [ "$DEPLOY_MODE" = server ]; then
+    LOCAL_URL="http://$WB_ADDR"
+  else
+    LOCAL_URL="https://$WB_ADDR"
+  fi
   export WB_PROJECT_ROOT="$PROJECT_DIR" WB_RUNTIME_DIR="$RUNTIME_ROOT"
   export WB_DATA_DIR="${WB_DATA_DIR:-$RUNTIME_ROOT/data}"
   export WB_WEB_DIR="${WB_WEB_DIR:-$PROJECT_DIR/代码/前端/PC端/Web/维修工作台}"
@@ -1158,15 +1182,40 @@ build_workbench() {
   cd "$PROJECT_DIR/代码/后端/后端代码" || fail '源码目录不可进入。'
   prepare_module_copy "$PROJECT_DIR/代码/后端/后端代码" backend-build
   configure_go_module_source
-  GOROOT= GOWORK=off "$GO_EXECUTABLE" build -mod=readonly -o "$pending" -modfile="$MODULE_MODFILE" ./cmd/workbench >> "$LOG_FILE" 2>&1
+  GOROOT= GOWORK=off run_dependency_command - "$GO_EXECUTABLE" build -mod=readonly -buildvcs=false -o "$pending" -modfile="$MODULE_MODFILE" ./cmd/workbench 2>&1 | tee -a "$LOG_FILE"
   result=$?
   [ "$result" = 0 ] || fail "构建失败，不启动旧程序。日志：$LOG_FILE" "$result"
   [ -x "$pending" ] || fail '构建没有生成新的可执行文件，不启动旧程序。'
   mv "$pending" "$WORKBENCH_BINARY" || fail '无法替换本项目构建产物。'
 }
+prepare_local_tls() {
+  [ "$DEPLOY_MODE" != server ] || return 0
+  local directory="$RUN_DIR/lan-tls" protected
+  local -a arguments
+  LOCAL_CA_DIR="$RUNTIME_ROOT/local-https-ca"
+  for protected in "$WB_DATA_DIR" "${WB_KEY_FILE:-$(dirname "$WB_DATA_DIR")/keys/storage.key}"; do
+    protected="$(deploy_state_path "$protected")" || fail '无法核对业务资料路径。'
+    case "$protected/" in "$LOCAL_CA_DIR/"*) fail '本地 HTTPS 证书目录与业务资料路径重叠。';; esac
+    case "$LOCAL_CA_DIR/" in "$protected/"*) fail '本地 HTTPS 证书目录与业务资料路径重叠。';; esac
+  done
+  deploy_state_track tree "$LOCAL_CA_DIR"
+  arguments=(-prepare-lan-tls "$directory" -local-ca-dir "$LOCAL_CA_DIR")
+  if [ -n "$LAN_ADDR" ]; then arguments+=(-lan-ip "${LAN_ADDR%:*}"); fi
+  "$WORKBENCH_BINARY" "${arguments[@]}" >> "$LOG_FILE" 2>&1 || fail "本地 HTTPS 证书准备失败。日志：$LOG_FILE"
+  deploy_state_seal "$LOCAL_CA_DIR" || fail '无法封存本地 HTTPS 证书目录指纹。'
+  export WB_LOCAL_TLS_CERT="$directory/server.pem" WB_LOCAL_TLS_KEY="$directory/server.key"
+  if [ -n "$LAN_ADDR" ]; then
+    export WB_LAN_ADDR="$LAN_ADDR" WB_LAN_TLS_CERT="$WB_LOCAL_TLS_CERT" WB_LAN_TLS_KEY="$WB_LOCAL_TLS_KEY"
+  fi
+}
+cleanup_debug_private_key() {
+  [ -n "$RUN_DIR" ] && [ -d "$RUN_DIR/lan-tls" ] && [ ! -L "$RUN_DIR/lan-tls" ] || return 0
+  /bin/rm -f -- "$RUN_DIR/lan-tls/server.key"
+}
 # 用有界TCP连接探测任何已有监听，避免将非HTTP端口当作空闲。
 assert_port_available() {
-  local host="${WB_ADDR%:*}" port="${WB_ADDR##*:}" probe count=0 result
+  local address="${1:-$WB_ADDR}" host port probe count=0 result
+  host="${address%:*}"; port="${address##*:}"
   host="${host#\[}"; host="${host%\]}"
   /bin/bash -c 'exec 3<>"/dev/tcp/$1/$2"' _ "$host" "$port" >/dev/null 2>&1 &
   probe=$!
@@ -1184,15 +1233,27 @@ assert_port_available() {
 start_and_check_backend() {
   command -v curl >/dev/null 2>&1 || fail '健康检查需要系统curl；不能只凭进程存在判定服务成功。'
   assert_port_available
+  [ -z "$LAN_ADDR" ] || assert_port_available "$LAN_ADDR"
   "$WORKBENCH_BINARY" >> "$LOG_FILE" 2>&1 &
   API_PID=$!
   deploy_state_process backend "$API_PID"
   local count=0
+  local -a ca_option=()
+  if [ -n "$LOCAL_CA_DIR" ]; then ca_option=(--cacert "$LOCAL_CA_DIR/root-ca.pem"); fi
   while [ "$count" -lt 60 ]; do
     kill -0 "$API_PID" 2>/dev/null || fail "本次后端提前退出。日志：$LOG_FILE"
-    if curl --fail --silent --connect-timeout 1 --max-time 2 "http://$WB_ADDR/api/v38/healthz" > "$RUN_DIR/health.json" 2>/dev/null; then
+    if curl --disable --noproxy '*' --fail --silent --connect-timeout 1 --max-time 2 "${ca_option[@]}" "$LOCAL_URL/api/v38/healthz" > "$RUN_DIR/health.json" 2>/dev/null; then
       kill -0 "$API_PID" 2>/dev/null || fail '本次后端退出，拒绝将其它服务当成启动成功。'
-      log_message '0;34' "本机健康通过｜http://$WB_ADDR/｜管理端 /admin/"; return 0
+      log_message '0;34' "本机健康通过｜$LOCAL_URL/｜管理端 /admin/"
+      if [ -n "$LAN_URL" ]; then
+        if ! curl --disable --noproxy '*' --fail --silent --show-error --connect-timeout 2 --max-time 5 "${ca_option[@]}" "$LAN_URL/api/v38/healthz" > "$RUN_DIR/lan-health.json" 2>> "$LOG_FILE"; then
+          fail "局域网 HTTPS 健康检查未通过，未发布手机地址。日志：$LOG_FILE"
+        fi
+        kill -0 "$API_PID" 2>/dev/null || fail '本次后端在 HTTPS 健康检查后退出。'
+        log_message '0;34' '局域网 HTTPS 健康通过；仅当前 Wi-Fi 地址，无隧道。'
+      fi
+      cleanup_debug_private_key
+      return 0
     fi
     sleep 0.25; count=$((count + 1))
   done
@@ -1206,12 +1267,12 @@ run_quick_client() {
 }
 # 仅本地模式连接免费Quick Tunnel，访问限制只作用于本次子进程。
 start_tunnel() {
-  [ "$DEPLOY_MODE" = local ] || { log_message '0;34' '服务器模式：没有建立穿透；对外HTTPS由部署方另行配置。'; return 0; }
+  [ "$DEPLOY_MODE" = local ] || return 0
   printf '{}\n' > "$RUN_DIR/quick-empty.yml" || fail '无法创建本次独立Quick配置；不会改动用户cloudflared配置。'
   if [ "$PUBLIC_TUNNEL" = 1 ]; then
-    run_quick_client tunnel --config "$RUN_DIR/quick-empty.yml" --no-autoupdate --url "http://$WB_ADDR" > "$RUN_DIR/tunnel.log" 2>&1 &
+    run_quick_client tunnel --config "$RUN_DIR/quick-empty.yml" --no-autoupdate --url "$LOCAL_URL" --origin-ca-pool "$LOCAL_CA_DIR/root-ca.pem" > "$RUN_DIR/tunnel.log" 2>&1 &
   else
-    run_quick_client tunnel --config "$RUN_DIR/quick-empty.yml" --no-autoupdate --url "http://$WB_ADDR" --allowed-mail "$ALLOWED_MAIL" > "$RUN_DIR/tunnel.log" 2>&1 &
+    run_quick_client tunnel --config "$RUN_DIR/quick-empty.yml" --no-autoupdate --url "$LOCAL_URL" --origin-ca-pool "$LOCAL_CA_DIR/root-ca.pem" --allowed-mail "$ALLOWED_MAIL" > "$RUN_DIR/tunnel.log" 2>&1 &
   fi
   TUNNEL_PID=$!
   deploy_state_process tunnel "$TUNNEL_PID"
@@ -1226,7 +1287,7 @@ prepare_access_qr() {
     prepare_module_copy "$PROJECT_DIR/部署/公共组件/地址二维码" qr-build
     configure_go_module_source
     log_message '0;34' '二维码依赖来源｜github.com/skip2/go-qrcode；版本与校验见部署/公共组件/地址二维码/go.mod、go.sum。'
-    GOROOT= GOWORK=off "$GO_EXECUTABLE" build -mod=readonly -o "$QR_BINARY" -modfile="$MODULE_MODFILE" . 2>&1 | tee -a "$LOG_FILE"
+    GOROOT= GOWORK=off run_dependency_command - "$GO_EXECUTABLE" build -mod=readonly -buildvcs=false -o "$QR_BINARY" -modfile="$MODULE_MODFILE" . 2>&1 | tee -a "$LOG_FILE"
   ); then
     QR_BINARY=''
     log_message '1;31' '二维码工具未能构建；保留完整URL，后端与隧道继续按原流程运行。'
@@ -1248,16 +1309,30 @@ show_access_qr() {
     log_message '0;34' "公网地址｜用户／工程师工作台｜$base/"
     log_message '0;34' "公网地址｜管理端｜$base/admin/"
   fi
-  log_message '0;34' "仅本机地址｜用户／工程师工作台｜http://$WB_ADDR/"
-  log_message '0;34' "仅本机地址｜管理端｜http://$WB_ADDR/admin/；手机不可通过回环地址访问。"
-  [ -n "$QR_BINARY" ] && [ -x "$QR_BINARY" ] || return 0
+  if [ -n "$LAN_URL" ]; then
+    log_message '1;36' "手机调试设置 → 服务地址｜$LAN_URL"
+    log_message '0;34' "同一 Wi-Fi｜用户／工程师工作台｜$LAN_URL/"
+    log_message '0;34' "同一 Wi-Fi｜管理端｜$LAN_URL/admin/"
+    log_message '0;34' 'iPhone：设置 → 通用 → 关于本机 → 证书信任设置，启用该部署的专用根证书。'
+    log_message '0;34' 'iPhone Debug App：登录页右上角齿轮 → 服务地址 → 保存连接设置，再重新登录。'
+    log_message '1;31' '关闭此运行终端，服务将结束'
+  fi
+  log_message '0;34' "仅本机地址｜用户／工程师工作台｜$LOCAL_URL/"
+  log_message '0;34' "仅本机地址｜管理端｜$LOCAL_URL/admin/；手机不可通过回环地址访问。"
+  if [ -n "$LOCAL_CA_DIR" ]; then
+    log_message '0;34' "浏览器或手机首次使用前请信任本部署专用根证书｜$RUN_DIR/lan-tls/root-ca.cer"
+    log_message '0;34' "根证书 SHA-256｜$(hash_file "$RUN_DIR/lan-tls/root-ca.cer")"
+  fi
+  [ -n "$base$LAN_URL" ] && [ -n "$QR_BINARY" ] && [ -x "$QR_BINARY" ] || return 0
   QR_GENERATION=$((QR_GENERATION + 1))
   output="$RUN_DIR/access-qr-$QR_GENERATION"
   qr_args=(--output-dir "$output" --title '维修平台访问入口')
   if [ -n "$base" ]; then
     qr_args+=(--entry "公网｜用户／工程师工作台|$base/" --entry "公网｜管理端|$base/admin/")
   fi
-  qr_args+=(--entry "仅本机，手机不可用｜用户／工程师工作台|http://$WB_ADDR/" --entry "仅本机，手机不可用｜管理端|http://$WB_ADDR/admin/")
+  if [ -n "$LAN_URL" ]; then
+    qr_args+=(--entry "同一 Wi-Fi｜用户／工程师工作台|$LAN_URL/" --entry "同一 Wi-Fi｜管理端|$LAN_URL/admin/")
+  fi
   if [ "$OUTPUT_COLOR" = 1 ]; then
     width="${COLUMNS:-0}"
     if command -v tput >/dev/null 2>&1; then width="$(tput cols 2>/dev/null)"; fi
@@ -1281,9 +1356,13 @@ start_browser_menu() {
   local header
   {
     if [ -n "$PUBLIC_URL" ]; then printf 'public\t公网地址｜%s\n' "$PUBLIC_URL"; fi
-    printf 'local\t本机地址｜http://%s/\n' "$WB_ADDR"
+    if [ -n "$LAN_URL" ]; then
+      printf 'lan\t同一 Wi-Fi｜用户／工程师工作台｜%s/\n' "$LAN_URL"
+      printf 'lan-admin\t同一 Wi-Fi｜管理端｜%s/admin/\n' "$LAN_URL"
+    fi
+    printf 'local\t本机地址｜%s/\n' "$LOCAL_URL"
     if [ -n "$QR_PAGE" ]; then printf 'qr\t打开扫码页面（各端二维码与原始URL）\n'; fi
-    jobs_prompt_output printf 'pause\t收起菜单（服务继续运行，回车再选）\n'
+    printf 'pause\t收起菜单（服务继续运行，回车再选）\n'
   } > "$RUN_DIR/browser-links.tsv" || fail '无法准备网页地址菜单。'
   header=$'回车：交给默认浏览器打开；打开后可继续选择。\n本机地址只供这台电脑访问。'
   if [ -n "$PUBLIC_URL" ]; then
@@ -1293,6 +1372,7 @@ start_browser_menu() {
       header+=$'公网地址需先完成邮箱验证码。'
     fi
   fi
+  if [ -n "$LAN_URL" ]; then header+=$'\n手机调试设置中的服务地址：'"$LAN_URL"; fi
   header+=$'\nLinux需桌面会话和xdg-open；无桌面时提示并保持服务。\nEsc收起菜单，服务继续；回车重新打开。Ctrl+C停止服务。'
   FZF_DEFAULT_OPTS='' FZF_DEFAULT_OPTS_FILE=/dev/null FZF_DEFAULT_COMMAND='' \
     "$FZF_EXECUTABLE" --no-multi --delimiter='\t' --with-nth=2 --height=40% --border \
@@ -1339,27 +1419,29 @@ handle_browser_menu_result() {
   if [ "$key" = ctrl-c ]; then exit 130; fi
   if [ "$key" = esc ] || [ "$result" = 1 ] || [ "$result" = 130 ] || [ -z "$selection" ]; then
     BROWSER_MENU_PAUSED=1
-    jobs_prompt_output log_message '0;34' '网页菜单已收起，服务继续运行；回车重新选择，Ctrl+C停止服务。'
+    log_message '0;34' '网页菜单已收起，服务继续运行；回车重新选择，Ctrl+C停止服务。'
     return 0
   fi
   if [ "$result" != 0 ]; then
     BROWSER_MENU_PAUSED=1
-    jobs_prompt_output log_message '1;31' "网页选择器退出码${result}；服务继续运行，回车重试菜单，Ctrl+C停止。"
+    log_message '1;31' "网页选择器退出码${result}；服务继续运行，回车重试菜单，Ctrl+C停止。"
     return 0
   fi
   row="${selection#*$'\n'}"
   action="${row%%$'\t'*}"
   case "$key:$action" in
     :public) url="$PUBLIC_URL";;
-    :local) url="http://$WB_ADDR/";;
+    :lan) url="$LAN_URL/";;
+    :lan-admin) url="$LAN_URL/admin/";;
+    :local) url="$LOCAL_URL/";;
     :qr) url="$QR_PAGE";;
     :pause)
       BROWSER_MENU_PAUSED=1
-      jobs_prompt_output log_message '0;34' '网页菜单已收起，服务继续运行；回车重新选择，Ctrl+C停止服务。'
+      log_message '0;34' '网页菜单已收起，服务继续运行；回车重新选择，Ctrl+C停止服务。'
       return 0;;
     *)
       BROWSER_MENU_PAUSED=1
-      jobs_prompt_output log_message '1;31' '网页选择结果无效，没有打开网页；服务继续运行，回车重新选择。'
+      log_message '1;31' '网页选择结果无效，没有打开网页；服务继续运行，回车重新选择。'
       return 0;;
   esac
   if [ -n "$url" ] && open_browser_url "$url"; then
@@ -1370,7 +1452,7 @@ handle_browser_menu_result() {
 }
 # 显示本次地址并监控服务及网页菜单，后端或隧道退出时回收本次子进程。
 monitor_processes() {
-  local shown=0 elapsed=0 address result resume_menu timeout_seconds="${WB_TUNNEL_START_TIMEOUT:-45}"
+  local shown=0 elapsed=0 tunnel_started="$SECONDS" next_report=5 address result resume_menu timeout_seconds="${WB_TUNNEL_START_TIMEOUT:-45}"
   if [ "$DEPLOY_MODE" = local ]; then
     case "$timeout_seconds" in ''|*[!0-9]*) fail 'WB_TUNNEL_START_TIMEOUT须为1..600整数。';; esac
     [ "$timeout_seconds" -gt 0 ] && [ "$timeout_seconds" -le 600 ] || fail 'WB_TUNNEL_START_TIMEOUT须为1..600整数。'
@@ -1387,13 +1469,18 @@ monitor_processes() {
         log_message '1;31' '关闭此运行终端，服务将结束'
         log_message '0;34' "隧道日志：$RUN_DIR/tunnel.log；请用手机移动网络核验登录、真实写入及刷新重读。"
         shown=1
+        finish_deploy_timing
       elif [ "$shown" = 0 ]; then
-        elapsed=$((elapsed + 1))
-        [ "$elapsed" -lt "$((timeout_seconds * 2))" ] || fail "未取得公网入口，停止本次会话；查看$RUN_DIR/tunnel.log。"
+        elapsed=$((SECONDS - tunnel_started))
+        if [ "$elapsed" -ge "$next_report" ]; then
+          log_message '0;36' "进行中｜等待公网穿透地址｜已用 $elapsed 秒；Ctrl+C 取消。"
+          next_report=$((next_report + 5))
+        fi
+        [ "$elapsed" -lt "$timeout_seconds" ] || fail "未取得公网入口，停止本次会话；查看$RUN_DIR/tunnel.log。"
       fi
     fi
     monitor_browser_open_requests
-    if [ "$DEPLOY_MODE" = server ] || [ "$shown" = 1 ]; then
+    if [ "$DEPLOY_MODE" != local ] || [ "$shown" = 1 ]; then
       if [ -n "$BROWSER_MENU_PID" ]; then
         if ! kill -0 "$BROWSER_MENU_PID" 2>/dev/null; then handle_browser_menu_result; fi
       elif [ "$BROWSER_MENU_PAUSED" = 1 ]; then
@@ -1544,17 +1631,23 @@ main() {
   initialize_runtime # 确认后在本项目独立用户目录建立日志与清理边界。
   prepare_fzf # 复用健康选择器，缺失才准备机器环境副本。
   select_deploy_mode # 两种模式必须由正常入口fzf明确选择。
-  configure_tunnel_access # 本地模式默认收集允许访问邮箱。
-  prepare_go # 健康Go只用于引导标准库版本解析器，最终工具还需查询官方最新。
+  configure_lan_access # 局域网模式先确认实际网卡和地址。
+  configure_tunnel_access # 仅公网穿透收集允许访问邮箱。
+  DEPLOY_STARTED="$SECONDS"
+  run_deploy_stage '准备 Go 工具' prepare_go || exit "$?"
   configure_paths # 设置本项目机器缓存与回环路径，不修改全局工具。
-  prepare_dependency_resolver # 临时构建官方稳定版本解析器，检查和计划不执行。
-  prepare_latest_tools # 查询官方最新，显式旧版本停止；采用版本化项目缓存。
-  check_business_dependencies # 仅报告业务库更新，不自动改动依赖锁。
-  build_workbench # 构建成功才替换本项目运行程序。
-  prepare_access_qr # 使用已有Go构建独立离线二维码工具，失败保留URL。
-  start_and_check_backend # 核实本次后端健康再继续。
+  run_deploy_stage '构建依赖版本检查工具' prepare_dependency_resolver || exit "$?"
+  run_deploy_stage '核对与准备工具' prepare_latest_tools || exit "$?"
+  run_deploy_stage '核对业务依赖' check_business_dependencies || exit "$?"
+  run_deploy_stage '编译维修工作台' build_workbench || exit "$?"
+  if [ "$DEPLOY_MODE" = local ] || [ "$DEPLOY_MODE" = lan ]; then
+    run_deploy_stage '构建离线二维码工具' prepare_access_qr || true
+  fi
+  prepare_local_tls
+  run_deploy_stage '启动后端与健康检查' start_and_check_backend || exit "$?"
   show_access_qr # 回环入口明确仅本机；公网地址就绪后自动重生成。
   start_tunnel # 仅已选择本地模式时建立受限隧道。
+  [ "$DEPLOY_MODE" = local ] || finish_deploy_timing
   monitor_processes # 监控本次子进程并在结束时清理。
 }
 

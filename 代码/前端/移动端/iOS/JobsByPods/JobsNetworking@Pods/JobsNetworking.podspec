@@ -25,7 +25,7 @@ Pod::Spec.new do |s|
   s.subspec 'Core' do |sp|
     sp.ios.deployment_target = '12.0'
     sp.resource_bundles = { 'JobsNetworkingPrivacy' => ['Resource/PrivacyInfo.xcprivacy'] }
-    sp.dependency 'Alamofire', '~> 5.9'
+    sp.dependency 'Alamofire'
     sp.dependency 'JobsSwiftDSL'
     sp.source_files = [
       'Core/**/*.{swift,h,m,mm}',
@@ -70,7 +70,7 @@ Pod::Spec.new do |s|
   s.subspec 'PromiseKit' do |sp|
     sp.ios.deployment_target = '13.0'
     sp.dependency 'JobsNetworking/Core'
-    sp.dependency 'PromiseKit', '~> 8.2'
+    sp.dependency 'PromiseKit'
     sp.source_files = 'Adapters/PromiseKit/**/*.{swift,h,m,mm}'
   end
   # Jobs production boundary: keep validation and temporary sources out of release targets.

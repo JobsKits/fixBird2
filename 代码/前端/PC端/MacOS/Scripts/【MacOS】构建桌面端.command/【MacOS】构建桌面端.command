@@ -5,6 +5,18 @@ SCRIPT_DIR=""
 PROJECT_DIR=""
 LOG_FILE=""
 # 确认后解析自身位置并准备构建环境。
+# Waiting prompts use red bold only in an interactive terminal.
+jobs_prompt_print() {
+    if [ -t 0 ] && [ -t 1 ] && [ -z "${NO_COLOR+x}" ] &&
+       [ -n "${TERM:-}" ] && [ "${TERM:-}" != dumb ] &&
+       [ "${PLAIN_OUTPUT:-0}" != 1 ] && [ "${IS_SOURCETREE_RUNTIME:-0}" != 1 ] &&
+       ! env | LC_ALL=C grep -iE '^(SOURCETREE|SOURCE_TREE)' >/dev/null; then
+        printf '\033[1;31m%s\033[0m' "$1"
+    else
+        printf '%s' "$1"
+    fi
+}
+
 initialize() {
     setopt NO_NOMATCH
     set -e
@@ -18,11 +30,7 @@ show_intro() {
     print '回车继续；其它输入或Ctrl+C取消。'
     [[ -t 0 && -t 1 ]] || { print -u2 "请从可交互终端运行构建入口。"; exit 2; }
     local answer
-    if [[ -z "${NO_COLOR+x}" && -n "$TERM" && "$TERM" != dumb ]]; then
-        printf '\033[1;36m是否开始构建\033[0m？[\033[1;32m回车继续\033[0m / \033[1;31m其它输入取消\033[0m]：'
-    else
-        print -n "是否开始构建？[回车继续 / 其它输入取消]："
-    fi
+    jobs_prompt_print '是否开始构建？[回车继续 / 其它输入取消]：'
     IFS= read -r answer || exit 130
     [[ -z "$answer" ]] || exit 0
 }

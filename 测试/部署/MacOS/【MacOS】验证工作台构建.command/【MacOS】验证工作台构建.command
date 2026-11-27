@@ -430,7 +430,7 @@ if [[ -n "${WB_TEST_BROWSER:-}" ]]; then
     cat > "$WB_TEST_CASE/menu-input.$count"
     action="$(sed -n "${count}p" "$WB_TEST_CASE/menu-actions")"
     case "$action" in
-      public|local|pause)
+      public|local|local-admin|pause)
         row="$(awk -F '\t' -v action="$action" '$1==action{print;exit}' "$WB_TEST_CASE/menu-input.$count")"
         [[ -n "$row" ]] || return 41
         printf '\n%s\n' "$row";;
@@ -448,19 +448,20 @@ if [[ -n "${WB_TEST_BROWSER:-}" ]]; then
     return 0
   }
   RUN_DIR=''
+  initialize_deploy_selection
   initialize_runtime
   deploy_state_initialize existing
   WB_ADDR=127.0.0.1:18098
   DEPLOY_MODE="$WB_TEST_DEPLOY_MODE"
   FZF_EXECUTABLE=fixture_fzf
-  /bin/sleep 300 &
+  run_session_child backend /bin/sleep 300 &
   API_PID=$!
-  deploy_state_process backend "$API_PID"
+  wait_session_child_ready backend "$API_PID"
   printf '%s\n' "$API_PID" > "$WB_TEST_CASE/backend-pid"
   if [[ "$DEPLOY_MODE" = local ]]; then
-    /bin/sleep 300 &
+    run_session_child tunnel /bin/sleep 300 &
     TUNNEL_PID=$!
-    deploy_state_process tunnel "$TUNNEL_PID"
+    wait_session_child_ready tunnel "$TUNNEL_PID"
     printf '%s\n' "$TUNNEL_PID" > "$WB_TEST_CASE/tunnel-pid"
     printf '%s\n' 'https://fixture-repair.trycloudflare.com' > "$RUN_DIR/tunnel.log"
   fi
@@ -473,6 +474,7 @@ if [[ -n "${WB_TEST_LIFECYCLE:-}" ]]; then
   /bin/sleep 300 &
   API_PID=$!
   printf '%s\n' "$API_PID" > "$WB_TEST_CASE/backend-pid"
+  initialize_deploy_selection
   initialize_runtime
   deploy_state_initialize existing
   deploy_state_process backend "$API_PID"
@@ -485,9 +487,15 @@ if [[ -n "${WB_TEST_LIFECYCLE:-}" ]]; then
   esac
 fi
 if [[ "${WB_TEST_HEALTH:-0}" = 1 ]]; then
+  RUN_DIR=''
+  unset WB_DATA_DIR WB_KEY_FILE WB_TIDB_DSN WB_REQUIRE_DB_TLS
+  initialize_deploy_selection
+  initialize_runtime
+  deploy_state_initialize "$RUNTIME_EXISTED"
+  ln -s "$RUN_DIR" "$WB_TEST_CASE/session" || exit 1
   WORKBENCH_BINARY="$WB_TEST_CASE/fake-backend"
   WB_ADDR=127.0.0.1:18098
-  trap 'if [[ -n "$API_PID" ]]; then kill -TERM "$API_PID" 2>/dev/null || true; wait "$API_PID" 2>/dev/null || true; fi' EXIT
+  DEPLOY_MODE=private
   # 健康接口测试只验证地址，不绑定或探测真实端口。
   assert_port_available() { return 0; }
   # 假curl记录请求并立即成功，不发起网络连接。
@@ -514,20 +522,20 @@ if [[ "$1" = env ]]; then
   esac
   exit 0
 fi
-[[ "$1" = build && "$2" = -mod=readonly ]] || exit 91
+[[ "$1" = build && "$2" = -mod=readonly && "$3" = -buildvcs=false ]] || exit 91
 printf 'GOPROXY_SET=%s\nGOPROXY=%s\nGOSUMDB=%s\nGOPRIVATE=%s\nGONOPROXY=%s\nGONOSUMDB=%s\n' \
   "${GOPROXY+x}" "${GOPROXY-}" "$GOSUMDB" "$GOPRIVATE" "$GONOPROXY" "$GONOSUMDB" > "$WB_TEST_CASE/build-environment"
 [[ "$PWD" = "$WB_TEST_CASE/中文 空格工程/代码/后端/后端代码" ]] || exit 92
-[[ "$5" = -modfile=* && "$GOWORK" = off ]] || exit 95
-fixture_modfile="${5#-modfile=}"
+[[ "$4" = -o && "$6" = -modfile=* && "$GOWORK" = off ]] || exit 95
+fixture_modfile="${6#-modfile=}"
 [[ "$fixture_modfile" = "$WB_TEST_CASE/session/"* && "$fixture_modfile" != "$PWD/go.mod" ]] || exit 96
 cmp -s "$fixture_modfile" "$PWD/go.mod" || exit 97
 cmp -s "${fixture_modfile%.mod}.sum" "$PWD/go.sum" || exit 98
 printf '%s\n' fake-go-stdout
 printf '%s\n' fake-go-stderr >&2
 if [[ "$WB_TEST_NO_BINARY" != 1 ]]; then
-  printf '#!/bin/zsh -f\n# NEW_EXECUTABLE\nexit 0\n' > "$4" || exit 93
-  chmod +x "$4" || exit 94
+  printf '#!/bin/zsh -f\n# NEW_EXECUTABLE\nexit 0\n' > "$5" || exit 93
+  chmod +x "$5" || exit 94
 fi
 exit "$WB_TEST_BUILD_RESULT"
 FAKE_GO
@@ -635,14 +643,16 @@ run_case() {
 # 验证真实启动函数请求后端注册的健康路由，且回收本组假进程。
 run_health_case() {
   local case_dir="$TEST_ROOT/health-endpoint" result case_failed=0 child
-  mkdir -p "$case_dir/session" || exit 1
+  mkdir -p "$case_dir" || exit 1
   printf '#!/bin/zsh -f\nexec /bin/sleep 300\n' > "$case_dir/fake-backend"
   chmod +x "$case_dir/fake-backend" || exit 1
   env "WB_TEST_SOURCE=$TEST_SOURCE" "WB_TEST_GO=$TEST_GO" "WB_TEST_CASE=$case_dir" WB_TEST_HEALTH=1 \
     /bin/zsh -f "$TEST_WORKER" > "$case_dir/console.log" 2>&1
   result=$?
   [[ "$result" = 0 ]] || { test_log "  健康检查退出码：$result"; case_failed=1; }
-  expect_line 'http://127.0.0.1:18098/api/v38/healthz' "$case_dir/curl-arguments" || case_failed=1
+  expect_line 'https://127.0.0.1:18098/api/v38/healthz' "$case_dir/curl-arguments" || case_failed=1
+  expect_line '--cacert' "$case_dir/curl-arguments" || case_failed=1
+  grep -Fq '/lan-tls/root-ca.pem' "$case_dir/curl-arguments" || case_failed=1
   expect_line '{"ok":true}' "$case_dir/session/health.json" || case_failed=1
   if [[ -f "$case_dir/backend-pid" ]]; then
     child="$(cat "$case_dir/backend-pid")"
@@ -710,9 +720,9 @@ run_browser_case() {
   cp "$TEST_OPEN" "$case_dir/bin/open" || exit 1
   case "$mode" in
     url-selection|open-failure)
-      printf '%s\n' public local pause > "$case_dir/menu-actions"
-      expected_urls=('https://fixture-repair.trycloudflare.com' 'http://127.0.0.1:18098/')
-      expected_menus=3;;
+      printf '%s\n' public local local-admin pause > "$case_dir/menu-actions"
+      expected_urls=('https://fixture-repair.trycloudflare.com' 'https://127.0.0.1:18098/' 'https://127.0.0.1:18098/admin/')
+      expected_menus=4;;
     server-local)
       deploy_mode=server
       printf '%s\n' local pause > "$case_dir/menu-actions"
@@ -792,10 +802,10 @@ run_browser_case() {
   if [[ "$mode" = open-failure ]]; then
     [[ -f "$case_dir/open-failed-once" ]] || case_failed=1
     grep -Fq '未能打开网页' "$case_dir/console.log" || case_failed=1
-    grep -Fq '已交给默认浏览器打开：http://127.0.0.1:18098/' "$case_dir/console.log" || case_failed=1
+    grep -Fq '已交给默认浏览器打开：https://127.0.0.1:18098/' "$case_dir/console.log" || case_failed=1
   fi
   if [[ "$deploy_mode" = local ]]; then
-    printf '%s\n' public local pause > "$case_dir/expected-actions"
+    printf '%s\n' public local local-admin trust pause > "$case_dir/expected-actions"
   else
     printf '%s\n' local pause > "$case_dir/expected-actions"
   fi

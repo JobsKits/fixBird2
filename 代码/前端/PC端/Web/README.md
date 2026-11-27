@@ -23,7 +23,7 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">一、启动与演示 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
-运行 [MacOS 部署入口](../../../../部署/MacOS/Deployment/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command) 后访问 [维修工作台](http://127.0.0.1:8098/)；[Web 管理端](http://127.0.0.1:8098/admin/)使用独立界面。
+运行 [MacOS 部署入口](../../../../部署/MacOS/Deployment/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command)，选择“本地部署 → 仅本机／模拟器”。配置浏览器信任公开 CA，再使用终端显示的 HTTPS 基址访问工作台 `/` 或 Web 管理端 `/admin/`，默认端口为 8098。[调试证书与浏览器信任](../../../../部署/README.md#local-debug-tls)
 
 无服务器时，在本目录使用 [**Node.js**](https://nodejs.org/) 运行：
 

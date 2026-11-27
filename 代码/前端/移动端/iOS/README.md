@@ -129,7 +129,7 @@ pod install
 
 无服务器时直接运行 Debug App，选择合成账号即可预览；通用演示密码为 `Demo-Repair-2026!`。所有演示资料均为合成，勿把真实密码或附件填入离线演示。本地 Logo 随 App 打包，空态图片可离线显示，不依赖外链图片。
 
-模拟器的 `127.0.0.1:8098` 指向本机开发服务；真机须使用设备可达的服务地址。服务启动、隔离数据及部署说明见 [总部署文档](../../../../部署/README.md)，客户端不会自动启动或停止后端。
+模拟器可用 Mac 的回环开发服务。实体 iPhone 与 Mac 连同一 Wi-Fi，从 Mac 启动局域网真机联调后，安装并启用本轮公开根证书。Debug App 点击 **登录页右上角齿轮 → 服务地址 → 保存连接设置**，填写终端“手机调试设置 → 服务地址”显示的完整 `https://<Mac Wi-Fi IPv4>:8098`，实际端口以终端为准，保存后重新登录。App 请求本地网络权限时允许访问。[MacOS 证书、扫码与真机步骤](../../../../部署/MacOS/README.md#lan-debug)
 
 ## 四、<span id="configuration">项目配置支持</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 

@@ -24,11 +24,15 @@
 
 | 文件 | 职责 | 关键符号／验证 |
 | --- | --- | --- |
-| [启动入口](../main.go) | 选择存储、CLI 备份／恢复、回环 HTTP、定时任务与 `/securityz` | `run`、`backupMonitor.run` |
+| [启动入口](../main.go) | 选择存储、CLI 备份／恢复、回环 HTTP 或本机调试 HTTPS、显式局域网 HTTPS、定时任务与 `/securityz` | `run`、`serveWorkbench`、`backupMonitor.run` |
+| [调试证书](../lan_tls.go) | 签发短期回环／局域网服务证书，按部署配置复用专属调试 CA | `prepareLANTLS`、`debugRoot` |
 | [web.go](../web.go) | admin、admin-flutter、client-flutter、admin-contract静态路由；web_test.go检查路由隔离与未构建503 |
+
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、配置寻址 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 `configuredRuntimeDir` 只解析 `WB_RUNTIME_DIR` 或当前用户系统目录；`configuredProjectDir` 只解析 `WB_PROJECT_ROOT` 或二进制所在完整项目树。`run` 的存储、业务服务、监听、备份与调度仍沿用原实现；静态默认路径指向前端实际工程及各端 `Dist/Web`。
+
+回环监听配置 `WB_LOCAL_TLS_CERT` 和 `WB_LOCAL_TLS_KEY` 后使用 HTTPS，缺省使用 HTTP。局域网 HTTPS 另用 `WB_LAN_ADDR`、`WB_LAN_TLS_CERT` 和 `WB_LAN_TLS_KEY`。`-prepare-lan-tls` 签发覆盖 `localhost`、`127.0.0.1` 和 `::1` 的会话证书。传入 `-lan-ip` 时同时覆盖该私有 IPv4，传入 `-local-ca-dir` 时复用该目录的调试 CA。
 
 原路由测试已移到 [外置测试](../../../../../../测试/后端/单元/cmd/workbench/web_test.go)，通过 [overlay入口](../../../../../../测试/后端/运行测试.py/README.md)执行。
 

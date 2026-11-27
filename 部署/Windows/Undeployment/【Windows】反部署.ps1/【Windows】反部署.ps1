@@ -267,64 +267,53 @@ try {
         Start-JobsTerminalStyle $__jobsTerminalStyleState
     }
 # BEGIN JOBS_TERMINAL_STYLE_ORIGINAL_BODY
+# Keep control sequences out of redirected output and PowerShell information records.
 function Test-JobsEnterChoiceColor {
-    if ((Test-Path Env:NO_COLOR) -or $env:TERM -ieq 'dumb' -or $env:PLAIN_OUTPUT -eq '1') { return $false }
-    $consoleType = [Console]
-    if ($null -eq $consoleType.GetProperty('IsInputRedirected') -or $null -eq $consoleType.GetProperty('IsOutputRedirected')) { return $false }
-    return ($Host.Name -ceq 'ConsoleHost' -and -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected)
-}
-# Older hosts keep native colors without sending unsupported bold escape sequences.
-function Test-JobsEnterChoiceBold {
-    $property = $Host.UI.PSObject.Properties['SupportsVirtualTerminal']
-    return ($null -ne $property -and [bool]$property.Value)
-}
-# Separate ordinary question text from Enter and arbitrary-input options without changing words.
-function Get-JobsEnterChoiceParts {
-    param([string]$Text)
-    $red = '(?:(?:\u8f93\u5165)?(?:\u4efb\u610f(?:\u975e\u7a7a)?(?:\u5b57\u7b26|\u5185\u5bb9|\u6587\u5b57|\u8f93\u5165)?|\u975e\u7a7a(?:\u8f93\u5165|\u5b57\u7b26|\u5185\u5bb9)?|(?:\u5176\u5b83|\u5176\u4ed6)(?:\u975e\u7a7a)?(?:\u8f93\u5165|\u5185\u5bb9|\u5b57\u7b26)?))|(?:any\s+(?:(?:other|non[- ]empty)\s+)?(?:input|text|characters?)|non[- ]empty\s+input)'
-    $green = '(?:(?:\u76f4\u63a5|\u53ea\u9700|\u4ec5(?:\u9700)?|\u6309(?:\u4e0b)?|\u7a7a)?\s*\u56de\u8f66|(?:press\s+)?\bEnter\b(?!\s+(?:YES|REPAIR|CLEAN|CONTINUE)\b))'
-    $pattern = '(?is)(?<red>(?:' + $red + ')[^;\uFF1B\r\n]*?(?=[;\uFF1B\r\n]|\z))|(?<green>(?:' + $green + ')[^;\uFF1B\r\n]*?(?=(?:' + $red + ')|[;\uFF1B\r\n]|\z))'
-    $offset = 0
-    foreach ($match in [regex]::Matches($Text, $pattern)) {
-        if ($match.Index -gt $offset) { [pscustomobject]@{ Text = $Text.Substring($offset, $match.Index - $offset); Color = '' } }
-        $prefix = [regex]::Split($Text.Substring(0, $match.Index), '[;\uFF1B\r\n]')[-1]
-        $typed = $prefix -match '(?i)(?:\u8f93\u5165|\u952e\u5165|type|enter)\s*(?:\u5927\u5199\s*)?(?:YES|REPAIR|CLEAN|CONTINUE)\b|\u7cbe\u786e\u8f93\u5165|\u8f93\u5165[^;\uFF1B\r\n]*[\u540e\u518d]\s*$'
-        $color = if ($match.Groups['red'].Success) { 'Red' } elseif ($typed) { '' } else { 'Green' }
-        [pscustomobject]@{ Text = $match.Value; Color = $color }
-        $offset = $match.Index + $match.Length
+    if ($null -ne [Environment]::GetEnvironmentVariable('NO_COLOR', 'Process') -or
+        $env:TERM -ieq 'dumb' -or
+        ($env:OS -ne 'Windows_NT' -and -not $env:TERM) -or
+        $env:PLAIN_OUTPUT -eq '1' -or $env:IS_SOURCETREE_RUNTIME -eq '1') { return $false }
+    if ($Host.Name -cne 'ConsoleHost' -or [Console]::IsInputRedirected -or [Console]::IsOutputRedirected) {
+        return $false
     }
-    if ($offset -lt $Text.Length) { [pscustomobject]@{ Text = $Text.Substring($offset); Color = '' } }
+    foreach ($name in [Environment]::GetEnvironmentVariables('Process').Keys) {
+        if ($name -match '^(SOURCETREE|SOURCE_TREE)') { return $false }
+    }
+    return $true
 }
-# Native host text remains plain in information streams and logs; bold control is console-only.
+
 function Write-JobsEnterChoiceText {
-    [CmdletBinding()]
-    param([Parameter(Position=0)][AllowNull()][object]$Object, [switch]$NoNewline, [ConsoleColor]$ForegroundColor, [ConsoleColor]$BackgroundColor, [object]$Separator = ' ')
-    $text = if ($Object -is [array]) { $Object -join [string]$Separator } else { [string]$Object }
+    param([Parameter(Position=0)][string]$Text, [switch]$NoNewline)
     if (-not (Test-JobsEnterChoiceColor)) {
-        Write-Host $Object -NoNewline:$NoNewline -Separator $Separator
+        if ($Host.Name -ne 'ConsoleHost') {
+            Write-Host $Text -NoNewline:$NoNewline
+        } elseif ($NoNewline) {
+            [Console]::Write($Text)
+        } else {
+            [Console]::WriteLine($Text)
+        }
         return
     }
-    $normal = @{}
-    if ($PSBoundParameters.ContainsKey('ForegroundColor')) { $normal.ForegroundColor = $ForegroundColor }
-    if ($PSBoundParameters.ContainsKey('BackgroundColor')) { $normal.BackgroundColor = $BackgroundColor }
-    foreach ($part in @(Get-JobsEnterChoiceParts $text)) {
-        if (-not $part.Color) { Write-Host $part.Text -NoNewline @normal; continue }
-        $bold = Test-JobsEnterChoiceBold
-        if ($bold) { [Console]::Write(([string][char]27) + '[1m') }
-        try { Write-Host $part.Text -ForegroundColor $part.Color -NoNewline }
-        finally { if ($bold) { [Console]::Write(([string][char]27) + '[0m') } }
+    $capability = $Host.UI.PSObject.Properties['SupportsVirtualTerminal']
+    if ($null -ne $capability -and [bool]$capability.Value) {
+        $escape = [string][char]27
+        [Console]::Write($escape + '[1;31m' + $Text + $escape + '[0m')
+        if (-not $NoNewline) { [Console]::WriteLine() }
+    } else {
+        Write-Host $Text -ForegroundColor Red -NoNewline:$NoNewline
     }
-    if (-not $NoNewline) { Write-Host }
 }
-# Delegate the original reader, including secure input and EOF behavior, after prompt display.
+
+# Read-Host retains its original input mode, cancellation and result type.
 function Read-JobsEnterChoiceHost {
     [CmdletBinding()]
     param([Parameter(Position=0)][string]$Prompt, [switch]$AsSecureString, [switch]$MaskInput)
-    if ($AsSecureString -or $MaskInput -or -not (Test-JobsEnterChoiceColor) -or @((Get-JobsEnterChoiceParts $Prompt) | Where-Object { $_.Color }).Count -eq 0) {
+    if ($Host.Name -ne 'ConsoleHost' -or -not $Prompt) {
         return (Read-Host @PSBoundParameters)
     }
     Write-JobsEnterChoiceText ($Prompt + ': ') -NoNewline
-    return (Read-Host)
+    $null = $PSBoundParameters.Remove('Prompt')
+    return (Read-Host @PSBoundParameters)
 }
 
 
@@ -443,10 +432,20 @@ function Assert-UndoReceipt {
     if (@($Receipt.config.PSObject.Properties | Where-Object { $_.Name -notin $names }).Count) { throw '原点包含未登记配置，拒绝向子进程传入。' }
     $seen = @{}
     $sessionRoot = Join-Path $script:RuntimeRoot 'windows-deploy'
+    $caDirectory = Join-Path $script:RuntimeRoot 'local-https-ca'
+    $separator = [IO.Path]::DirectorySeparatorChar
     foreach ($row in @($Receipt.artifacts)) {
         if (-not [IO.Path]::IsPathRooted([string]$row.path)) { throw '原点产物不是绝对路径。' }
         $full = [IO.Path]::GetFullPath([string]$row.path)
-        if ($full -cne $row.path -or ($full -cne $script:ExpectedCache -and [IO.Path]::GetDirectoryName($full) -cne $sessionRoot)) { throw '原点产物不属于专属缓存或单个部署会话。' }
+        if ($full -cne $row.path -or ($full -cne $script:ExpectedCache -and $full -cne $caDirectory -and [IO.Path]::GetDirectoryName($full) -cne $sessionRoot)) { throw '原点产物不属于专属缓存、本地证书目录或单个部署会话。' }
+        if ($full -ceq $caDirectory) {
+            foreach ($dataPath in @($Receipt.config.WB_DATA_DIR, $Receipt.config.WB_KEY_FILE)) {
+                if (-not $dataPath) { continue }
+                $protected = $dataPath.TrimEnd('\', '/')
+                if ($protected -ieq $full -or $protected.StartsWith($full + $separator, [StringComparison]::OrdinalIgnoreCase) -or
+                    $full.StartsWith($protected + $separator, [StringComparison]::OrdinalIgnoreCase)) { throw '证书目录与业务资料路径重叠。' }
+            }
+        }
         if ($seen.ContainsKey($full)) { throw '原点包含重复产物。' }; $seen[$full] = $true
         Assert-NoReparsePoint $full
         if ($row.before -notin @('absent','existing') -or $row.after -notmatch '^(absent|(?:file|tree):[A-Fa-f0-9]{64})$') { throw '原点产物状态无效。' }
@@ -1028,7 +1027,7 @@ function Invoke-RepairUndeployment {
     Write-Host ('匹配密钥：' + $script:Receipt.config.WB_KEY_FILE)
     $confirm = Select-UndoChoice $fzf @('cancel|取消并保留当前状态', 'execute|确认停止服务并执行所选反部署') '核对以上范围；默认取消'
     if ($confirm -ne 'execute') { return }
-    Write-Host '最后复核：按空格执行，任意其它键取消。'
+    Write-JobsEnterChoiceText '最后复核：按空格执行，任意其它键取消。'
     if ([Console]::ReadKey($true).Key -ne [ConsoleKey]::Spacebar) { return }
     Invoke-UndoSelection $choice
 }

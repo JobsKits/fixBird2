@@ -14,6 +14,7 @@
   - [1.3、各端访问地址与扫码入口](#access-qr)
 - [二、选择部署路线](#routes)
   - [2.1、最低支持的机器配置](#minimum-machine)
+  - [2.2、本地调试证书与浏览器信任](#local-debug-tls)
 - [三、机器环境说明](#machine-environment)
   - [3.1、机器目录与覆盖参数](#machine-paths)
   - [3.2、SDK 与数据分别管理](#sdk-and-data)
@@ -44,15 +45,15 @@
 - [十一、验收入口与正式部署条件](#verification)
 - [十二、多端静态客户端](#new-clients)
 - [十三、本地部署＋内网穿透](#local-tunnel)
-  - [13.1、运行结构、资源和费用](#jobs-toc-heading-38)
-  - [13.2、按平台准备工具](#jobs-toc-heading-39)
-  - [13.3、先启动本机应用并检查](#jobs-toc-heading-40)
-  - [13.4、可选cpolar：用一个客户端映射两个项目](#jobs-toc-heading-41)
-  - [13.5、保留固定HTTPS地址与同源设置](#jobs-toc-heading-42)
-  - [13.6、Cloudflare手工诊断与固定域名](#jobs-toc-heading-43)
-  - [13.7、从手机外网验收真实请求](#jobs-toc-heading-44)
-  - [13.8、日志、在线时间与停止](#jobs-toc-heading-45)
-  - [13.9、常见故障与验证边界](#jobs-toc-heading-46)
+  - [13.1、运行结构、资源和费用](#jobs-toc-heading-39)
+  - [13.2、按平台准备工具](#jobs-toc-heading-40)
+  - [13.3、先启动本机应用并检查](#jobs-toc-heading-41)
+  - [13.4、可选cpolar：用一个客户端映射两个项目](#jobs-toc-heading-42)
+  - [13.5、保留固定HTTPS地址与同源设置](#jobs-toc-heading-43)
+  - [13.6、Cloudflare手工诊断与固定域名](#jobs-toc-heading-44)
+  - [13.7、从手机外网验收真实请求](#jobs-toc-heading-45)
+  - [13.8、日志、在线时间与停止](#jobs-toc-heading-46)
+  - [13.9、常见故障与验证边界](#jobs-toc-heading-47)
 
 </details>
 <!-- jobs-toc:end -->
@@ -77,7 +78,7 @@
 
 | 系统 | 资料 | 当前脚本状态 |
 | --- | --- | --- |
-| MacOS | [部署文档](./MacOS/README.md) | zsh 双模式部署与配对反部署 |
+| MacOS | [部署文档](./MacOS/README.md) | zsh 部署与配对反部署，支持[同一 Wi-Fi 真机 HTTPS 联调](./MacOS/README.md#lan-debug) |
 | Ubuntu | [部署文档](./Ubuntu/README.md) | Bash 双模式部署与配对反部署 |
 | Debian | [部署文档](./Debian/README.md) | Bash 双模式部署与配对反部署 |
 | Rocky Linux | [部署文档](./RockyLinux/README.md) | Bash 双模式部署与配对反部署 |
@@ -124,6 +125,8 @@ MacOS 快捷文件按自身位置转交对应 zsh 脚本；Windows 快捷 CMD �
 
 可从[快捷入口索引](#deployment-shortcuts)打开本系统独立的反部署快捷文件；下表仍保留从本 README 所在 `部署/` 目录执行的规范命令。先用只读检查审阅范围，再按正常入口阅读自述、回车进入 fzf 数据菜单；执行确认默认取消。Esc、空选、选择器失败及确认取消均不删除。
 
+部署和反部署中等待输入的提示在支持样式的交互终端整段红色加粗，读取前复位。MacOS 清零流程仍须先选择清零、审阅范围并选择执行，再按回车复核。
+
 | 系统 | 正常反部署命令 | 本系统说明 |
 | --- | --- | --- |
 | MacOS | `/bin/zsh './MacOS/Undeployment/【MacOS】反部署维修工作台.command/【MacOS】反部署维修工作台.command'` | [MacOS 反部署](./MacOS/Undeployment/README.md) |
@@ -145,7 +148,7 @@ MacOS与四Linux反部署将聚合备份写入独立 `database-attempt.*` 候选
 
 ### 1.3、<span id="access-qr">各端访问地址与扫码入口</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-六个系统的部署入口保留完整可复制 URL，并为前端用户／工程师工作台 `/` 与后台管理网页 `/admin/` 分别本地生成两张二维码。公网码直接编码本轮实际 Quick Tunnel 地址，扫码后继续执行现有业务登录与权限校验；MacOS 本地模式直接公开演示、不设隧道邮箱门禁，其他平台仍按所选访问方式验证邮箱。回环地址明确标记“仅本机，手机不可用”，服务器模式未提供公网入口时不会推测公网域名或把监听地址当作手机入口。
+六个系统的部署入口保留完整可复制 URL。本机回环只提供可打开的本机地址，终端、菜单和扫码网页不生成回环码。同网真机 HTTPS 或公网穿透实际就绪后，分别为用户／工程师工作台 `/` 与后台管理网页 `/admin/` 生成本轮可访问地址的二维码。扫码继续走原有登录和权限。
 
 支持颜色且宽度足够的终端显示黑白方块码；窄窗口、纯文本、非 TTY、`TERM=dumb` 或 `NO_COLOR` 时保留 URL，并在 fzf 的“打开扫码页面”中打开本地 `index.html`。页面内嵌二维码，不依赖网络图片或在线二维码服务，同时保留 SVG／PNG；无桌面的服务器可取出这些本地文件后打开。选择器仍用方向键与回车，Esc收起、回车恢复，Ctrl+C停止本次服务。
 
@@ -162,7 +165,18 @@ MacOS与四Linux反部署将聚合备份写入独立 `database-attempt.*` 候选
 | 纯界面离线预览 | 无后端时查看界面与操作独立样例 | [**Node.js**](https://nodejs.org/)；不连接业务数据库、不保存服务端业务 |
 | 正式云部署／真实资料内测 | 后续阶段 | 当前尚未交付；必须先完成本指南末节列出的实施与验收工作 |
 
-当前 API 只允许 `127.0.0.1`、`localhost` 或回环 IPv6 地址，不能将 `WB_ADDR` 改为 `0.0.0.0`、局域网 IP 或公网 IP 直接开放。手机尺寸响应式页面可以在本机浏览器预览；实体手机外网访问须按[内网穿透步骤](#local-tunnel)单独验收，当前尚未完成公网业务验收。
+`WB_ADDR` 始终是本机回环监听地址，默认 `127.0.0.1:8098`。各平台进入“本地部署”后按以下方式访问，实际地址与端口以终端输出为准。
+
+| 模式 | 回环访问 | 手机及外部访问 |
+| --- | --- | --- |
+| 本地部署 → 仅本机／模拟器 | HTTPS，默认选项 | 使用浏览器或模拟器连接回环入口 |
+| 本地部署 → 局域网真机联调 | HTTPS | 同一可信 Wi-Fi 通过所选私有 IP 的 HTTPS 访问 |
+| 本地部署 → 公网穿透 | HTTPS，隧道严格验证回环 HTTPS 源站 | 使用终端显示的临时公网 HTTPS 地址 |
+| 服务器部署 | HTTP | 部署方配置正式 TLS 入口 |
+
+实体手机同网访问时，按终端结果填写实际 HTTPS 基址并安装公开根证书。实体手机外网访问按[内网穿透步骤](#local-tunnel)另行验收。各阶段显示已用时间与取消方式。[MacOS](./MacOS/README.md#lan-debug) · [Windows](./Windows/README.md#lan-debug) · [Ubuntu](./Ubuntu/README.md#lan-debug) · [Debian](./Debian/README.md#lan-debug) · [Rocky Linux](./RockyLinux/README.md#lan-debug) · [Alibaba Cloud Linux](./AlibabaCloudLinux/README.md#lan-debug)
+
+部署入口的 Go 构建统一使用 `-buildvcs=false`，业务二进制及本轮辅助工具的构建不依赖 Git 工作区状态。部署仍按源依赖锁构建，Git 过滤器配置保留。
 
 管理后台为 `代码/前端/后台管理端/{Web,Flutter}` 两套客户端，均调用 `/api/v38`。此目录没有针对本平台应用的一键容器／集群部署包；下文容器示例仅准备演示数据库。
 
@@ -191,6 +205,17 @@ MacOS与四Linux反部署将聚合备份写入独立 `database-attempt.*` 候选
 
 容量：业务、附件、签名、审计与请求记录共用聚合快照，数据增长会增加内存和整份加密写入开销；磁盘须在表中初始空间之外另留附件、日志、各份备份及隔离恢复副本空间，并保留至少 20% 空闲。当前没有自动清理备份保留期，不能把 10 GiB 当成长期容量上限或并发人数保证。正式生产／真实资料内测尚无已验收的最低机器配置，须先完成[正式部署条件](#verification)与目标负载验收。
 
+### 2.2、<span id="local-debug-tls">本地调试证书与浏览器信任</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+本地部署启动后，终端显示实际 HTTPS 基址及公开 CA 文件。运行目录内的 `local-https-ca/` 保存该实例的 CA，签发时有效期为一年，在有效期足以签发本轮服务证书时复用。每次启动签发有效期一天的服务证书，涵盖 `localhost`、`127.0.0.1`、`::1`，同网模式额外涵盖所选私有 IPv4。服务实际绑定地址按 `WB_ADDR` 和本轮网卡选择确定。
+
+第一次用浏览器访问前，查看终端路径，核对安装界面中的证书指纹与该文件一致。导入公开 `root-ca.cer` 到本机当前用户或当前浏览器的信任库，由使用者决定是否将它信任为网站 CA。可供导入或拷贝至测试设备的格式为 `root-ca.cer` 和 `root-ca.pem`。签发密钥 `root-ca.key` 保留在运行目录，按私密文件保管。反部署按原点管理运行目录中的 CA 文件。使用者导入的信任记录从对应信任库按指纹移除。
+
+- MacOS 可从终端的网页菜单选“在钥匙串中打开本机调试 CA”，导入当前用户的登录钥匙串，再打开该证书的“信任”设置，为 SSL 启用信任。也可从终端给出的公开 CA 文件打开钥匙串访问。[Apple 钥匙串访问说明](https://support.apple.com/guide/keychain-access/change-the-trust-settings-of-a-certificate-kyca11871/mac)
+- Windows 运行 `certmgr.msc`，在当前用户的“受信任的根证书颁发机构 → 证书”中导入公开 CA。[Microsoft 证书存储说明](https://learn.microsoft.com/en-us/windows-server/identity/ad-cs/inspect-certificates-manage-certificate-stores)
+- Linux Chromium 在 `chrome://settings/certificates` 打开证书管理器，按当前用户的 CA 导入；Firefox 使用该浏览器的证书管理器为网站配置受信 CA。[Chromium 证书管理](https://chromium.googlesource.com/chromium/src/+/master/docs/linux/cert_management.md) · [Firefox CA 设置](https://support.mozilla.org/en-US/kb/setting-certificate-authorities-firefox)
+- 命令行将终端所示公开 CA 同目录下的 `root-ca.pem` 用于 `curl --cacert`。浏览器和命令行均按本轮真实 HTTPS 地址访问。同网手机在自己的证书信任设置中导入实际联调实例的公开 CA。公网穿透访问者使用公网浏览器信任链，回环源站证书由穿透客户端核验。[健康检查示例](#health-login)
+
 ## 三、<span id="machine-environment">机器环境说明</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 项目保留源码、配置声明和来源记录；公共工具与项目运行资料分别位于用户机器目录。
@@ -204,6 +229,8 @@ MacOS与四Linux反部署将聚合备份写入独立 `database-attempt.*` 候选
 | Linux | XDG_CACHE_HOME（缺省为用户 .cache）下的 JobsSoftwareEnvironments | XDG_STATE_HOME（缺省为用户 .local/state）下的 JobsSoftwareProjects/RepairWorkbench/Runtime |
 
 `WB_ENV_ROOT` 覆盖公共环境根；`WB_RUNTIME_DIR` 覆盖本项目运行资料根。Shell 使用绝对路径，Windows 按项目根解析显式相对路径。`GO_BIN`、`WB_FZF_BIN`、`WB_CLOUDFLARED_BIN` 可指定已有健康工具。路径均在目标机器运行时解析，不设置全局环境变量。
+
+MacOS 真机联调默认使用同级的 `Runtime-LAN-<项目路径校验值>` 及带 `-lan` 后缀的专属缓存目录。该实例使用自身的文件数据和密钥，按独立原点做接管及反部署。[MacOS 真机联调](./MacOS/README.md#lan-debug)
 
 ### 3.2、<span id="sdk-and-data">SDK 与数据分别管理</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
@@ -280,7 +307,7 @@ lsof -nP -iTCP:8098 -sTCP:LISTEN
 
 - 阅读终端自述并按回车，用 fzf 的 `↑`／`↓` 选择“本地部署＋内网穿透”或“服务器部署”，回车确认、`Esc` 取消。MacOS 本地模式只需再按回车确认公开临时入口，不收邮箱，也不要求输入 `PUBLIC`；仅使用合成数据。确认后先按登记身份停止本项目旧实例，等待退出封存、解锁再准备依赖与构建；确认前取消及 `--check`／`--plan` 保留旧实例，未知归属或反部署作业保留并报告。脚本每次编译 `./代码/后端/后端代码/cmd/workbench`，成功后以前台方式运行 `"${WB_RUNTIME_DIR}/workbench"`，本次后端健康后才建立隧道，构建失败不启动旧二进制。
 
-- 启动后显示工作台 `/` 和后台 `/admin/` 的完整 URL 与两张二维码，并自动显示“打开网页”fzf 菜单；选择本次公网、本机或扫码页面并回车，由默认浏览器打开，随后返回菜单继续选择。服务器模式列本机入口及扫码页面，回环码明确仅本机。`Esc` 或“收起菜单”只收起菜单、保留服务，在原终端按回车重新显示；`Ctrl+C` 或关闭 MacOS 运行终端停止本轮菜单、后端与隧道，独立守护核验入口及终端父进程异常退出并完成回收与解锁，数据、配置、密钥和首轮原点保留，再次双击可重新部署。Windows 及各 Linux 的网页菜单交互相同，邮箱／`PUBLIC` 流程仍以各自文档为准；Linux 本机打开浏览器需已有桌面会话与 `xdg-open`，无桌面时提示并保持服务运行。
+- 启动后显示工作台 `/` 和后台 `/admin/` 的完整 URL 与两张二维码，并自动显示“打开网页”fzf 菜单；选择本次公网、本机或扫码页面并回车，由默认浏览器打开，随后返回菜单继续选择。服务器与仅本机模式只列本机地址。`Esc` 或“收起菜单”只收起菜单、保留服务，在原终端按回车重新显示；`Ctrl+C` 或关闭 MacOS 运行终端停止本轮菜单、后端与隧道，独立守护核验入口及终端父进程异常退出并完成回收与解锁，数据、配置、密钥和首轮原点保留，再次双击可重新部署。Windows 及各 Linux 的网页菜单交互相同，邮箱／`PUBLIC` 流程仍以各自文档为准；Linux 本机打开浏览器需已有桌面会话与 `xdg-open`，无桌面时提示并保持服务运行。
 
 Apple Silicon 在终端复用机器环境中的工具、默认文件存储的明确配置示例：
 
@@ -297,16 +324,18 @@ WB_BACKUP_DIR='' \
 
 此示例明确关闭该次运行的 TiDB 与定时备份，保持本机默认路线；不会删除已有数据。已有其它配置时按 [配置表](#configuration)调整。
 
-使用非默认端口时，把 `WB_ADDR` 改为 `127.0.0.1:18098`，并同步使用 [对应工作台地址](http://127.0.0.1:18098/)。
+使用非默认端口时，把 `WB_ADDR` 改为 `127.0.0.1:18098`。本地调试工作台使用 `https://127.0.0.1:18098/`。
 
 ### 4.3、<span id="health-login">健康检查与登录</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-另开终端执行只读检查：
+另开终端，把示例中的 CA 文件改为公开 CA 同目录下的 `root-ca.pem` 路径，再执行只读检查。
 
 ```zsh
-curl --fail --silent --show-error 'http://127.0.0.1:8098/api/v38/healthz'
-curl --fail --silent --show-error 'http://127.0.0.1:8098/securityz'
+curl --fail --silent --show-error --cacert '/本机显示的公开CA文件' 'https://127.0.0.1:8098/api/v38/healthz'
+curl --fail --silent --show-error --cacert '/本机显示的公开CA文件' 'https://127.0.0.1:8098/securityz'
 ```
+
+如果选了服务器部署，以上两个检查改用同端口的回环 HTTP，并去掉 `--cacert` 参数。
 
 健康结果应包含 `status: ok`、`version: 3.8`、`mode: synthetic_demo`。当前没有新入口的 `/readyz`；`healthz` 只说明服务在响应，不保证运行中的数据库、业务数据或备份始终健康。
 
@@ -653,7 +682,7 @@ Web管理端随Go服务位于 `/admin/`，共同规范位于 `/admin-contract/ad
 
 ## 十三、<span id="local-tunnel">本地部署＋内网穿透</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-部署入口提供可交互的双模式选择。正常运行先展示影响范围，回车授权本次项目内准备，再必须通过[**fzf**](https://github.com/junegunn/fzf)选择“本地部署＋内网穿透”或“服务器部署”；不是先装好一套云服务再开始。
+开始部署后通过 [**fzf**](https://github.com/junegunn/fzf) 先选择本地或服务器。进入本地后可选仅本机、同一 Wi-Fi 真机或公网穿透。
 
 | 本机平台 | 正常入口（先在终端进入项目根） | 详细步骤 |
 | --- | --- | --- |
@@ -664,7 +693,7 @@ Web管理端随Go服务位于 `/admin/`，共同规范位于 `/admin-contract/ad
 | RockyLinux | `/bin/bash './部署/RockyLinux/Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](./RockyLinux/README.md#local-tunnel) |
 | AlibabaCloudLinux | `/bin/bash './部署/AlibabaCloudLinux/Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](./AlibabaCloudLinux/README.md#local-tunnel) |
 
-- 选择“本地部署＋内网穿透”：模式确认后查询Go／fzf／本地模式cloudflared的官方最新稳定版；已有工具仅在实际版本不低于目标且功能健康时复用，否则按官方摘要校验下载到项目专属机器缓存，不覆盖系统或显式路径文件。构建成功且本次子进程通过本机health后才连接免费Cloudflare Quick Tunnel，无需注册账号、购买域名或云主机。Quick只为本次子进程使用会话内空配置{}并清除继承的TUNNEL_*，不会改动本人已有cloudflared配置或父进程环境。首次下载和Go依赖需要网络；临时网络故障持续退避重试，Ctrl+C可取消；来源、摘要或参数错误明确停止，不跳过校验。系统还需自带基础下载／解压／校验工具（Shell需要curl、tar与shasum或sha256sum）；不会自动执行sudo、brew、apt、dnf或全局安装。来源清单见[锁定文件](./deploy-tools.lock.tsv)。
+- 选择“本地部署＋内网穿透”：模式确认后查询Go／fzf／本地模式cloudflared的官方最新稳定版；已有工具仅在实际版本不低于目标且功能健康时复用，否则按官方摘要校验下载到项目专属机器缓存，不覆盖系统或显式路径文件。构建成功且本次回环 HTTPS 通过严格健康检查后才连接免费 Cloudflare Quick Tunnel，无需注册账号、购买域名或云主机。穿透客户端使用本次会话配置和公开 CA 验证 HTTPS 源站，清除继承的 `TUNNEL_*` 后启动。首次下载和Go依赖需要网络；临时网络故障持续退避重试，Ctrl+C可取消；来源、摘要或参数错误明确停止，不跳过校验。系统还需自带基础下载／解压／校验工具（Shell需要curl、tar与shasum或sha256sum）；不会自动执行sudo、brew、apt、dnf或全局安装。来源清单见[锁定文件](./deploy-tools.lock.tsv)。
 
 - **MacOS 本地模式：** 直接采用公开演示／App 联调，模式选定后再按回车确认公开，不收邮箱，不要求输入 `PUBLIC`，继承的 `WB_TUNNEL_ALLOWED_MAIL` 不会重新启用邮箱门禁。自述、模式选择或公开确认取消均保留旧实例；确认后先按登记身份停止本项目旧实例，等待其退出封存、解锁再部署，未知归属与反部署作业保留并报告。此调整仅适用于 MacOS。
 
@@ -684,7 +713,7 @@ Web管理端随Go服务位于 `/admin/`，共同规范位于 `/admin-contract/ad
 
 本路线复用已有电脑，面向前期低访问量、少量合成数据的远程演示；无需先采购云主机。现有本机启动验证不等于已完成穿透或公网业务验收。
 
-### <span id="jobs-toc-heading-38" data-jobs-toc="v2">13.1、运行结构、资源和费用 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-39" data-jobs-toc="v2">13.1、运行结构、资源和费用 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 维修后端使用本机 `127.0.0.1:8098`，陈泉羽项目使用 `127.0.0.1:8080`；各自保留数据目录，不合并数据库或复制正在写入的状态。内网穿透客户端与后端运行在同一台机器，直接转发回环地址；不需要把 `WB_ADDR` 改为 `0.0.0.0`，也不需要路由器转发入站端口。浏览器使用两个独立 HTTPS 地址，访问者无需安装穿透客户端。
 
@@ -700,7 +729,7 @@ Web管理端随Go服务位于 `/admin/`，共同规范位于 `/admin-contract/ad
 
 普通HTTP隧道也会生成公网HTTPS地址，专业版“端到端HTTPS”不等于基础版没有公网HTTPS。套餐流量不限不代表带宽、连接速率或请求大小无限；两条隧道不能据此推断有双倍带宽。已有电脑、宽带之外还需考虑电费、附件增长和备份存储。
 
-### <span id="jobs-toc-heading-39" data-jobs-toc="v2">13.2、按平台准备工具 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-40" data-jobs-toc="v2">13.2、按平台准备工具 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 工具品牌可以跨平台复用，安装包、架构、终端语法及后台方式分别选择；不能在Windows运行Mac包，也不能把Linux安装器当作MacOS工具。
 
@@ -715,9 +744,9 @@ Web管理端随Go服务位于 `/admin/`，共同规范位于 `/admin-contract/ad
 
 上方交互入口默认免费Quick；下文cpolar是需要账户／固定地址时的可选人工路线，先用“服务器部署”保持本机服务，再按平台准备原生客户端。
 
-### <span id="jobs-toc-heading-40" data-jobs-toc="v2">13.3、先启动本机应用并检查 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-41" data-jobs-toc="v2">13.3、先启动本机应用并检查 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
-使用上方本平台交互入口，选择本地模式会自动先检查本次后端health再连Quick；采用下方cpolar方案时选择服务器模式，只保持本地服务。不要同时运行同一项目两个入口；另一个项目在另一终端按自己的脚本启动。可另开终端检查：
+使用上方本平台交互入口，选择公网穿透时会自动先验证回环 HTTPS 再连接 Quick Tunnel。采用下方手工 cpolar 的 HTTP 源站示例时，选择服务器模式，使用下面的回环 HTTP 检查。另一个项目在另一终端按自己的脚本启动。
 
 ```shell
 curl --fail --show-error http://127.0.0.1:8098/api/v38/healthz
@@ -726,7 +755,7 @@ curl --fail --show-error http://127.0.0.1:8080/healthz
 
 第二项只用于已启动学术服务的情况。维修8099是离线预览，不是真实API；Flutter页面尚未构建时先用原Web工作台与 /admin/ 验证。文件模式与既有TiDB数据互相独立，启动前核对本人目标、密钥和备份，不自动迁移数据。
 
-### <span id="jobs-toc-heading-41" data-jobs-toc="v2">13.4、可选cpolar：用一个客户端映射两个项目 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-42" data-jobs-toc="v2">13.4、可选cpolar：用一个客户端映射两个项目 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 cpolar隧道默认网址可被知晓地址者访问，先落实应用权限或额外访问控制，仅用合成资料。不要因cpolar账号令牌存在就认为访客已被认证。在仓库外建立本机私人客户端目录，将实际客户端和专用 `cpolar.yml` 放入该目录。使用本机编辑器写入下例；令牌从本人cpolar控制台取得，替换占位文字后才能运行，不放进仓库、截图、共享压缩包或命令历史。配置文件含凭据，应只允许当前账户读取；MacOS／Linux可用 `chmod 600 ./cpolar.yml`，Windows在“属性→安全”核对当前账户权限。
 
@@ -762,7 +791,7 @@ chmod 600 ./cpolar.yml
 
 Windows若客户端由安装器装在其它位置，先在安装目录或 `Get-Command cpolar` 返回位置核对实际 `cpolar.exe`，以上相对路径须指向该真实文件；不要把不存在的解压目录当成已安装。已选择Windows服务模式时，在本地 `http://127.0.0.1:9200` 的管理界面分别创建HTTP隧道，名称为repair／academic、本地地址为8098／8080，先停用无关样例，不再运行上面的第二个前台进程。CLI检查界面可能使用4040，以本次终端显示为准；这些管理端口均不对外映射。
 
-### <span id="jobs-toc-heading-42" data-jobs-toc="v2">13.5、保留固定HTTPS地址与同源设置 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-43" data-jobs-toc="v2">13.5、保留固定HTTPS地址与同源设置 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - 免费随机地址只用于初次测试。需要固定地址时，先核对套餐，再到cpolar控制台“预留→保留二级子域名”为两个项目分别保留不同前缀，并记录保留时选择的地区。
 
@@ -774,20 +803,23 @@ Windows若客户端由安装器装在其它位置，先在安装目录或 `Get-C
 
 - 保留原始公网Host，不添加 `-host-header=rewrite` 或把Host改成localhost。学术服务校验Origin与Host，错误重写会导致首页可开、提交被拒；确需单独网页来源时仅按该项目实际支持的 `CORS_ORIGINS` 精确列入可信HTTPS来源，不用通配符绕过保护。维修自身的同源限制继续保留。
 
-### <span id="jobs-toc-heading-43" data-jobs-toc="v2">13.6、Cloudflare手工诊断与固定域名 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-44" data-jobs-toc="v2">13.6、Cloudflare手工诊断与固定域名 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 [**Cloudflare Tunnel**](https://developers.cloudflare.com/tunnel/get-started/)已用于上方本地路线；以下仅用于排查现有客户端或另行配置固定域名，避免与入口重复启动隧道。按[官方下载](https://developers.cloudflare.com/tunnel/downloads/)准备对应系统／CPU的 `cloudflared`，不要拿 Mac 构建包用于 Windows 或 Linux。Quick Tunnel 无需账号和域名，仅适合临时验证；Windows／Linux 的默认受限浏览器方案需要支持 `--allowed-mail` 的版本（静态引导锁基线为2026.10.7，正常部署另查当次官方稳定版并核对必需能力）。下例保留该受限手工方案，在 cloudflared 实际文件目录运行，示例邮箱必须改成本人允许名单；MacOS 自动公开演示入口不使用此邮箱参数，匹配命令见 [MacOS 教程](./MacOS/README.md#local-tunnel)。另一个项目需在另一终端将端口改为8080。手工命令同样只使用合成数据；采用邮箱门禁时原生 API 不能绕过邮箱交互。
 
+手工 Quick 调试时，先选「仅本机／模拟器」并确认回环 HTTPS 健康，再使用终端所示公开 CA 同目录的 `root-ca.pem` 及实际端口。若同时调试其他项目，使用其独立的 HTTPS 地址和 CA。
+
 ```shell
 ./cloudflared tunnel \
-  --url http://127.0.0.1:8098 --allowed-mail tester@example.invalid
+  --origin-ca-pool "/本轮公开CA目录/root-ca.pem" \
+  --url https://127.0.0.1:8098 --allowed-mail tester@example.invalid
 ```
 
 如果使用包管理器安装并已加入PATH，则使用 `cloudflared` 而非上述相对文件路径。不要将示例邮箱直接当成有效授权。复制本次打印的 `https://…trycloudflare.com` 地址；停止进程后失效，每次创建可能变化。官方明确Quick Tunnel无可用性保证、每条最多200个在途请求、无SSE支持，不能把它作为发布客户端的固定地址。[Quick Tunnel限制](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 
-需要固定Cloudflare地址时，使用本人账号和托管于Cloudflare的自有域名创建命名Tunnel，再分别把两个公网主机名映射到 `http://127.0.0.1:8098` 与 `http://127.0.0.1:8080`，不要配置Origin Host重写。域名费用、账号权限和当前免费额度单独核对；连接令牌只存本机私人位置。免费全球网络不等于免费中国大陆加速，需用目标访问者实际运营商网络测试，不保证国内链路稳定。
+需要固定Cloudflare地址时，使用本人账号和托管于Cloudflare的自有域名创建命名Tunnel，再把两个公网主机名各自绑定到正式部署方案内已配置的源站，代理保留原始 Host。服务器模式的内侧回环协议由部署方选择。域名费用、账号权限和当前免费额度单独核对；连接令牌只存本机私人位置。免费全球网络不等于免费中国大陆加速，需用目标访问者实际运营商网络测试，不保证国内链路稳定。
 
-### <span id="jobs-toc-heading-44" data-jobs-toc="v2">13.7、从手机外网验收真实请求 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-45" data-jobs-toc="v2">13.7、从手机外网验收真实请求 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - 先停留在本机验证正常状态，再让指定测试者关闭Wi-Fi、使用移动网络打开两个实际HTTPS地址；浏览器访问无需安装客户端，原生App需分别设置公网API基址。
 
@@ -797,7 +829,7 @@ Windows若客户端由安装器装在其它位置，先在安装目录或 `Get-C
 
 - 退出、切换身份、重复刷新和断网重连，核对真实／演示来源提示、写入未知结果与权限边界。不重放资金或业务写请求来排查隧道。维修仍有既有待修问题与固定演示身份，公网联调先使用合成资料和受控访问，不能直接承载真实客户资料。
 
-### <span id="jobs-toc-heading-45" data-jobs-toc="v2">13.8、日志、在线时间与停止 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-46" data-jobs-toc="v2">13.8、日志、在线时间与停止 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 双模式入口由同一终端管理本次后端和Quick，Ctrl+C统一停止；只有下面的手工cpolar路线才将应用终端与穿透终端分开保留。Mac根启动器的日志在系统临时目录，启动时显示位置；手工运行的Go日志输出到该终端。上述cpolar专用配置将连接日志写入私人客户端目录的 `cpolar.log`，不要启用请求体调试或把登录、文件、令牌日志公开；分享排查信息前脱敏。
 
@@ -807,7 +839,7 @@ Windows若客户端由安装器装在其它位置，先在安装目录或 `Get-C
 
 停止后旧页面仍可能展示缓存或自动回退演示，必须以新的公网健康／API请求失败确认撤回。备份保留维修数据、对应密钥、附件、配置及必要备份；跨Mac／Windows迁移先停写再备份，不让两台电脑同时写同一份文件快照。
 
-### <span id="jobs-toc-heading-46" data-jobs-toc="v2">13.9、常见故障与验证边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-47" data-jobs-toc="v2">13.9、常见故障与验证边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 | 现象 | 检查顺序 |
 | --- | --- |

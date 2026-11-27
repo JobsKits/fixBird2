@@ -28,6 +28,8 @@
 
 `prepare_dependency_resolver`、`resolve_latest_asset`、`resolve_latest_tool`、`tool_version`、`tool_at_least` 负责官方latest稳定版与多缓存语义择新；`download_verified` 对临时网络错误持续退避。`run_dependency_command`、`dependency_command_worker`、`cleanup_dependency_commands` 管理本轮短作业及取消回收。`prepare_module_copy`、`check_business_dependencies`、`check_module_updates` 通过外部 `module.mod/module.sum` 报告业务更新，构建保留readonly；`configure_go_module_source` 保留显式模块源与私库策略。
 
+本地部署子菜单默认仅本机／模拟器，三个本地模式均使用运行目录中的调试 CA 签发回环 HTTPS 证书。局域网模式额外使用确认的私有 IPv4；公网穿透客户端验证回环 HTTPS 源站。终端公布经严格健康检查的手机基址，扫码页只收录局域网或公网地址。服务器模式使用回环 HTTP。构建和等待显示已用时间，退出回收会话进程与服务密钥。
+
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、生命周期与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 平台目录分别提供“部署”和“反部署”两种独立快捷入口，只转交 `Deployment/` 与 `Undeployment/` 中各自唯一的规范实现；反部署复用原点核验、数据备份默认／清零选择及危险确认。部署入口先展示自述并确认，再用 fzf 选择本地穿透或服务器模式；只读检查／计划不下载、不创建文件、不启动业务。菜单／解析器可按静态锁引导；选定模式后通过官方稳定发行版元数据核对平台、版本和摘要，只有版本达标且功能健康才复用；公共 SDK 与 Go 缓存位于机器环境，业务运行资料位于本项目独立用户目录。
@@ -41,7 +43,7 @@
 入口与操作见 [系统说明](../README.md)，通用路径见 [环境说明](../../README.md#machine-environment)。
 
 
-本次公网地址就绪后，后台fzf列出公网／本机入口，选择后异步交给已有xdg-open并再次显示菜单；服务器模式列本机入口及二维码页面，回环码明确仅本机。Esc仅收起菜单，原终端回车重新打开；Ctrl+C及本次后端／隧道退出时统一回收菜单和服务子进程。无桌面、缺少xdg-open或打开失败会明确提示且允许重选，不安装图形依赖、不停止服务、不关闭已打开的浏览器。
+本次公网地址就绪后，后台fzf列出公网／本机入口，选择后异步交给已有xdg-open并再次显示菜单；服务器模式列本机入口及二维码页面，回环只显示本机打开地址。Esc仅收起菜单，原终端回车重新打开；Ctrl+C及本次后端／隧道退出时统一回收菜单和服务子进程。无桌面、缺少xdg-open或打开失败会明确提示且允许重选，不安装图形依赖、不停止服务、不关闭已打开的浏览器。
 
 访问地址由[共用离线二维码工具](../../公共组件/地址二维码/README.md)生成，用户／工程师工作台与管理端分别编码。终端不足宽度时菜单打开HTML；回环明确仅本机。地址变化与退出先使旧页失效；产物属于本次session，按原点清单封存并由配对反部署回收。
 

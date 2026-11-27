@@ -18,7 +18,7 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">一、启动 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
-运行 [MacOS 部署入口](../../../../部署/MacOS/Deployment/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command)，浏览器访问 http://127.0.0.1:8098/admin/；演示账号与步骤见 [使用说明](../../../README.md#usage-guide)。无需 npm install。
+运行 [MacOS 部署入口](../../../../部署/MacOS/Deployment/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command)，选择“本地部署 → 仅本机／模拟器”。网页直接由后端提供。配置浏览器信任公开 CA，打开终端显示的管理端 HTTPS 地址，默认是 `https://127.0.0.1:8098/admin/`。[本地调试证书](../../../../部署/README.md#local-debug-tls) · [演示账号与使用步骤](../../../README.md#usage-guide)
 
 独立离线预览在项目根执行：
 
