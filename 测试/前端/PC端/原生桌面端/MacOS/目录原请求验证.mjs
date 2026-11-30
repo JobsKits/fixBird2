@@ -9,8 +9,8 @@ const endpoint=new URL(process.argv[2]??'');
 if(endpoint.hostname!=='127.0.0.1'||!endpoint.port||endpoint.port==='8098')throw new Error('An isolated loopback backend is required');
 const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(here,'../../../../..');
-const source=path.join(root,'代码/前端/PC端/MacOS/Sources');
-const data=path.join(root,'代码/前端/移动端/iOS/App/Data');
+const source=path.join(root,'代码/项目代码/前端/PC端/MacOS/Sources');
+const data=path.join(root,'代码/项目代码/前端/移动端/iOS/App/Data');
 const work=await fs.mkdtemp(path.join(os.tmpdir(),'repair-directory-retry-'));
 const files=[];
 for(const directory of await fs.readdir(data)){

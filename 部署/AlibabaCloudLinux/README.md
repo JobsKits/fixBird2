@@ -40,6 +40,10 @@
 
 ## 一、<span id="layout">目录与入口</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
+[数据库数据归零](./数据库数据归零.sh)用于清空当前项目已登记的业务快照，在终端运行 `./数据库数据归零.sh`。用 fzf 的 ↑／↓ 和回车选择归零方式及备份位置，Esc 取消。默认桌面备份，跳过备份须输入全大写 `YES`。[操作与恢复说明](../README.md#database-reset)
+
+部署提示默认跳过归零，反部署提示默认进入归零菜单。跳过时按原计划继续并保留业务数据。
+
 | 位置 | 当前用途 |
 | --- | --- |
 | [Deployment](./Deployment/README.md) | 已有交互双模式部署入口 |
@@ -82,7 +86,7 @@
 
 配对反部署从首次部署保存的原点清单核验归属。已登记的后端、隧道与菜单按PID、启动时间及完整命令匹配后停止；本项目新增的程序、SDK、依赖和构建缓存撤回，原有程序／专属环境恢复原件。复用的共享SDK与其它项目始终保留。
 
-完整步骤、默认备份／清零选择、旧部署无清单及失败保护见[配对反部署](./Undeployment/README.md#paired-undeployment)。普通运行终端按Ctrl+C只停止本次服务并保留数据。
+完整步骤、归零选择及跳过、旧部署无清单及失败保护见[配对反部署](./Undeployment/README.md#paired-undeployment)。普通运行终端按Ctrl+C只停止本次服务并保留数据。
 
 ## 四、<span id="verification">验证状态</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 

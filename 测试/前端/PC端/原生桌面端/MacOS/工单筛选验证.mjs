@@ -6,8 +6,8 @@ import {fileURLToPath} from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../../../..');
-const desktop = path.join(root, '代码/前端/PC端/MacOS/Sources');
-const data = path.join(root, '代码/前端/移动端/iOS/App/Data');
+const desktop = path.join(root, '代码/项目代码/前端/PC端/MacOS/Sources');
+const data = path.join(root, '代码/项目代码/前端/移动端/iOS/App/Data');
 const work = await fs.mkdtemp(path.join(os.tmpdir(), 'repair-order-filter-'));
 const sources = [];
 for (const entry of await fs.readdir(data, {withFileTypes: true})) {
@@ -21,9 +21,9 @@ const run = (command, args) => new Promise((resolve, reject) => {
   child.on('error', reject);
   child.on('exit', code => code === 0 ? resolve() : reject(new Error(command + ' failed: ' + code)));
 });
-await fs.copyFile(path.join(root, '代码/前端/共享组件/Resources/ui-l10n.json'), path.join(work, 'ui-l10n.json'));
-await fs.copyFile(path.join(root, '代码/前端/PC端/原生共享契约/desktop-l10n.json'), path.join(work, 'desktop-l10n.json'));
-await fs.copyFile(path.join(root, '代码/前端/PC端/原生共享契约/password-emoji-ranges.json'), path.join(work, 'password-emoji-ranges.json'));
+await fs.copyFile(path.join(root, '代码/项目代码/前端/共享组件/Resources/ui-l10n.json'), path.join(work, 'ui-l10n.json'));
+await fs.copyFile(path.join(root, '代码/项目代码/前端/PC端/原生共享契约/desktop-l10n.json'), path.join(work, 'desktop-l10n.json'));
+await fs.copyFile(path.join(root, '代码/项目代码/前端/PC端/原生共享契约/password-emoji-ranges.json'), path.join(work, 'password-emoji-ranges.json'));
 const binary = path.join(work, 'OrderFilterSmoke');
 await run('xcrun', [
   'swiftc', '-D', 'DEBUG', '-parse-as-library', path.join(here, 'DesktopOrderFilterSmoke.swift'),

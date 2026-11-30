@@ -21,6 +21,7 @@
 
 | 文件 | 定位符号与职责 |
 | --- | --- |
+| [数据库数据归零.command](../数据库数据归零.command) | 绑定当前登记实例，转交 [公共组件](../../公共组件/数据库数据归零/README.md)的 `run_database_reset`，默认备份后清零业务快照 |
 | [【MacOS】双击部署（快捷入口）.command](<../【MacOS】双击部署（快捷入口）.command>) | 本系统唯一部署快捷入口；只定位并调用 Deployment 内规范实现，复用自述与确认 |
 | [【MacOS】双击反部署（快捷入口）.command](<../【MacOS】双击反部署（快捷入口）.command>) | 独立反部署快捷入口；只定位并调用 Undeployment 内配对实现，保留原点核验、备份默认／清零选择与确认 |
 | [【MacOS】启动维修工作台.command](<../Deployment/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command>) | main、resolve_machine_paths、install_cached_tool、configure_paths、configure_go_module_source、build_workbench；deploy_state_begin_selected、deploy_state_acquire_handoff、deploy_state_handoff_previous、deploy_state_start_guardian 负责停旧接管与会话守护；run_session_child、wait_session_child_ready 负责子会话身份登记、启动屏障及回收；prepare_access_qr、show_access_qr、expire_access_qr、start_browser_menu、handle_browser_menu_result、monitor_processes 负责访问、扫码与持续监测 |
@@ -46,7 +47,7 @@
 
 回环健康检查与后端合同一致，使用 `/api/v38/healthz`。模式及本地公开确认完成后，先核对登记的项目归属、PID、启动时间与命令行，再停止本项目旧部署，等待退出封存、解锁及端口释放后启动新一轮；反部署作业、未知归属或身份冲突保留并报告，不按名称或端口停止其他服务。退出清理与独立会话守护覆盖 `HUP`、入口或终端父进程异常结束，按本轮身份回收后端、隧道和菜单，标记二维码失效并释放本轮锁，保留数据、密钥、配置及首轮原点；只读检查与接管前取消保留旧实例，接管后的失败不承诺恢复旧进程。
 
-`Undeployment/` 提供与部署配对的反部署脚本，按原点清单核验资源。配对反部署复用首次原点；本项目专属依赖可撤回，已有共享 SDK 保留。数据默认备份并核验，清零需明确选择与复核；冲突和失败保留现场。正式隔离入口见[反部署回归](../../../测试/部署/反部署/验证反部署.mjs/README.md)。
+`Undeployment/` 提供与部署配对的反部署脚本，按原点清单核验资源。配对反部署复用首次原点；本项目专属依赖可撤回，已有共享 SDK 保留。反部署确认范围后可选归零或保留业务数据；冲突和失败保留现场。正式隔离入口见[反部署回归](../../../测试/部署/反部署/验证反部署.mjs/README.md)。
 
 `backup_manifest_sha256` 按JSON层级提取唯一顶层摘要；`backup_business_data` 为每次聚合备份建立独立候选目录，`database_backup_path` 核对已验证引用，失败候选与旧媒体旁件保留。带媒体清单、失败续跑及旧备份兼容由[媒体备份隔离专项](../../../测试/部署/反部署/验证反部署.mjs/README.md)验证。
 

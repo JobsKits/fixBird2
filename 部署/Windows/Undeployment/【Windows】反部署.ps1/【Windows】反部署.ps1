@@ -1,11 +1,12 @@
 ﻿# 脚本自述：
 # - 名称：【Windows】反部署.ps1；Created by Jobs on 2026年11月3日，星期二.
-# - 用途：按部署前记录停止本项目进程，默认备份验证后清理源数据，恢复原有产物并移除新增依赖。
+# - 用途：按部署前记录停止本项目进程，按选择处理数据库快照，恢复原有产物并移除新增依赖。
 # - 范围：记录内的本项目Runtime、专属机器缓存及明确选定的数据；不清理系统或其它项目SDK。
-# - 提示：正常入口先回车，再由fzf选择备份（默认）或清零；最后默认取消，空格确认执行。
+# - 提示：用 fzf 确认恢复范围并按空格复核。归零询问中，回车执行，任意字符后回车跳过。
 # - 只读：-Check/-Plan不创建目录、不停止进程、不下载或修改数据；缺少历史记录拒绝猜测归属。
 [CmdletBinding()]
-param([switch]$Check, [switch]$Plan)
+param([switch]$Check, [switch]$Plan, [switch]$ResetDatabase, [switch]$Lan,
+    [ValidatePattern('^[a-fA-F0-9]{64}$')][string]$ExpectedResetReceiptHash)
 # Jobs enter-choice emphasis is display-only; input and business decisions stay with callers.
 # BEGIN JOBS_TERMINAL_STYLE_V1 - session-only colors; no profile or registry changes.
 function New-JobsTerminalStyleState {
@@ -325,7 +326,7 @@ function Find-RepairProjectRoot {
     param([string]$Start)
     $cursor = [IO.Path]::GetFullPath($Start)
     while ($cursor) {
-        if ((Test-Path -LiteralPath (Join-Path $cursor '部署/deploy-tools.lock.tsv') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $cursor '代码/后端/后端代码/go.mod') -PathType Leaf)) { return $cursor }
+        if ((Test-Path -LiteralPath (Join-Path $cursor '部署/deploy-tools.lock.tsv') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $cursor '代码/项目代码/后端/后端代码/go.mod') -PathType Leaf)) { return $cursor }
         $parent = [IO.Path]::GetDirectoryName($cursor)
         if ($parent -eq $cursor) { break }
         $cursor = $parent
@@ -438,13 +439,11 @@ function Assert-UndoReceipt {
         if (-not [IO.Path]::IsPathRooted([string]$row.path)) { throw '原点产物不是绝对路径。' }
         $full = [IO.Path]::GetFullPath([string]$row.path)
         if ($full -cne $row.path -or ($full -cne $script:ExpectedCache -and $full -cne $caDirectory -and [IO.Path]::GetDirectoryName($full) -cne $sessionRoot)) { throw '原点产物不属于专属缓存、本地证书目录或单个部署会话。' }
-        if ($full -ceq $caDirectory) {
-            foreach ($dataPath in @($Receipt.config.WB_DATA_DIR, $Receipt.config.WB_KEY_FILE)) {
-                if (-not $dataPath) { continue }
-                $protected = $dataPath.TrimEnd('\', '/')
-                if ($protected -ieq $full -or $protected.StartsWith($full + $separator, [StringComparison]::OrdinalIgnoreCase) -or
-                    $full.StartsWith($protected + $separator, [StringComparison]::OrdinalIgnoreCase)) { throw '证书目录与业务资料路径重叠。' }
-            }
+        foreach ($dataPath in @($Receipt.config.WB_DATA_DIR, $Receipt.config.WB_KEY_FILE)) {
+            if (-not $dataPath) { continue }
+            $protected = $dataPath.TrimEnd('\', '/')
+            if ($protected -ieq $full -or $protected.StartsWith($full + $separator, [StringComparison]::OrdinalIgnoreCase) -or
+                $full.StartsWith($protected + $separator, [StringComparison]::OrdinalIgnoreCase)) { throw '恢复产物与业务资料路径重叠。' }
         }
         if ($seen.ContainsKey($full)) { throw '原点包含重复产物。' }; $seen[$full] = $true
         Assert-NoReparsePoint $full
@@ -457,6 +456,11 @@ function Assert-UndoReceipt {
     }
     if ($Receipt.config.WB_DATA_DIR -or $Receipt.config.WB_KEY_FILE) {
         if (-not $Receipt.config.WB_DATA_DIR -or -not $Receipt.config.WB_KEY_FILE -or $Receipt.config.WB_PROJECT_ROOT -cne $script:ProjectRoot -or $Receipt.config.WB_RUNTIME_DIR -cne $script:RuntimeRoot) { throw '原点存储配置不完整或工程归属改变。' }
+        if ($Lan -and (
+            $Receipt.config.WB_DATA_DIR -cne (Join-Path $script:RuntimeRoot 'data') -or
+            $Receipt.config.WB_KEY_FILE -cne (Join-Path $script:RuntimeRoot 'keys\storage.key') -or
+            $Receipt.config.WB_TIDB_DSN -or $Receipt.config.WB_REQUIRE_DB_TLS
+        )) { throw 'LAN 原点含外部数据、密钥或数据库配置，拒绝处理。' }
         Assert-DataTarget $Receipt.config.WB_DATA_DIR
         Assert-DataTarget $Receipt.config.WB_KEY_FILE
         if ((Test-Path -LiteralPath $Receipt.config.WB_DATA_DIR) -and -not (Test-Path -LiteralPath $Receipt.config.WB_DATA_DIR -PathType Container)) { throw '数据目录被替换为文件。' }
@@ -480,7 +484,7 @@ function Assert-UndoReceipt {
         Assert-NoReparsePoint $candidate
     }
     if ($Receipt.PSObject.Properties.Name -contains 'undo') {
-        if ($Receipt.undo.policy -notin @('backup','clear')) { throw '反部署重试策略无效。' }
+        if ($Receipt.undo.policy -notin @('backup','clear','retain')) { throw '反部署重试策略无效。' }
         if ($Receipt.undo.dataHandled -isnot [bool]) { throw '反部署数据进度无效。' }
         if ($Receipt.undo.PSObject.Properties.Name -contains 'retiredPaths') {
             if (@($Receipt.undo.retiredPaths).Count -gt 2) { throw '数据隔离清单无效。' }
@@ -519,6 +523,150 @@ function Assert-BackupTarget {
     }
     Assert-NoReparsePoint $full
 }
+# 以工程和显式 Runtime 基准定位独立的 Windows LAN 实例。
+function Get-DeploymentPathId {
+    param([string]$Path)
+    $hasher = [Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes = [Text.Encoding]::UTF8.GetBytes($Path.ToLowerInvariant())
+        return ([BitConverter]::ToString($hasher.ComputeHash($bytes))).Replace('-', '').Substring(0, 16).ToLowerInvariant()
+    } finally {
+        $hasher.Dispose()
+    }
+}
+# 串行化同一 Runtime 的启动、反部署和归零交接，不删除操作锁。
+function Enter-RepairHandoff {
+    $runtimeId = Get-DeploymentPathId $script:RuntimeRoot
+    $mutex = if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
+        [Threading.Mutex]::new($false, ('Global\JobsRepairWorkbench-Handoff-' + $runtimeId))
+    } else {
+        # 文件/CLI夹具可在其他系统运行；交互部署和反部署入口仍仅限 Windows。
+        [Threading.Mutex]::new($false)
+    }
+    try {
+        try { $acquired = $mutex.WaitOne(30000) }
+        catch [Threading.AbandonedMutexException] { $acquired = $true }
+        if (-not $acquired) { throw '另一轮启动、反部署或归零正在交接，请稍后重试。' }
+        return $mutex
+    } catch {
+        $mutex.Dispose()
+        throw
+    }
+}
+
+function Exit-RepairHandoff {
+    param([Threading.Mutex]$Mutex)
+    if (-not $Mutex) { return }
+    try { $Mutex.ReleaseMutex() }
+    finally { $Mutex.Dispose() }
+}
+
+# 以现行 OS 独占锁验证旧操作是否真的结束。
+function Test-RepairOperationLockFree {
+    $path = Join-Path $script:RuntimeRoot 'windows-deploy.lock'
+    Assert-NoReparsePoint $path
+    if (-not (Test-Path -LiteralPath $path)) { return $true }
+    try {
+        $probe = [IO.File]::Open($path, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+        $probe.Dispose()
+        return $true
+    } catch [IO.IOException] {
+        return $false
+    } catch [UnauthorizedAccessException] {
+        return $false
+    }
+}
+
+function Get-RepairAccountSid {
+    $account = [Security.Principal.WindowsIdentity]::GetCurrent()
+    try { return $account.User }
+    finally { $account.Dispose() }
+}
+
+function Open-RepairStopSignal {
+    param([string]$Name)
+    return [Threading.EventWaitHandle]::OpenExisting($Name)
+}
+
+# 只发送给收据中已核验的旧部署入口；Windows Job Object 仍由旧入口负责清理。
+function Request-RepairDeploymentStop {
+    param([string]$ReceiptPath, [string]$ExpectedCache, [string]$ExpectedEntry)
+    Assert-NoReparsePoint $ReceiptPath
+    if (-not (Test-Path -LiteralPath $ReceiptPath -PathType Leaf)) { throw '旧操作锁没有配套部署记录，保留现场。' }
+    $receipt = Get-Content -LiteralPath $ReceiptPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($receipt.schema -ne 1 -or $receipt.project -cne $script:ProjectRoot -or
+        $receipt.runtime -cne $script:RuntimeRoot -or $receipt.projectCache -cne $ExpectedCache -or
+        $receipt.PSObject.Properties.Name -contains 'undo' -or
+        $receipt.PSObject.Properties.Name -notcontains 'runner') {
+        throw '旧操作锁属于反部署、其它项目或未知操作，未停止任何进程。'
+    }
+    $runner = $receipt.runner
+    if ($runner.runId -cnotmatch '^[a-f0-9]{32}$' -or $runner.started -cnotmatch '^\d+$' -or
+        $runner.entry -cne $ExpectedEntry -or $runner.sid -cne (Get-RepairAccountSid).Value -or
+        [int]$runner.pid -le 0 -or [int]$runner.pid -eq $PID -or
+        -not [IO.Path]::IsPathRooted([string]$runner.executable)) {
+        throw '旧部署入口身份不完整或不属于当前项目，保留现场。'
+    }
+
+    $owner = Get-Process -Id ([int]$runner.pid) -ErrorAction SilentlyContinue
+    $children = @()
+    try {
+        if (-not $owner) {
+            if (Test-RepairOperationLockFree) { return $false }
+            throw '旧部署入口已退出，但仍有未知操作持锁，保留现场。'
+        }
+        $null = $owner.Handle
+        if ($owner.StartTime.ToUniversalTime().Ticks.ToString() -cne $runner.started -or
+            $owner.MainModule.FileName -ine $runner.executable) {
+            throw '旧部署入口 PID 身份发生变化，未停止任何进程。'
+        }
+        $roles = @{}
+        $pids = @{}
+        foreach ($row in @($receipt.processes)) {
+            if ($row.role -cnotin @('backend','tunnel') -or $roles.ContainsKey($row.role) -or
+                [int]$row.pid -le 0 -or [int]$row.pid -in @($PID,[int]$runner.pid) -or $pids.ContainsKey([int]$row.pid) -or
+                $row.started -cnotmatch '^\d+$' -or -not [IO.Path]::IsPathRooted([string]$row.executable) -or
+                ($row.role -ceq 'backend' -and $row.executable -ine $receipt.binary)) {
+                throw '旧子进程的身份记录不完整，未停止任何进程。'
+            }
+            $roles[$row.role] = $true
+            $pids[[int]$row.pid] = $true
+            $child = Get-Process -Id ([int]$row.pid) -ErrorAction SilentlyContinue
+            if (-not $child) { continue }
+            $children += $child
+            $null = $child.Handle
+            if ($child.StartTime.ToUniversalTime().Ticks.ToString() -cne $row.started -or
+                $child.MainModule.FileName -ine $row.executable) {
+                throw '旧子进程 PID 身份发生变化，未停止任何进程。'
+            }
+        }
+
+        $eventName = 'Global\JobsRepairWorkbench-Stop-' + $runner.runId
+        try { $stop = Open-RepairStopSignal $eventName }
+        catch [Threading.WaitHandleCannotBeOpenedException] {
+            if (Test-RepairOperationLockFree) { return $false }
+            throw '旧入口不存在对应的交接信号，保留原会话。'
+        }
+        try {
+            if (-not $stop.Set()) { throw '无法向已核验的旧入口发送停止请求。' }
+        } finally { $stop.Dispose() }
+
+        Write-Host '已通知旧部署，等待进程和操作锁释放。'
+        $deadline = [DateTime]::UtcNow.AddSeconds(45)
+        do {
+            $running = @($children | Where-Object { -not $_.HasExited })
+            if (Test-RepairOperationLockFree) {
+                if (-not $running.Count) { return $true }
+            }
+            Start-Sleep -Milliseconds 100
+        } while ([DateTime]::UtcNow -lt $deadline)
+        throw '已请求原部署正常停止，但锁或旧子进程未在规定时间内释放；未强制结束进程。'
+    } finally {
+        if ($owner) { $owner.Dispose() }
+        foreach ($child in $children) { $child.Dispose() }
+    }
+}
+
 # 只读发现本项目原点，缺记录可审阅但不臆造卸载清单。
 function Read-UndoReceipt {
     $script:Receipt = $null
@@ -527,14 +675,20 @@ function Read-UndoReceipt {
     $runtime = $env:WB_RUNTIME_DIR
     if (-not $runtime) { $runtime = Join-Path $base 'JobsSoftwareProjects\RepairWorkbench\Runtime' }
     $script:RuntimeRoot = Resolve-UndoPath $runtime
+    $projectId = Get-DeploymentPathId $script:ProjectRoot
+    $cacheId = $projectId
+    if ($Lan) {
+        $suffix = '-LAN-' + $projectId
+        $runtimeBase = $script:RuntimeRoot.TrimEnd('\', '/')
+        if ($runtimeBase -ieq [IO.Path]::GetPathRoot($script:RuntimeRoot).TrimEnd('\', '/')) { throw 'LAN Runtime 基准不能是磁盘根目录。' }
+        $cacheId += '-lan-' + (Get-DeploymentPathId $runtimeBase)
+        $script:RuntimeRoot = $runtimeBase + $suffix
+    }
     $script:ReceiptDirectory = Join-Path $script:RuntimeRoot 'deploy-state-Windows'
     $environmentRoot = $(if ($env:WB_ENV_ROOT) { Resolve-UndoPath $env:WB_ENV_ROOT } else { Join-Path $base 'JobsSoftwareEnvironments' })
-    $hasher = [Security.Cryptography.SHA256]::Create()
-    try { $projectId = ([BitConverter]::ToString($hasher.ComputeHash([Text.Encoding]::UTF8.GetBytes($script:ProjectRoot.ToLowerInvariant())))).Replace('-', '').Substring(0, 16).ToLowerInvariant() }
-    finally { $hasher.Dispose() }
-    $expectedCache = Join-Path $environmentRoot ('Projects\RepairWorkbench\' + $projectId)
+    $expectedCache = Join-Path $environmentRoot ('Projects\RepairWorkbench\' + $cacheId)
     $script:ExpectedCache = $expectedCache
-    $script:HistoryFile = Join-Path ([IO.Path]::GetDirectoryName($script:RuntimeRoot)) ('UndeploymentBackups\Windows-' + $projectId + '.json')
+    $script:HistoryFile = Join-Path ([IO.Path]::GetDirectoryName($script:RuntimeRoot)) ('UndeploymentBackups\Windows-' + $cacheId + '.json')
     Assert-NoReparsePoint $script:ReceiptDirectory
     $file = Join-Path $script:ReceiptDirectory 'receipt.json'
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { return }
@@ -550,7 +704,7 @@ function Show-UndoPlan {
 function Confirm-UndoIntroduction {
     Write-Host '================ Windows维修工作台反部署 ================'
     Write-Host '按部署前记录停止本项目服务，恢复已有产物并删除本次新增程序/依赖/SDK。'
-    Write-Host '数据默认完整备份（含匹配密钥），验证后清理源数据；可另选不备份直接清零。备份失败不删除。'
+    Write-Host '确认本次恢复范围后可执行数据库归零，默认备份后归零；也可跳过并保留业务数据和密钥。'
     Write-Host '不修改其它项目、系统服务、全局PATH或公共已有SDK；冲突保留并报错。'
     Write-Host '备份与脱敏结果位于Runtime外的UndeploymentBackups；Esc/Ctrl+C取消。'
     if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected) { throw '实际反部署需要交互终端，审阅请用-Check/-Plan。' }
@@ -570,11 +724,25 @@ function Find-UndoFzf {
     if ($env:WB_FZF_BIN) { $candidates += Resolve-UndoPath $env:WB_FZF_BIN }
     $command = Get-Command fzf.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($command) { $candidates += $command.Source }
-    if (Test-Path -LiteralPath $script:Receipt.projectCache) { $candidates += @(Get-ChildItem -LiteralPath $script:Receipt.projectCache -Filter fzf.exe -File -Recurse | Select-Object -ExpandProperty FullName) }
+    $activeSelector = $null
+    if (-not $script:Receipt.finalized -and $script:Receipt.PSObject.Properties.Name -contains 'runner' -and
+        $script:Receipt.runner.PSObject.Properties.Name -contains 'selector') {
+        $selector = $script:Receipt.runner.selector
+        if ($selector.sha256 -notmatch '^[A-Fa-f0-9]{64}$' -or -not [IO.Path]::IsPathRooted([string]$selector.path) -or
+            [IO.Path]::GetFileName($selector.path) -ine 'fzf.exe') { throw '运行中的部署选择器记录无效。' }
+        Assert-NoReparsePoint $selector.path
+        if (-not (Test-Path -LiteralPath $selector.path -PathType Leaf) -or
+            (Get-FileHash -LiteralPath $selector.path -Algorithm SHA256).Hash -cne $selector.sha256) { throw '运行中的部署选择器已改变，停止归零。' }
+        $activeSelector = $selector.path
+        $candidates += $activeSelector
+    }
+    if ($script:Receipt.finalized -and (Test-Path -LiteralPath $script:Receipt.projectCache)) {
+        $candidates += @(Get-ChildItem -LiteralPath $script:Receipt.projectCache -Filter fzf.exe -File -Recurse | Select-Object -ExpandProperty FullName)
+    }
     foreach ($candidate in $candidates) {
         if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) { continue }
         Assert-NoReparsePoint $candidate
-        if ($candidate.StartsWith($script:ExpectedCache + [IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) {
+        if ($candidate -cne $activeSelector -and $candidate.StartsWith($script:ExpectedCache + [IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) {
             $row = @($script:Receipt.artifacts | Where-Object { $_.path -ceq $script:ExpectedCache })
             if ($row.Count -ne 1 -or (Get-DeploymentFingerprint $script:ExpectedCache) -cne $row[0].after) { throw '选择器所属缓存已改变，未执行其中程序。' }
         }
@@ -595,18 +763,48 @@ function Find-UndoFzf {
 }
 # 隔离fzf配置，返回内部枚举，空选与异常均取消。
 function Select-UndoChoice {
-    param([string]$Fzf, [string[]]$Items, [string]$Header)
+    param([string]$Fzf, [string[]]$Items, [string]$Header, [switch]$ResetMenu)
     $saved = @{}
+    $options = @('--height=60%', '--layout=reverse', '--border', '--no-multi', '--delimiter=|', '--with-nth=2', ('--header=' + $Header))
+    if ($ResetMenu) {
+        $color = if (Test-JobsEnterChoiceColor) { 'header:1:bold,prompt:1:bold' } else { 'bw' }
+        $options += @('--disabled', '--no-sort', '--bind=up:up,down:down,esc:abort,ctrl-c:abort', '--expect=left', ('--color=' + $color))
+        $OutputEncoding = New-Object Text.UTF8Encoding($false)
+        $originalEncoding = [Console]::OutputEncoding
+        $PSNativeCommandUseErrorActionPreference = $false
+    }
     try {
         foreach ($name in @('FZF_DEFAULT_OPTS', 'FZF_DEFAULT_OPTS_FILE', 'FZF_DEFAULT_COMMAND')) { $saved[$name] = [Environment]::GetEnvironmentVariable($name); [Environment]::SetEnvironmentVariable($name, $null, 'Process') }
-        $result = @($Items | & $Fzf '--height=60%' '--layout=reverse' '--border' '--no-multi' '--delimiter=|' '--with-nth=2' ('--header=' + $Header))
+        if ($ResetMenu) { [Console]::OutputEncoding = $OutputEncoding }
+        $result = @($Items | & $Fzf @options)
+        if ($ResetMenu) {
+            if ($LASTEXITCODE -in @(0, 1) -and $result.Count -gt 0 -and $result[0] -ceq 'left') { return 'back' }
+            if ($LASTEXITCODE -eq 1) { return 'empty' }
+            if ($LASTEXITCODE -eq 0 -and $result.Count -eq 2 -and $result[0] -ceq '' -and $Items -ccontains [string]$result[1]) {
+                return ([string]$result[1]).Split('|')[0]
+            }
+            if ($LASTEXITCODE -eq 130) { return 'cancel' }
+            throw "fzf 无法完成数据库归零选择（退出码 $LASTEXITCODE）。请检查 fzf 或通过 WB_FZF_BIN 指定可用版本。"
+        }
         if ($LASTEXITCODE -in @(1, 130)) { return 'cancel' }
         if ($LASTEXITCODE -ne 0 -or $result.Count -ne 1 -or $Items -cnotcontains [string]$result[0]) { throw 'fzf选择失败，未执行反部署。' }
         return ([string]$result[0]).Split('|')[0]
-    } finally { foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable($name, $saved[$name], 'Process') } }
+    } finally {
+        foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable($name, $saved[$name], 'Process') }
+        if ($ResetMenu) { [Console]::OutputEncoding = $originalEncoding }
+    }
 }
 # 校验所有PID身份后才停止，PID复用或不可核验时不终止任何进程。
 function Stop-RecordedProcesses {
+    if ($script:Receipt.PSObject.Properties.Name -contains 'runner') {
+        if (-not (Test-RepairOperationLockFree)) {
+            $entry = Join-Path $script:ProjectRoot '部署\Windows\Deployment\【Windows】部署.ps1\【Windows】部署.ps1'
+            $receiptPath = Join-Path $script:ReceiptDirectory 'receipt.json'
+            $null = Request-RepairDeploymentStop $receiptPath $script:ExpectedCache $entry
+        }
+        return
+    }
+    if (-not (Test-RepairOperationLockFree)) { throw '旧操作锁仍被持有，未登记可安全交接的部署入口；请先确认原会话已退出。' }
     $owned = @()
     foreach ($row in @($script:Receipt.processes)) {
         $process = Get-Process -Id ([int]$row.pid) -ErrorAction SilentlyContinue
@@ -653,7 +851,8 @@ function Test-UndoArtifacts {
 }
 # 数据与密钥按成对副本复制并逐文件验证；目标必须在清理范围之外。
 function Backup-UndoData {
-    $base = $env:WB_UNDEPLOY_BACKUP_DIR
+    param([string]$DatabaseResetRoot)
+    $base = $(if ($DatabaseResetRoot) { $DatabaseResetRoot } else { $env:WB_UNDEPLOY_BACKUP_DIR })
     if (-not $base) { $base = Join-Path ([IO.Path]::GetDirectoryName($script:RuntimeRoot)) 'UndeploymentBackups' }
     $base = Resolve-UndoPath $base
     Assert-BackupTarget $base
@@ -661,7 +860,9 @@ function Backup-UndoData {
     $null = New-Item -ItemType Directory -Path $script:BackupDirectory -Force
     Protect-PrivateDirectory $script:BackupDirectory
     $config = $script:Receipt.config
-    foreach ($pair in @(@($config.WB_DATA_DIR, 'data'), @($config.WB_KEY_FILE, 'storage.key'), @($script:ReceiptDirectory, 'deployment-origin'))) {
+    $backupPairs = @(@($config.WB_DATA_DIR, 'data'), @($config.WB_KEY_FILE, 'storage.key'))
+    if (-not $DatabaseResetRoot) { $backupPairs += ,@($script:ReceiptDirectory, 'deployment-origin') }
+    foreach ($pair in $backupPairs) {
         if ($pair[0] -and (Test-Path -LiteralPath $pair[0])) {
             $destination = Join-Path $script:BackupDirectory $pair[1]
             $before = Get-DeploymentFingerprint $pair[0]
@@ -683,7 +884,7 @@ function Backup-UndoData {
 }
 # 仅运行记录中的本应用CLI；连接配置仅传给子进程，不输出到终端或命令行。
 function Invoke-UndoStorageCommand {
-    param([string[]]$Arguments)
+    param([string[]]$Arguments, [switch]$CaptureOutput)
     if (-not (Test-Path -LiteralPath $script:Receipt.binary -PathType Leaf)) { throw '原部署程序缺失，不能执行数据库备份或清零。' }
     $info = New-Object Diagnostics.ProcessStartInfo
     $info.FileName = $script:Receipt.binary
@@ -709,8 +910,9 @@ function Invoke-UndoStorageCommand {
             if (-not $largeMaintenance -and $timer.Elapsed.TotalSeconds -ge 60) { throw '存储工具超时，停止删除。' }
         }
         if ($process.ExitCode -ne 0) { throw '应用数据库备份/清零失败，已保留数据及程序；不输出连接详情。' }
-        $null = $stdout.GetAwaiter().GetResult()
-        $null = $stderr.GetAwaiter().GetResult()
+        $outputText = $stdout.GetAwaiter().GetResult()
+        $errorText = $stderr.GetAwaiter().GetResult()
+        if ($CaptureOutput) { return $outputText + $errorText }
     } finally {
         try {
             # 存储CLI不派生子进程，只回收本函数确实启动且仍活跃的程序。
@@ -952,20 +1154,45 @@ function Complete-UndoOperation {
     $historyRoot = [IO.Path]::GetDirectoryName($script:HistoryFile)
     $null = New-Item -ItemType Directory -Force -Path $historyRoot
     Protect-PrivateDirectory $historyRoot
-    [IO.File]::WriteAllText($script:HistoryFile, (@{ complete = $true; project = $script:ProjectRoot; runtime = $script:RuntimeRoot; backup = $script:BackupDirectory } | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
+    $history = @{ complete = $true; project = $script:ProjectRoot; runtime = $script:RuntimeRoot; backup = $script:BackupDirectory }
+    if ($Lan -and $script:Receipt.undo.policy -ceq 'retain') {
+        $history.retainedLan = @{
+            projectCache = $script:ExpectedCache
+            data = $script:Receipt.config.WB_DATA_DIR
+            key = $script:Receipt.config.WB_KEY_FILE
+        }
+    }
+    [IO.File]::WriteAllText($script:HistoryFile, ($history | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
     Remove-Item -LiteralPath $script:ReceiptDirectory -Recurse -Force
     Write-Host ('反部署完成；数据/原点记录位置：' + $script:BackupDirectory)
 }
+# 用稳定的运行标识和数据配置核验确认页展示的实例仍未变化。
+function Get-UndoInstanceIdentity {
+    if (-not $script:Receipt) { return '' }
+    $runId = if ($script:Receipt.PSObject.Properties.Name -contains 'runner') { $script:Receipt.runner.runId } else { '' }
+    return ([ordered]@{ binary=$script:Receipt.binary; runId=$runId; config=$script:Receipt.config } | ConvertTo-Json -Compress)
+}
+
 # 所有选择已明确后执行可重试逆操作，失败保留活动清单及已核验备份。
 function Invoke-UndoSelection {
-    param([ValidateSet('backup','clear')][string]$Choice)
+    param([ValidateSet('backup','clear','retain')][string]$Choice, [hashtable]$ResetPlan, [string]$ExpectedInstance)
+    $handoff = Enter-RepairHandoff
     try {
+        if ($ExpectedInstance) {
+            Read-UndoReceipt
+            if ((Get-UndoInstanceIdentity) -cne $ExpectedInstance) { throw '确认的部署实例已变化，保留现场。' }
+        }
         Stop-RecordedProcesses
         Lock-UndoOperation
         Test-UndoArtifacts
         if ($script:Receipt.PSObject.Properties.Name -contains 'undo') {
             if ($script:Receipt.undo.policy -cne $Choice) { throw '上次反部署已开始，须保持原数据策略继续，不改写恢复意图。' }
+            if ($ResetPlan) { throw '反部署记录已变化，停止归零。' }
         } else {
+            if ($ResetPlan) {
+                try { Invoke-LockedResetDatabase $ResetPlan }
+                finally { $script:BackupDirectory = $null }
+            }
             $script:Receipt | Add-Member -MemberType NoteProperty -Name undo -Value ([pscustomobject]@{ policy=$Choice; backup=''; fingerprint=''; dataHandled=$false })
             Save-UndoReceipt
         }
@@ -988,16 +1215,19 @@ function Invoke-UndoSelection {
                 Save-UndoReceipt
             }
         }
-        if (-not $script:Receipt.undo.dataHandled) {
-            Clear-UndoData
-            $script:Receipt.undo.dataHandled = $true
-            Save-UndoReceipt
+        if ($Choice -ne 'retain') {
+            if (-not $script:Receipt.undo.dataHandled) {
+                Clear-UndoData
+                $script:Receipt.undo.dataHandled = $true
+                Save-UndoReceipt
+            }
+            Assert-UndoDataRetired
         }
-        Assert-UndoDataRetired
         Restore-UndoArtifacts
         Complete-UndoOperation
     } finally {
-        if ($script:UndoLock) { $script:UndoLock.Dispose(); $script:UndoLock = $null }
+        try { if ($script:UndoLock) { $script:UndoLock.Dispose(); $script:UndoLock = $null } }
+        finally { Exit-RepairHandoff $handoff }
     }
     foreach ($directory in @($script:Receipt.missingParents | Select-Object -Unique | Sort-Object Length -Descending)) {
         Assert-NoReparsePoint $directory
@@ -1008,6 +1238,14 @@ function Invoke-UndoSelection {
 function Invoke-RepairUndeployment {
     if ($Check -and $Plan) { throw '-Check与-Plan不能同时使用。' }
     Read-UndoReceipt
+    if ($ResetDatabase) {
+        if ($Check -or $Plan -or $env:OS -ne 'Windows_NT') { throw '数据库归零须使用 Windows 原生 PowerShell，并且不接受反部署审阅参数。' }
+        . (Join-Path $script:ProjectRoot '部署\公共组件\数据库数据归零\reset-database.ps1')
+        $handoff = Enter-RepairHandoff
+        try { Invoke-ResetDatabase }
+        finally { Exit-RepairHandoff $handoff }
+        return
+    }
     if ($Check -or $Plan) { Show-UndoPlan; return }
     if ($env:OS -ne 'Windows_NT') { throw '实际反部署仅支持Windows原生PowerShell；当前可只读-Check/-Plan。' }
     if (-not (Confirm-UndoIntroduction)) { return }
@@ -1019,17 +1257,33 @@ function Invoke-RepairUndeployment {
         throw '没有部署前原点记录，无法证明旧依赖归属；未删除。请先核对旧部署，不将猜测当作逆操作。'
     }
     $fzf = Find-UndoFzf
-    $choice = Select-UndoChoice $fzf @('backup|数据库/文件数据备份（默认），验证后清理源数据及密钥', 'clear|数据库/文件数据直接清零，不备份（不可恢复）', 'cancel|取消') '数据策略：默认备份后清理源数据；Esc取消'
-    if ($choice -eq 'cancel') { return }
+    $choice = 'retain'
+    $resuming = $script:Receipt.PSObject.Properties.Name -contains 'undo'
+    if ($resuming) {
+        $choice = $script:Receipt.undo.policy
+        Write-Host '继续已登记的反部署事务，沿用原数据处理策略。'
+    }
     Write-Host ('目标Runtime：' + $script:RuntimeRoot)
     Write-Host ('目标专属缓存：' + $script:Receipt.projectCache)
     Write-Host ('数据目录：' + $script:Receipt.config.WB_DATA_DIR)
     Write-Host ('匹配密钥：' + $script:Receipt.config.WB_KEY_FILE)
-    $confirm = Select-UndoChoice $fzf @('cancel|取消并保留当前状态', 'execute|确认停止服务并执行所选反部署') '核对以上范围；默认取消'
+    $expectedInstance = Get-UndoInstanceIdentity
+    $confirm = Select-UndoChoice $fzf @('cancel|取消并保留当前状态', 'execute|确认停止服务并执行所选反部署') '恢复范围 · ↑/↓ 选择 · 回车确认 · Esc 取消' -ResetMenu
     if ($confirm -ne 'execute') { return }
     Write-JobsEnterChoiceText '最后复核：按空格执行，任意其它键取消。'
     if ([Console]::ReadKey($true).Key -ne [ConsoleKey]::Spacebar) { return }
-    Invoke-UndoSelection $choice
+    $resetPlan = $null
+    if (-not $resuming) {
+        Write-JobsEnterChoiceText '反部署前是否执行数据库数据归零？直接回车执行，输入任意字符后回车跳过：' -NoNewline
+        $answer = [Console]::ReadLine()
+        if ($null -eq $answer) { return }
+        if ($answer -ceq '') {
+            . (Join-Path $script:ProjectRoot '部署\公共组件\数据库数据归零\reset-database.ps1')
+            $resetPlan = Get-ResetDatabaseExecutionPlan $fzf
+            if (-not $resetPlan) { return }
+        }
+    }
+    Invoke-UndoSelection $choice -ResetPlan $resetPlan -ExpectedInstance $expectedInstance
 }
 
 if ($MyInvocation.InvocationName -ne '.') {

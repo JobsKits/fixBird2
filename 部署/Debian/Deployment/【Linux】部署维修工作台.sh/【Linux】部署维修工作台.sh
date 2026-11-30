@@ -459,6 +459,7 @@ QR_PAGE=""
 QR_GENERATION=0
 WORKBENCH_BINARY=""
 RUN_DIR=""
+SELECTION_DIR=""
 ALLOWED_MAIL=""
 PUBLIC_TUNNEL=0
 OUTPUT_COLOR=0
@@ -484,10 +485,10 @@ prepare_display_context() {
   parent="$(cd -P "$(dirname "$current")" && pwd)" || exit 1
   SCRIPT_PATH="$parent/$(basename "$current")"
   while [ "$parent" != / ]; do
-    if [ -f "$parent/代码/后端/后端代码/go.mod" ] && [ -d "$parent/代码/后端/后端代码/cmd/workbench" ]; then PROJECT_DIR="$parent"; break; fi
+    if [ -f "$parent/代码/项目代码/后端/后端代码/go.mod" ] && [ -d "$parent/代码/项目代码/后端/后端代码/cmd/workbench" ]; then PROJECT_DIR="$parent"; break; fi
     parent="$(dirname "$parent")"
   done
-  [ -n "$PROJECT_DIR" ] || { printf '%s\n' '找不到完整维修项目：代码/后端/后端代码/go.mod。' >&2; exit 1; }
+  [ -n "$PROJECT_DIR" ] || { printf '%s\n' '找不到完整维修项目：代码/项目代码/后端/后端代码/go.mod。' >&2; exit 1; }
   resolve_machine_paths
   LOG_FILE="${TMPDIR:-/tmp}/维修部署-$$.log"
   if [ -t 1 ] && [ -n "${TERM:-}" ] && [ "${TERM:-}" != dumb ] && [ -z "${NO_COLOR+x}" ]; then OUTPUT_COLOR=1; fi
@@ -618,7 +619,7 @@ handle_readonly_modes() {
   detect_platform
   printf '项目：%s\n系统：%s/%s\n' "$PROJECT_DIR" "$PLATFORM_OS" "$PLATFORM_ARCH"
   printf '公共环境：%s\n运行资料：%s\n' "$ENV_ROOT" "$RUNTIME_ROOT"
-  [ -f "$PROJECT_DIR/代码/前端/PC端/Web/维修工作台/index.html" ] || { printf '%s\n' '缺少Web页面。' >&2; exit 1; }
+  [ -f "$PROJECT_DIR/代码/项目代码/前端/PC端/Web/维修工作台/index.html" ] || { printf '%s\n' '缺少Web页面。' >&2; exit 1; }
   [ -f "$PROJECT_DIR/部署/deploy-tools.lock.tsv" ] || { printf '%s\n' '缺少工具锁定清单。' >&2; exit 1; }
   printf '%s\n' '模式：本地部署（仅本机／局域网真机／公网穿透）；服务器部署（无隧道）。'
   printf '计划选择：%s\n' "${PLAN_TARGET:-由正常运行fzf选择}"
@@ -627,11 +628,19 @@ handle_readonly_modes() {
   exit 0
 }
 # 在用户确认后准备日志、运行目录和异常退出处理。
-initialize_runtime() {
+initialize_deploy_selection() {
   set -o pipefail
-  if [ -n "${ZSH_VERSION:-}" ]; then setopt NO_NOMATCH; fi
   umask 077
   detect_platform
+  (set -C; : > "$LOG_FILE") 2>/dev/null || fail '无法独占创建部署日志。'
+  SELECTION_DIR="$(mktemp -d "${TMPDIR:-/tmp}/repair-deploy-selection.XXXXXXXX")" || fail '无法创建本次菜单引导目录。'
+  RUN_DIR="$SELECTION_DIR"
+  trap cleanup EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+}
+initialize_runtime() {
   [ ! -L "$RUNTIME_ROOT" ] || fail '运行资料目录是软链接；请先核对真实目录。'
   RUNTIME_ROOT="$(deploy_state_path "$RUNTIME_ROOT")" || fail '运行资料目录无效。'
   local runtime_existed=absent runtime_parent="$RUNTIME_ROOT"
@@ -643,8 +652,6 @@ $runtime_parent"; fi
   [ ! -e "$RUNTIME_ROOT" ] || runtime_existed=existing
   mkdir -p "$RUNTIME_ROOT" || fail '无法创建项目运行目录。'
   RUN_DIR="$(mktemp -d "$RUNTIME_ROOT/deploy-session.XXXXXXXX")" || fail '无法原子创建本次运行目录。'
-  (set -C; : > "$LOG_FILE") 2>/dev/null || { printf '%s\n' '无法独占创建部署日志；已有同名文件时不会覆盖或跟随软链接。' >&2; exit 1; }
-  trap cleanup EXIT
   deploy_state_initialize "$runtime_existed"
   trap 'exit 129' HUP
   trap 'exit 130' INT
@@ -676,6 +683,7 @@ cleanup() {
   expire_access_qr
   cleanup_debug_private_key
   deploy_state_finish
+  if [ -n "$SELECTION_DIR" ]; then rm -r -- "$SELECTION_DIR" || true; fi
 }
 # 计算SHA256，不引入额外语言运行时。
 hash_file() {
@@ -981,7 +989,7 @@ check_module_updates() {
 }
 # 后端和二维码各自独立检查，客户端工具链不在本部署中暗中升级。
 check_business_dependencies() {
-  check_module_updates backend "$PROJECT_DIR/代码/后端/后端代码"
+  check_module_updates backend "$PROJECT_DIR/代码/项目代码/后端/后端代码"
   check_module_updates qr "$PROJECT_DIR/部署/公共组件/地址二维码"
 }
 
@@ -1003,8 +1011,16 @@ tool_healthy() {
 }
 # 优先复用已有健康fzf，缺失才准备机器环境副本。
 prepare_fzf() {
-  local candidate="${WB_FZF_BIN:-$(command -v fzf 2>/dev/null || true)}"
-  if tool_healthy fzf "$candidate"; then FZF_EXECUTABLE="$candidate"; else install_cached_tool fzf; FZF_EXECUTABLE="$TOOL_RESULT"; fi
+  local candidate="${WB_FZF_BIN:-$(command -v fzf 2>/dev/null || true)}" previous_env="$PROJECT_ENV_DIR" project_id
+  if tool_healthy fzf "$candidate"; then FZF_EXECUTABLE="$candidate"; return 0; fi
+  project_id="$(printf '%s' "$PROJECT_DIR" | cksum | awk '{print $1}')"
+  for candidate in "$ENV_ROOT/Projects/RepairWorkbench/$project_id"/Tools/Fzf/*/"$PLATFORM_LABEL-$PLATFORM_ARCH"/fzf; do
+    if tool_healthy fzf "$candidate"; then FZF_EXECUTABLE="$candidate"; return 0; fi
+  done
+  PROJECT_ENV_DIR="$SELECTION_DIR/bootstrap-environment"
+  install_cached_tool fzf
+  FZF_EXECUTABLE="$TOOL_RESULT"
+  PROJECT_ENV_DIR="$previous_env"
 }
 # 用fzf选择两种部署模式，取消和空选不会进入构建或启动。
 select_deploy_mode() {
@@ -1142,11 +1158,11 @@ configure_paths() {
   fi
   export WB_PROJECT_ROOT="$PROJECT_DIR" WB_RUNTIME_DIR="$RUNTIME_ROOT"
   export WB_DATA_DIR="${WB_DATA_DIR:-$RUNTIME_ROOT/data}"
-  export WB_WEB_DIR="${WB_WEB_DIR:-$PROJECT_DIR/代码/前端/PC端/Web/维修工作台}"
-  export WB_ADMIN_DIR="${WB_ADMIN_DIR:-$PROJECT_DIR/代码/前端/后台管理端/Web}"
-  export WB_ADMIN_FLUTTER_DIR="${WB_ADMIN_FLUTTER_DIR:-$PROJECT_DIR/代码/前端/后台管理端/Flutter/Dist/Web}"
-  export WB_CLIENT_FLUTTER_DIR="${WB_CLIENT_FLUTTER_DIR:-$PROJECT_DIR/代码/前端/移动端/Flutter/Dist/Web}"
-  export WB_ADMIN_CONTRACT_DIR="${WB_ADMIN_CONTRACT_DIR:-$PROJECT_DIR/代码/前端/后台管理端/共享契约}"
+  export WB_WEB_DIR="${WB_WEB_DIR:-$PROJECT_DIR/代码/项目代码/前端/PC端/Web/维修工作台}"
+  export WB_ADMIN_DIR="${WB_ADMIN_DIR:-$PROJECT_DIR/代码/项目代码/前端/后台管理端/Web}"
+  export WB_ADMIN_FLUTTER_DIR="${WB_ADMIN_FLUTTER_DIR:-$PROJECT_DIR/代码/项目代码/前端/后台管理端/Flutter/Dist/Web}"
+  export WB_CLIENT_FLUTTER_DIR="${WB_CLIENT_FLUTTER_DIR:-$PROJECT_DIR/代码/项目代码/前端/移动端/Flutter/Dist/Web}"
+  export WB_ADMIN_CONTRACT_DIR="${WB_ADMIN_CONTRACT_DIR:-$PROJECT_DIR/代码/项目代码/前端/后台管理端/共享契约}"
   local name value
   for name in WB_DATA_DIR WB_WEB_DIR WB_ADMIN_DIR WB_ADMIN_FLUTTER_DIR WB_CLIENT_FLUTTER_DIR WB_ADMIN_CONTRACT_DIR WB_KEY_FILE WB_BACKUP_DIR; do
     eval 'value=${'"$name"'-}'
@@ -1178,9 +1194,9 @@ configure_go_module_source() {
 # 只用新构建成功的二进制启动，不回退执行旧产物。
 build_workbench() {
   local pending="$RUN_DIR/workbench.new" result
-  log_message '0;34' "构建｜$GO_EXECUTABLE｜代码/后端/后端代码"
-  cd "$PROJECT_DIR/代码/后端/后端代码" || fail '源码目录不可进入。'
-  prepare_module_copy "$PROJECT_DIR/代码/后端/后端代码" backend-build
+  log_message '0;34' "构建｜$GO_EXECUTABLE｜代码/项目代码/后端/后端代码"
+  cd "$PROJECT_DIR/代码/项目代码/后端/后端代码" || fail '源码目录不可进入。'
+  prepare_module_copy "$PROJECT_DIR/代码/项目代码/后端/后端代码" backend-build
   configure_go_module_source
   GOROOT= GOWORK=off run_dependency_command - "$GO_EXECUTABLE" build -mod=readonly -buildvcs=false -o "$pending" -modfile="$MODULE_MODFILE" ./cmd/workbench 2>&1 | tee -a "$LOG_FILE"
   result=$?
@@ -1230,6 +1246,16 @@ assert_port_available() {
   [ "$result" != 0 ] || fail '目标端口已有TCP监听，本入口不会复用或停止它。'
 }
 # 在本地健康检查通过后才允许启动穿透，失败不复用其它已有服务。
+verify_public_pages() {
+  local base="$1" route http_code
+  shift
+  for route in / /admin/ /website/; do
+    http_code="$(curl --disable --noproxy '*' --fail --silent --show-error --connect-timeout 2 --max-time 5 --output /dev/null --write-out '%{http_code}' "$@" "$base$route" 2>> "$LOG_FILE")" ||
+      fail "网页访问检查失败｜$base$route；日志：$LOG_FILE"
+    [ "$http_code" = 200 ] || fail "网页访问检查非 HTTP 200｜$base$route；日志：$LOG_FILE"
+  done
+}
+
 start_and_check_backend() {
   command -v curl >/dev/null 2>&1 || fail '健康检查需要系统curl；不能只凭进程存在判定服务成功。'
   assert_port_available
@@ -1244,12 +1270,14 @@ start_and_check_backend() {
     kill -0 "$API_PID" 2>/dev/null || fail "本次后端提前退出。日志：$LOG_FILE"
     if curl --disable --noproxy '*' --fail --silent --connect-timeout 1 --max-time 2 "${ca_option[@]}" "$LOCAL_URL/api/v38/healthz" > "$RUN_DIR/health.json" 2>/dev/null; then
       kill -0 "$API_PID" 2>/dev/null || fail '本次后端退出，拒绝将其它服务当成启动成功。'
-      log_message '0;34' "本机健康通过｜$LOCAL_URL/｜管理端 /admin/"
+      verify_public_pages "$LOCAL_URL" "${ca_option[@]}"
+      log_message '0;34' '本机健康通过｜工作台、管理端与项目官网'
       if [ -n "$LAN_URL" ]; then
         if ! curl --disable --noproxy '*' --fail --silent --show-error --connect-timeout 2 --max-time 5 "${ca_option[@]}" "$LAN_URL/api/v38/healthz" > "$RUN_DIR/lan-health.json" 2>> "$LOG_FILE"; then
           fail "局域网 HTTPS 健康检查未通过，未发布手机地址。日志：$LOG_FILE"
         fi
         kill -0 "$API_PID" 2>/dev/null || fail '本次后端在 HTTPS 健康检查后退出。'
+        verify_public_pages "$LAN_URL" "${ca_option[@]}"
         log_message '0;34' '局域网 HTTPS 健康通过；仅当前 Wi-Fi 地址，无隧道。'
       fi
       cleanup_debug_private_key
@@ -1308,17 +1336,20 @@ show_access_qr() {
   if [ -n "$base" ]; then
     log_message '0;34' "公网地址｜用户／工程师工作台｜$base/"
     log_message '0;34' "公网地址｜管理端｜$base/admin/"
+    log_message '0;34' "公网地址｜项目官网｜$base/website/"
   fi
   if [ -n "$LAN_URL" ]; then
     log_message '1;36' "手机调试设置 → 服务地址｜$LAN_URL"
     log_message '0;34' "同一 Wi-Fi｜用户／工程师工作台｜$LAN_URL/"
     log_message '0;34' "同一 Wi-Fi｜管理端｜$LAN_URL/admin/"
+    log_message '0;34' "同一 Wi-Fi｜项目官网｜$LAN_URL/website/"
     log_message '0;34' 'iPhone：设置 → 通用 → 关于本机 → 证书信任设置，启用该部署的专用根证书。'
     log_message '0;34' 'iPhone Debug App：登录页右上角齿轮 → 服务地址 → 保存连接设置，再重新登录。'
     log_message '1;31' '关闭此运行终端，服务将结束'
   fi
   log_message '0;34' "仅本机地址｜用户／工程师工作台｜$LOCAL_URL/"
   log_message '0;34' "仅本机地址｜管理端｜$LOCAL_URL/admin/；手机不可通过回环地址访问。"
+  log_message '0;34' "仅本机地址｜项目官网｜$LOCAL_URL/website/"
   if [ -n "$LOCAL_CA_DIR" ]; then
     log_message '0;34' "浏览器或手机首次使用前请信任本部署专用根证书｜$RUN_DIR/lan-tls/root-ca.cer"
     log_message '0;34' "根证书 SHA-256｜$(hash_file "$RUN_DIR/lan-tls/root-ca.cer")"
@@ -1328,10 +1359,10 @@ show_access_qr() {
   output="$RUN_DIR/access-qr-$QR_GENERATION"
   qr_args=(--output-dir "$output" --title '维修平台访问入口')
   if [ -n "$base" ]; then
-    qr_args+=(--entry "公网｜用户／工程师工作台|$base/" --entry "公网｜管理端|$base/admin/")
+    qr_args+=(--entry "公网｜用户／工程师工作台|$base/" --entry "公网｜管理端|$base/admin/" --entry "公网｜项目官网|$base/website/")
   fi
   if [ -n "$LAN_URL" ]; then
-    qr_args+=(--entry "同一 Wi-Fi｜用户／工程师工作台|$LAN_URL/" --entry "同一 Wi-Fi｜管理端|$LAN_URL/admin/")
+    qr_args+=(--entry "同一 Wi-Fi｜用户／工程师工作台|$LAN_URL/" --entry "同一 Wi-Fi｜管理端|$LAN_URL/admin/" --entry "同一 Wi-Fi｜项目官网|$LAN_URL/website/")
   fi
   if [ "$OUTPUT_COLOR" = 1 ]; then
     width="${COLUMNS:-0}"
@@ -1355,12 +1386,19 @@ show_access_qr() {
 start_browser_menu() {
   local header
   {
-    if [ -n "$PUBLIC_URL" ]; then printf 'public\t公网地址｜%s\n' "$PUBLIC_URL"; fi
+    if [ -n "$PUBLIC_URL" ]; then
+      printf 'public\t公网｜用户／工程师工作台｜%s/\n' "$PUBLIC_URL"
+      printf 'public-admin\t公网｜管理端｜%s/admin/\n' "$PUBLIC_URL"
+      printf 'public-website\t公网｜项目官网｜%s/website/\n' "$PUBLIC_URL"
+    fi
     if [ -n "$LAN_URL" ]; then
       printf 'lan\t同一 Wi-Fi｜用户／工程师工作台｜%s/\n' "$LAN_URL"
       printf 'lan-admin\t同一 Wi-Fi｜管理端｜%s/admin/\n' "$LAN_URL"
+      printf 'lan-website\t同一 Wi-Fi｜项目官网｜%s/website/\n' "$LAN_URL"
     fi
-    printf 'local\t本机地址｜%s/\n' "$LOCAL_URL"
+    printf 'local\t本机｜用户／工程师工作台｜%s/\n' "$LOCAL_URL"
+    printf 'local-admin\t本机管理端｜%s/admin/\n' "$LOCAL_URL"
+    printf 'local-website\t本机项目官网｜%s/website/\n' "$LOCAL_URL"
     if [ -n "$QR_PAGE" ]; then printf 'qr\t打开扫码页面（各端二维码与原始URL）\n'; fi
     printf 'pause\t收起菜单（服务继续运行，回车再选）\n'
   } > "$RUN_DIR/browser-links.tsv" || fail '无法准备网页地址菜单。'
@@ -1431,9 +1469,14 @@ handle_browser_menu_result() {
   action="${row%%$'\t'*}"
   case "$key:$action" in
     :public) url="$PUBLIC_URL";;
+    :public-admin) url="$PUBLIC_URL/admin/";;
+    :public-website) url="$PUBLIC_URL/website/";;
     :lan) url="$LAN_URL/";;
     :lan-admin) url="$LAN_URL/admin/";;
+    :lan-website) url="$LAN_URL/website/";;
     :local) url="$LOCAL_URL/";;
+    :local-website) url="$LOCAL_URL/website/";;
+    :local-admin) url="$LOCAL_URL/admin/";;
     :qr) url="$QR_PAGE";;
     :pause)
       BROWSER_MENU_PAUSED=1
@@ -1628,11 +1671,14 @@ deploy_state_finish() {
 main() {
   show_script_intro_and_wait "$@" # 先展示影响并确认，检查和计划保持只读。
   handle_readonly_modes # 完成只读审阅后立即退出。
-  initialize_runtime # 确认后在本项目独立用户目录建立日志与清理边界。
+  initialize_deploy_selection # 菜单引导使用临时目录。
   prepare_fzf # 复用健康选择器，缺失才准备机器环境副本。
   select_deploy_mode # 两种模式必须由正常入口fzf明确选择。
   configure_lan_access # 局域网模式先确认实际网卡和地址。
   configure_tunnel_access # 仅公网穿透收集允许访问邮箱。
+  . "$PROJECT_DIR/部署/公共组件/数据库数据归零/reset-database.sh"
+  offer_database_reset_before_deploy "$PROJECT_DIR/部署/Debian/数据库数据归零.sh" || exit "$?"
+  initialize_runtime # 确认后在本项目独立用户目录建立日志与清理边界。
   DEPLOY_STARTED="$SECONDS"
   run_deploy_stage '准备 Go 工具' prepare_go || exit "$?"
   configure_paths # 设置本项目机器缓存与回环路径，不修改全局工具。

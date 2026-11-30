@@ -27,9 +27,9 @@
 ```shell
 xcrun swiftc -D DEBUG -parse-as-library \
   '测试/前端/PC端/原生桌面端/MacOS/DesktopContractSmoke.swift' \
-  '代码/前端/PC端/MacOS/Sources/WBJobsTransport.swift' \
-  '代码/前端/PC端/MacOS/Sources/DesktopRedirectPolicy.swift' \
-  $(rg --files '代码/前端/移动端/iOS/App/Data' -g '*.swift' | rg -v '/WBJobsTransport/') \
+  '代码/项目代码/前端/PC端/MacOS/Sources/WBJobsTransport.swift' \
+  '代码/项目代码/前端/PC端/MacOS/Sources/DesktopRedirectPolicy.swift' \
+  $(rg --files '代码/项目代码/前端/移动端/iOS/App/Data' -g '*.swift' | rg -v '/WBJobsTransport/') \
   -o /tmp/repair-desktop-smoke
 /tmp/repair-desktop-smoke http://127.0.0.1:18201
 
@@ -59,10 +59,10 @@ Mac密码过滤与上海时间解析复用实际产品源码，不联网；在�
 
 ```shell
 input_review_dir="$(mktemp -d)"
-cp '代码/前端/PC端/原生共享契约/password-emoji-ranges.json' "$input_review_dir/"
+cp '代码/项目代码/前端/PC端/原生共享契约/password-emoji-ranges.json' "$input_review_dir/"
 xcrun swiftc -parse-as-library \
-  '代码/前端/PC端/MacOS/Sources/DesktopPasswordPolicy.swift' \
-  '代码/前端/PC端/MacOS/Sources/DesktopTimestamp.swift' \
+  '代码/项目代码/前端/PC端/MacOS/Sources/DesktopPasswordPolicy.swift' \
+  '代码/项目代码/前端/PC端/MacOS/Sources/DesktopTimestamp.swift' \
   '测试/前端/PC端/原生桌面端/MacOS/DesktopInputPolicyTests.swift' \
   -o "$input_review_dir/InputPolicyTests"
 "$input_review_dir/InputPolicyTests"

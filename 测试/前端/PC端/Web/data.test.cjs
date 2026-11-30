@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const D = require("../../../../代码/前端/PC端/Web/维修工作台/data.js");
+const D = require("../../../../代码/项目代码/前端/PC端/Web/维修工作台/data.js");
 
 test("金额使用严格十进制转换，拒绝负数、科学记数与多余精度", () => {
   assert.equal(D.cents("1280.50"), 128050);

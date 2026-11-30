@@ -89,7 +89,7 @@ const order = files => ({ type: 'mail', customer: '流式附件合成客户', cu
 const reference = receipt => ({ uploadId: receipt.id, name: receipt.name, mime: receipt.mime, size: receipt.size, sha256: receipt.sha256 });
 try {
   console.log('设备媒体流式专项：仅临时回环实例与合成媒体，结束停止本次服务。');
-  if (!process.env.WB_STREAM_TEST_BINARY) await run(go, ['build', '-o', binary, './cmd/workbench'], { cwd: path.join(root, '代码/后端/后端代码') });
+  if (!process.env.WB_STREAM_TEST_BINARY) await run(go, ['build', '-o', binary, './cmd/workbench'], { cwd: path.join(root, '代码/项目代码/后端/后端代码') });
   const movie = path.join(work, 'large-demo.mp4');
   await run(process.env.FFMPEG_BIN || 'ffmpeg', ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=green:s=96x64:d=1', '-c:v', 'mpeg4', '-y', movie]);
   // ISO-BMFF free盒保留真实可播放短片，并将原件扩到旧大小上限之上。
@@ -109,7 +109,7 @@ try {
   const large = await upload(admin, movie, '设备 大视频.mp4', 'video/mp4', key);
   assert.ok(large.size > 32 * 1024 * 1024); check('真实可播放视频超过旧16MiB／32MiB限制流式上传');
   assert.deepEqual(await upload(admin, movie, large.name, large.mime, key), large); check('同键同原件重试返回同一凭据');
-  const png = path.join(root, '代码/前端/PC端/原生共享契约/Assets/LoanBorrow.png');
+  const png = path.join(root, '代码/项目代码/前端/PC端/原生共享契约/Assets/LoanBorrow.png');
   await upload(admin, png, 'different.png', 'image/png', key, 409); check('同键不同原件拒绝');
   await request('/orders', { token: dispatcher, method: 'POST', body: order([reference(large)]), status: 404 }); check('不同账号不能绑定临时原件');
   await request('/orders', { token: admin, method: 'POST', body: order([{ ...reference(large), sha256: '0'.repeat(64) }]), status: 422 });

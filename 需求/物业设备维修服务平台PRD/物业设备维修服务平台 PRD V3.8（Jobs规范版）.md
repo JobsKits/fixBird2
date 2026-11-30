@@ -999,10 +999,10 @@ AI 可解释和引导，不能代表客户签署、自动验收、改价、付�
 
 | 层级 | 选型与约束 |
 | :--- | :--- |
-| 后端 | [**Go**](https://go.dev/)，源码统一位于 `代码/后端/后端代码/`，业务入口为 `cmd/workbench` 与 `internal/workbench` |
+| 后端 | [**Go**](https://go.dev/)，源码统一位于 `代码/项目代码/后端/后端代码/`，业务入口为 `cmd/workbench` 与 `internal/workbench` |
 | 数据库 | [**TiDB**](https://docs.pingcap.com/tidb/stable/)，第一阶段沿用本地开发环境，第二阶段设计正式部署和迁移；保留 TiDB 主库，兼容协议只用于连接及适配 |
-| 前端 | 按端混合：iOS 原生、[**Flutter**](https://flutter.dev/) 用户端、Android 原生、鸿蒙原生及标准 Web；管理端同时维护 Flutter 与 Web，两者页面、字段和动作一致，共用 `代码/前端/后台管理端/共享契约/admin-ui.json`；微信小程序为本期必需的独立官方原生端，采用JavaScript／WXML／WXSS／JSON，共用 `/api/v38`，工具预览、手机、体验版与发布分别验收 |
-| iOS | <u>[**Swift**](https://www.swift.org/)</u>／UIKit，采用 Jobs Swift 基础工程蓝本、`JobsByPods`、链式点语法 DSL、独立 `Podfile.deps`，布局使用 SnapKit，业务请求统一 JobsNetworking；源码位于 `代码/前端/移动端/iOS/`，保持用户／师傅身份边界 |
+| 前端 | 按端混合：iOS 原生、[**Flutter**](https://flutter.dev/) 用户端、Android 原生、鸿蒙原生及标准 Web；管理端同时维护 Flutter 与 Web，两者页面、字段和动作一致，共用 `代码/项目代码/前端/后台管理端/共享契约/admin-ui.json`；微信小程序为本期必需的独立官方原生端，采用JavaScript／WXML／WXSS／JSON，共用 `/api/v38`，工具预览、手机、体验版与发布分别验收 |
+| iOS | <u>[**Swift**](https://www.swift.org/)</u>／UIKit，采用 Jobs Swift 基础工程蓝本、`JobsByPods`、链式点语法 DSL、独立 `Podfile.deps`，布局使用 SnapKit，业务请求统一 JobsNetworking；源码位于 `代码/项目代码/前端/移动端/iOS/`，保持用户／师傅身份边界 |
 | 文件 | 第一阶段受控加密持久化目录、文件元数据与鉴权下载；第二阶段按所选云服务迁移对象存储，不只把临时 URL 写入数据库 |
 | 部署 | 按 `部署/` 的系统专属文档与入口实施；已交付平台本地默认仅本机，可显式选择[同一 Wi-Fi 真机 HTTPS 联调](../项目需求与开发评审/项目需求与开发评审.md#macos-lan-debug)或公网穿透，长耗时阶段显示真实已用时间。服务器部署按实际支持范围选择，目标拓扑和入口以[部署文档](../../部署/README.md)为准 |
 | 后台任务 | Go 任务服务、任务表／锁／幂等、停机补扫及日志；任务随现有 Go 服务运行或独立部署 |

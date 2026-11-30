@@ -210,15 +210,17 @@ function Invoke-TunnelHealthSuite {
         [IO.File]::WriteAllText((Join-Path $script:RunDirectory $LogName),$text)
         return $script:HealthProcess
     }
-    $script:TunnelHelp='--url --no-autoupdate --config'
+    $script:TunnelHelp='--url --no-autoupdate --config --origin-ca-pool'
     $script:PublicDemo=$false
     Assert-Test (-not (Test-ToolHealth $path 'cloudflared')) '私有模式漏检邮箱验证能力。'
     $script:TunnelHelp+=' --allowed-mail'
     Assert-Test (Test-ToolHealth $path 'cloudflared') '私有模式拒绝完整的隧道能力。'
-    $script:TunnelHelp='--url --no-autoupdate --config'
+    $script:TunnelHelp='--url --no-autoupdate --config --origin-ca-pool'
     $script:PublicDemo=$true
     Assert-Test (Test-ToolHealth $path 'cloudflared') '公开模式错误地要求邮箱验证能力。'
-    $script:TunnelHelp='--no-autoupdate --config'
+    $script:TunnelHelp='--url --no-autoupdate --config'
+    Assert-Test (-not (Test-ToolHealth $path 'cloudflared')) '公开模式漏检 HTTPS 源站 CA 能力。'
+    $script:TunnelHelp='--no-autoupdate --config --origin-ca-pool'
     Assert-Test (-not (Test-ToolHealth $path 'cloudflared')) '公开模式漏检必要的URL能力。'
     $script:PublicDemo=$false
     Pass-Test 'public-and-private-tunnel-capability-gates'
@@ -226,13 +228,13 @@ function Invoke-TunnelHealthSuite {
 
 function Invoke-ModuleSuite {
     $script:ProjectRoot = Join-Path $script:FixtureRoot 'source'
-    foreach ($relative in @('代码/后端/后端代码','部署/公共组件/地址二维码')) {
+    foreach ($relative in @('代码/项目代码/后端/后端代码','部署/公共组件/地址二维码')) {
         $module = Join-Path $script:ProjectRoot $relative
         $null = New-Item -ItemType Directory -Force -Path $module
         [IO.File]::WriteAllText((Join-Path $module 'go.mod'),"module example.test/fixture`n`ngo 1.24.0`n")
         [IO.File]::WriteAllText((Join-Path $module 'go.sum'),'')
     }
-    $source = Join-Path $script:ProjectRoot '代码/后端/后端代码'
+    $source = Join-Path $script:ProjectRoot '代码/项目代码/后端/后端代码'
     $copy = New-ModuleManifestCopy $source 'real-report'
     Assert-Test ([IO.Path]::GetFileName($copy) -ceq 'module.mod' -and (Test-Path -LiteralPath ([IO.Path]::ChangeExtension($copy,'sum')))) '副本命名或go.sum复制不正确。'
     $env:GOPROXY='off'; $env:GOSUMDB='off'; $env:GOWORK='off'; $env:GOTOOLCHAIN='local'

@@ -9,9 +9,9 @@ import { fileURLToPath } from 'node:url';
 if (process.platform !== 'darwin') throw new Error('This media decoding verification requires MacOS and Xcode Command Line Tools.');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../../../..');
-const data = path.join(root, '代码/前端/移动端/iOS/App/Data');
-const desktop = path.join(root, '代码/前端/PC端/MacOS/Sources');
-const contract = path.join(root, '代码/前端/PC端/原生共享契约');
+const data = path.join(root, '代码/项目代码/前端/移动端/iOS/App/Data');
+const desktop = path.join(root, '代码/项目代码/前端/PC端/MacOS/Sources');
+const contract = path.join(root, '代码/项目代码/前端/PC端/原生共享契约');
 const work = await mkdtemp(path.join(os.tmpdir(), 'repair-bundled-media-'));
 async function swiftFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });

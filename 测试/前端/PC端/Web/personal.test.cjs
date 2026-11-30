@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
 const path = require("node:path");
-const P = require("../../../../代码/前端/PC端/Web/维修工作台/personal.js");
+const P = require("../../../../代码/项目代码/前端/PC端/Web/维修工作台/personal.js");
 const flush = async () => { for (let index = 0; index < 8; index++) await new Promise(setImmediate); };
 const deferred = () => { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; };
 const decode = text => String(text).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,"&");
@@ -156,7 +156,7 @@ test("日历覆盖闰日、月末、跨月和本地时间往返，夏令时不�
   const cells=P.monthCells("2026-11");assert.equal(cells.length,42);assert.equal(cells[0],"2026-10-26");assert.ok(cells.includes("2026-11-30"));
   assert.equal(P.shiftMonth("2026-12",1),"2027-01");assert.equal(P.shiftMonth("2026-01",-1),"2025-12");
   const value="2026-11-30T23:45";assert.equal(P.localInput(P.inputToISO(value)),value);
-  const source=path.resolve(__dirname,"../../../../代码/前端/PC端/Web/维修工作台/personal.js");
+  const source=path.resolve(__dirname,"../../../../代码/项目代码/前端/PC端/Web/维修工作台/personal.js");
   const result=spawnSync(process.execPath,["-e","const p=require(process.argv[1]);process.stdout.write(String(p.inputToISO('2026-03-08T02:30'))) ",source],{env:{...process.env,TZ:"America/New_York"},encoding:"utf8"});
   assert.equal(result.stdout,"null");
 });

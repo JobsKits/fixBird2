@@ -24,8 +24,8 @@
 
 | 资产／入口 | 实现、默认值与持久化 | 生命周期与代码位置 | 当前验证 |
 | --- | --- | --- | --- |
-| [Mac原生工程](../代码/前端/PC端/MacOS/README.md) | SwiftUI原生窗口；完整源码与构建入口；最低MacOS13；App资源自含，通用架构 | `RepairDesktopApp`、`DesktopView`；关闭客户端不停止后端 | Apple Silicon本机构建、签名核验与实际启动；Intel交叉编译 |
-| [Windows原生工程](../代码/前端/PC端/WindowsOS/README.md) | C#／WPF；自包含win-x64 EXE+Resources；无需Python | `Program`、`MainWindow`；双击成品，设置存当前用户应用数据 | 实际交叉发布成功，PE32+GUI x64核验；Windows图形运行未验 |
+| [Mac原生工程](../代码/项目代码/前端/PC端/MacOS/README.md) | SwiftUI原生窗口；完整源码与构建入口；最低MacOS13；App资源自含，通用架构 | `RepairDesktopApp`、`DesktopView`；关闭客户端不停止后端 | Apple Silicon本机构建、签名核验与实际启动；Intel交叉编译 |
+| [Windows原生工程](../代码/项目代码/前端/PC端/WindowsOS/README.md) | C#／WPF；自包含win-x64 EXE+Resources；无需Python | `Program`、`MainWindow`；双击成品，设置存当前用户应用数据 | 已有交叉发布和 PE32+ GUI x64 核验；现行构建入口复检 SDK、EXE 和随包源资源 SHA-256。Windows 原生构建及图形运行待验 |
 | API连接与会话 | 默认回环8098、2.5秒超时，可改0.5～30秒；认证令牌／密码仅内存 | Mac重用WBStore、独立URLSession适配；Windows `WorkbenchClient`；禁止跟随HTTP重定向 | 两客户端向隔离真实Go后端18201完成登录、读写与401隔离 |
 | 正常认证／本地演示 | 登录／注册／邮箱找回独立卡片；三入口图上字下居中，验证码按钮42px与输入框等高、纸飞机及发送状态；本地演示角色预填明文、眼睛切换，远程／正式关闭演示 | 密码／令牌／临时注册客户只内存；验证码10分钟、60秒／5次；会话撤销、身份／来源变更阻止迟到结果 | 真HTTP注册／找回／邮箱登录及离线本地客户隔离、真实401拒绝通过 |
 | 工单 | 搜索、30条分页、完整详情、43项动作字段、版本及请求键；显示列表从1连续编号与创建时间，详情含更新日期；点击行持续背景／前景区分，Logo可见、姓名与角色相同去重 | Mac详情选择序号；Windows读取版本与忙态；开页身份／来源核验 | 真实HTTP新建与备注版本推进；Mac已实际点击选中，Windows协议通过、图形另验 |

@@ -7,8 +7,8 @@ import {fileURLToPath} from 'node:url';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(here,'../../../../..');
-const desktop=path.join(root,'代码/前端/PC端/MacOS/Sources');
-const data=path.join(root,'代码/前端/移动端/iOS/App/Data');
+const desktop=path.join(root,'代码/项目代码/前端/PC端/MacOS/Sources');
+const data=path.join(root,'代码/项目代码/前端/移动端/iOS/App/Data');
 const work=await fs.mkdtemp(path.join(os.tmpdir(),'repair-local-auth-'));
 const run=(command,args)=>new Promise((resolve,reject)=>{
   const child=spawn(command,args,{stdio:'inherit'});
@@ -21,8 +21,8 @@ for(const directory of await fs.readdir(data)){
   for(const file of await fs.readdir(path.join(data,directory)))if(file.endsWith('.swift'))sources.push(path.join(data,directory,file));
 }
 const binary=path.join(work,'RepairLocalAuthSmoke');
-await fs.copyFile(path.join(root,'代码/前端/共享组件/Resources/ui-l10n.json'),path.join(work,'ui-l10n.json'));
-await fs.copyFile(path.join(root,'代码/前端/PC端/原生共享契约/desktop-l10n.json'),path.join(work,'desktop-l10n.json'));
+await fs.copyFile(path.join(root,'代码/项目代码/前端/共享组件/Resources/ui-l10n.json'),path.join(work,'ui-l10n.json'));
+await fs.copyFile(path.join(root,'代码/项目代码/前端/PC端/原生共享契约/desktop-l10n.json'),path.join(work,'desktop-l10n.json'));
 await run('xcrun',['swiftc','-D','DEBUG','-parse-as-library',path.join(here,'DesktopLocalAuthSmoke.swift'),...['DesktopLocalDemoAuth.swift','DesktopModel.swift','WBJobsTransport.swift','DesktopRedirectPolicy.swift'].map(f=>path.join(desktop,f)),...sources,'-o',binary]);
 const rejection=http.createServer((request,response)=>{
   response.setHeader('Content-Type','application/json');

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { AdminStore, fieldValue, sameActor, validOrder } from '../../../../../代码/前端/后台管理端/Web/core.mjs';
-const spec=JSON.parse(await readFile(new URL('../../../../../代码/前端/后台管理端/共享契约/admin-ui.json',import.meta.url)));
+import { AdminStore, fieldValue, sameActor, validOrder } from '../../../../../代码/项目代码/前端/后台管理端/Web/core.mjs';
+const spec=JSON.parse(await readFile(new URL('../../../../../代码/项目代码/前端/后台管理端/共享契约/admin-ui.json',import.meta.url)));
 const offline=async(url)=>url.endsWith('/healthz')?new Response('{"mode":"synthetic_demo"}'):new Response(JSON.stringify({message:'未连接服务'}),{status:503});
 const login=async(fetcher=offline)=>{const s=new AdminStore(spec,fetcher);await s.login('admin','Demo-Repair-2026!');return s;};
 test('明确Demo免登录进入管理员合成工作台，使用admin/1234', async()=>{

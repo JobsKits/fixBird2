@@ -69,7 +69,7 @@ void main() {
   });
   Future<void> saveScreenshot(String name, List<int> bytes) async {
     var project = Directory.current.absolute;
-    while (!File.fromUri(project.uri.resolve('代码/前端/共享组件/Flutter/pubspec.yaml'))
+    while (!File.fromUri(project.uri.resolve('代码/项目代码/前端/共享组件/Flutter/pubspec.yaml'))
             .existsSync() ||
         !File.fromUri(project.uri.resolve('测试/README.md')).existsSync()) {
       final parent = project.parent;

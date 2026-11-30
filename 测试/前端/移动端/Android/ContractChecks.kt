@@ -57,7 +57,7 @@ fun main() {
     }
     checkCase("all 43 contract action forms have unique API names") { check(Forms.all.size == 43); check(Forms.all.map { it.key }.distinct().size == 43) }
     checkCase("native action payload fields match Go strict decoder") {
-        val source = java.io.File("../../../../代码/后端/后端代码/internal/workbench/actions.go").readText()
+        val source = java.io.File("../../../../代码/项目代码/后端/后端代码/internal/workbench/actions.go").readText()
         val payload = source.substringAfter("type actionPayload struct {").substringBefore("\n}")
         val allowed = Regex("json:\"([^\"]+)\"").findAll(payload).map { it.groupValues[1] }.toSet()
         check(Forms.all.flatMap { it.fields }.all { it.key in allowed })

@@ -486,10 +486,10 @@ prepare_display_context() {
   parent="$(cd -P "$(dirname "$current")" && pwd)" || exit 1
   SCRIPT_PATH="$parent/$(basename "$current")"
   while [ "$parent" != / ]; do
-    if [ -f "$parent/代码/后端/后端代码/go.mod" ] && [ -d "$parent/代码/后端/后端代码/cmd/workbench" ]; then PROJECT_DIR="$parent"; break; fi
+    if [ -f "$parent/代码/项目代码/后端/后端代码/go.mod" ] && [ -d "$parent/代码/项目代码/后端/后端代码/cmd/workbench" ]; then PROJECT_DIR="$parent"; break; fi
     parent="$(dirname "$parent")"
   done
-  [ -n "$PROJECT_DIR" ] || { printf '%s\n' '找不到完整维修项目：代码/后端/后端代码/go.mod。' >&2; exit 1; }
+  [ -n "$PROJECT_DIR" ] || { printf '%s\n' '找不到完整维修项目：代码/项目代码/后端/后端代码/go.mod。' >&2; exit 1; }
   resolve_machine_paths
   LOG_FILE="${TMPDIR:-/tmp}/维修部署-$$.log"
   if [ -t 1 ] && [ -n "${TERM:-}" ] && [ "${TERM:-}" != dumb ] && [ -z "${NO_COLOR+x}" ]; then OUTPUT_COLOR=1; fi
@@ -625,7 +625,7 @@ handle_readonly_modes() {
   fi
   printf '项目：%s\n系统：%s/%s\n' "$PROJECT_DIR" "$PLATFORM_OS" "$PLATFORM_ARCH"
   printf '公共环境：%s\n运行资料：%s\n' "$ENV_ROOT" "$RUNTIME_ROOT"
-  [ -f "$PROJECT_DIR/代码/前端/PC端/Web/维修工作台/index.html" ] || { printf '%s\n' '缺少Web页面。' >&2; exit 1; }
+  [ -f "$PROJECT_DIR/代码/项目代码/前端/PC端/Web/维修工作台/index.html" ] || { printf '%s\n' '缺少Web页面。' >&2; exit 1; }
   [ -f "$PROJECT_DIR/部署/deploy-tools.lock.tsv" ] || { printf '%s\n' '缺少工具锁定清单。' >&2; exit 1; }
   printf '%s\n' '模式：仅本机、局域网真机联调和公网穿透的本地入口均为 HTTPS；服务器模式使用回环 HTTP。'
   printf '计划选择：%s\n' "${PLAN_TARGET:-由正常运行fzf选择}"
@@ -1000,7 +1000,7 @@ check_module_updates() {
 }
 # 后端和二维码各自独立检查，客户端工具链不在本部署中暗中升级。
 check_business_dependencies() {
-  check_module_updates backend "$PROJECT_DIR/代码/后端/后端代码"
+  check_module_updates backend "$PROJECT_DIR/代码/项目代码/后端/后端代码"
   check_module_updates qr "$PROJECT_DIR/部署/公共组件/地址二维码"
 }
 
@@ -1162,11 +1162,11 @@ configure_paths() {
   unset WB_LOCAL_TLS_CERT WB_LOCAL_TLS_KEY WB_LAN_ADDR WB_LAN_TLS_CERT WB_LAN_TLS_KEY
   export WB_PROJECT_ROOT="$PROJECT_DIR" WB_RUNTIME_DIR="$RUNTIME_ROOT"
   export WB_DATA_DIR="${WB_DATA_DIR:-$RUNTIME_ROOT/data}"
-  export WB_WEB_DIR="${WB_WEB_DIR:-$PROJECT_DIR/代码/前端/PC端/Web/维修工作台}"
-  export WB_ADMIN_DIR="${WB_ADMIN_DIR:-$PROJECT_DIR/代码/前端/后台管理端/Web}"
-  export WB_ADMIN_FLUTTER_DIR="${WB_ADMIN_FLUTTER_DIR:-$PROJECT_DIR/代码/前端/后台管理端/Flutter/Dist/Web}"
-  export WB_CLIENT_FLUTTER_DIR="${WB_CLIENT_FLUTTER_DIR:-$PROJECT_DIR/代码/前端/移动端/Flutter/Dist/Web}"
-  export WB_ADMIN_CONTRACT_DIR="${WB_ADMIN_CONTRACT_DIR:-$PROJECT_DIR/代码/前端/后台管理端/共享契约}"
+  export WB_WEB_DIR="${WB_WEB_DIR:-$PROJECT_DIR/代码/项目代码/前端/PC端/Web/维修工作台}"
+  export WB_ADMIN_DIR="${WB_ADMIN_DIR:-$PROJECT_DIR/代码/项目代码/前端/后台管理端/Web}"
+  export WB_ADMIN_FLUTTER_DIR="${WB_ADMIN_FLUTTER_DIR:-$PROJECT_DIR/代码/项目代码/前端/后台管理端/Flutter/Dist/Web}"
+  export WB_CLIENT_FLUTTER_DIR="${WB_CLIENT_FLUTTER_DIR:-$PROJECT_DIR/代码/项目代码/前端/移动端/Flutter/Dist/Web}"
+  export WB_ADMIN_CONTRACT_DIR="${WB_ADMIN_CONTRACT_DIR:-$PROJECT_DIR/代码/项目代码/前端/后台管理端/共享契约}"
   local name value
   for name in WB_DATA_DIR WB_WEB_DIR WB_ADMIN_DIR WB_ADMIN_FLUTTER_DIR WB_CLIENT_FLUTTER_DIR WB_ADMIN_CONTRACT_DIR WB_KEY_FILE WB_BACKUP_DIR; do
     eval 'value=${'"$name"'-}'
@@ -1225,10 +1225,10 @@ build_workbench() {
   (
     local pending="$RUN_DIR/workbench.new" result
     set -o pipefail
-    cd "$PROJECT_DIR/代码/后端/后端代码" || fail '源码目录不可进入。'
-    prepare_module_copy "$PROJECT_DIR/代码/后端/后端代码" backend-build
+    cd "$PROJECT_DIR/代码/项目代码/后端/后端代码" || fail '源码目录不可进入。'
+    prepare_module_copy "$PROJECT_DIR/代码/项目代码/后端/后端代码" backend-build
     configure_go_module_source
-    log_message '0;34' "构建｜$GO_EXECUTABLE｜代码/后端/后端代码"
+    log_message '0;34' "构建｜$GO_EXECUTABLE｜代码/项目代码/后端/后端代码"
     GOROOT= GOWORK=off run_dependency_command - "$GO_EXECUTABLE" build -mod=readonly -buildvcs=false -o "$pending" -modfile="$MODULE_MODFILE" ./cmd/workbench 2>&1 | tee -a "$LOG_FILE"
     result=$?
     [ "$result" = 0 ] || fail "构建失败，不启动旧程序。日志：$LOG_FILE" "$result"
@@ -1294,6 +1294,16 @@ wait_session_child_ready() {
   done
 }
 # 在本地健康检查通过后才允许启动穿透，失败不复用其它已有服务。
+verify_public_pages() {
+  local base="$1" route http_code
+  shift
+  for route in / /admin/ /website/; do
+    http_code="$(curl --disable --noproxy '*' --fail --silent --show-error --connect-timeout 2 --max-time 5 --output /dev/null --write-out '%{http_code}' "$@" "$base$route" 2>> "$LOG_FILE")" ||
+      fail "网页访问检查失败｜$base$route；日志：$LOG_FILE"
+    [ "$http_code" = 200 ] || fail "网页访问检查非 HTTP 200｜$base$route；日志：$LOG_FILE"
+  done
+}
+
 start_and_check_backend() {
   command -v curl >/dev/null 2>&1 || fail '健康检查需要系统curl；不能只凭进程存在判定服务成功。'
   assert_port_available
@@ -1309,12 +1319,14 @@ start_and_check_backend() {
     kill -0 "$API_PID" 2>/dev/null || fail "本次后端提前退出。日志：$LOG_FILE"
     if curl --disable --noproxy '*' --fail --silent --connect-timeout 1 --max-time 2 "${trust[@]}" "$url/api/v38/healthz" > "$RUN_DIR/health.json" 2>/dev/null; then
       kill -0 "$API_PID" 2>/dev/null || fail '本次后端退出，拒绝将其它服务当成启动成功。'
-      log_message '0;34' "本机健康通过｜$url/｜管理端 /admin/"
+      verify_public_pages "$url" "${trust[@]}"
+      log_message '0;34' '本机健康通过｜工作台、管理端与项目官网'
       if [ -n "$LAN_URL" ]; then
         if ! curl --disable --noproxy '*' --fail --silent --show-error --connect-timeout 2 --max-time 5 --cacert "$RUN_DIR/lan-tls/root-ca.pem" "$LAN_URL/api/v38/healthz" > "$RUN_DIR/lan-health.json" 2>> "$LOG_FILE"; then
           fail "局域网 HTTPS 健康检查未通过，未发布手机地址。日志：$LOG_FILE"
         fi
         kill -0 "$API_PID" 2>/dev/null || fail '本次后端在 HTTPS 健康检查后退出。'
+        verify_public_pages "$LAN_URL" "${trust[@]}"
         log_message '0;34' '局域网 HTTPS 健康通过；仅当前 Wi-Fi 地址，无隧道。'
       fi
       cleanup_lan_private_keys
@@ -1374,11 +1386,13 @@ show_access_qr() {
   if [ -n "$base" ]; then
     log_message '0;34' "公网地址｜用户／工程师工作台｜$base/"
     log_message '0;34' "公网地址｜管理端｜$base/admin/"
+    log_message '0;34' "公网地址｜项目官网｜$base/website/"
   fi
   if [ -n "$LAN_URL" ]; then
     log_message '1;36' "手机调试设置 → 服务地址｜$LAN_URL"
     log_message '0;34' "同一 Wi-Fi｜用户／工程师工作台｜$LAN_URL/"
     log_message '0;34' "同一 Wi-Fi｜管理端｜$LAN_URL/admin/"
+    log_message '0;34' "同一 Wi-Fi｜项目官网｜$LAN_URL/website/"
     log_message '0;34' "手机先安装本轮根证书｜$RUN_DIR/lan-tls/root-ca.cer"
     log_message '0;34' 'iPhone：设置 → 通用 → 关于本机 → 证书信任设置，启用本轮根证书。'
     log_message '0;34' 'iPhone Debug App：登录页右上角齿轮 → 服务地址 → 保存连接设置，再重新登录。'
@@ -1386,6 +1400,7 @@ show_access_qr() {
   fi
   log_message '0;34' "仅本机地址｜用户／工程师工作台｜$local_url/"
   log_message '0;34' "仅本机地址｜管理端｜$local_url/admin/；手机不可通过回环地址访问。"
+  log_message '0;34' "仅本机地址｜项目官网｜$local_url/website/"
   if [[ "$local_url" = https://* ]]; then
     log_message '0;34' "首次使用本机 HTTPS，请在钥匙串信任此调试 CA｜$RUN_DIR/lan-tls/root-ca.cer"
     if [ -f "$RUN_DIR/lan-tls/root-ca.cer" ] && ca_fingerprint="$(hash_file "$RUN_DIR/lan-tls/root-ca.cer")"; then
@@ -1397,10 +1412,10 @@ show_access_qr() {
   output="$RUN_DIR/access-qr-$QR_GENERATION"
   qr_args=(--output-dir "$output" --title '维修平台访问入口')
   if [ -n "$base" ]; then
-    qr_args+=(--entry "公网｜用户／工程师工作台|$base/" --entry "公网｜管理端|$base/admin/")
+    qr_args+=(--entry "公网｜用户／工程师工作台|$base/" --entry "公网｜管理端|$base/admin/" --entry "公网｜项目官网|$base/website/")
   fi
   if [ -n "$LAN_URL" ]; then
-    qr_args+=(--entry "同一 Wi-Fi｜用户／工程师工作台|$LAN_URL/" --entry "同一 Wi-Fi｜管理端|$LAN_URL/admin/")
+    qr_args+=(--entry "同一 Wi-Fi｜用户／工程师工作台|$LAN_URL/" --entry "同一 Wi-Fi｜管理端|$LAN_URL/admin/" --entry "同一 Wi-Fi｜项目官网|$LAN_URL/website/")
   fi
   if [ "$OUTPUT_COLOR" = 1 ]; then
     width="${COLUMNS:-0}"
@@ -1424,14 +1439,20 @@ show_access_qr() {
 start_browser_menu() {
   local header local_url="$(loopback_url)"
   {
-    if [ -n "$PUBLIC_URL" ]; then printf 'public\t公网地址｜%s\n' "$PUBLIC_URL"; fi
+    if [ -n "$PUBLIC_URL" ]; then
+      printf 'public\t公网｜用户／工程师工作台｜%s/\n' "$PUBLIC_URL"
+      printf 'public-admin\t公网｜管理端｜%s/admin/\n' "$PUBLIC_URL"
+      printf 'public-website\t公网｜项目官网｜%s/website/\n' "$PUBLIC_URL"
+    fi
     if [ -n "$LAN_URL" ]; then
       printf 'lan\t同一 Wi-Fi｜用户／工程师工作台｜%s/\n' "$LAN_URL"
       printf 'lan-admin\t同一 Wi-Fi｜管理端｜%s/admin/\n' "$LAN_URL"
+      printf 'lan-website\t同一 Wi-Fi｜项目官网｜%s/website/\n' "$LAN_URL"
     fi
-    printf 'local\t本机地址｜%s/\n' "$local_url"
+    printf 'local\t本机｜用户／工程师工作台｜%s/\n' "$local_url"
+    printf 'local-admin\t本机管理端｜%s/admin/\n' "$local_url"
+    printf 'local-website\t本机项目官网｜%s/website/\n' "$local_url"
     if [[ "$local_url" = https://* ]]; then
-      printf 'local-admin\t本机管理端｜%s/admin/\n' "$local_url"
       printf 'trust\t在钥匙串中打开本机调试 CA\n'
     fi
     if [ -n "$QR_PAGE" ]; then printf 'qr\t打开扫码页面（各端二维码与原始URL）\n'; fi
@@ -1471,9 +1492,13 @@ handle_browser_menu_result() {
   action="${row%%$'\t'*}"
   case "$key:$action" in
     :public) url="$PUBLIC_URL";;
+    :public-admin) url="$PUBLIC_URL/admin/";;
+    :public-website) url="$PUBLIC_URL/website/";;
     :lan) url="$LAN_URL/";;
     :lan-admin) url="$LAN_URL/admin/";;
+    :lan-website) url="$LAN_URL/website/";;
     :local) url="$(loopback_url)/";;
+    :local-website) url="$(loopback_url)/website/";;
     :local-admin) url="$(loopback_url)/admin/";;
     :trust) url="$RUN_DIR/lan-tls/root-ca.cer";;
     :qr) url="$QR_PAGE";;
@@ -1644,6 +1669,20 @@ deploy_state_release_handoff() {
     DEPLOY_HANDOFF_FD=''
   fi
 }
+retained_lan_storage_matches() {
+  local marker="$RUNTIME_ROOT/.retained-lan-settings.tsv"
+  [ -f "$marker" ] && [ ! -L "$marker" ] && [ -O "$marker" ] || return 1
+  awk -F '\t' -v project="$PROJECT_DIR" -v runtime="$RUNTIME_ROOT" -v cache="$PROJECT_ENV_DIR" '
+    $1 == "project_root" && $2 == project { p++ }
+    $1 == "runtime_root" && $2 == runtime { r++ }
+    $1 == "project_env" && $2 == cache { c++ }
+    $1 == "data_dir" && $2 == runtime "/data" { d++ }
+    $1 == "key_file" && $2 == runtime "/keys/storage.key" { k++ }
+    $1 == "storage" && $2 == "file" { s++ }
+    $1 == "db_dsn" && $2 == "" { b++ }
+    END { exit !(p == 1 && r == 1 && c == 1 && d == 1 && k == 1 && s == 1 && b == 1) }
+  ' "$marker"
+}
 # 只有模式已确认才停旧；旧清单与当前项目必须逐项吻合。
 deploy_state_handoff_previous() {
   local owner='' lock_snapshot='' inode='' identity='' role pid started command old_supervisor=''
@@ -1663,7 +1702,9 @@ deploy_state_handoff_previous() {
   if [ ! -e "$DEPLOY_STATE_DIR" ]; then
     [ -z "$owner" ] || fail '旧锁没有配套部署清单，不能推测归属。'
     if [ "$ISOLATED_DEBUG_RUNTIME" = 1 ]; then
-      [ ! -e "$RUNTIME_ROOT/data" ] && [ ! -e "$RUNTIME_ROOT/keys" ] || fail '局域网运行目录已有未登记的数据或密钥；请使用独立目录。'
+      if [ -e "$RUNTIME_ROOT/data" ] || [ -e "$RUNTIME_ROOT/keys" ]; then
+        retained_lan_storage_matches || fail '局域网运行目录已有未登记的数据或密钥；请使用独立目录。'
+      fi
     fi
     return 0
   fi
@@ -1831,6 +1872,10 @@ main() {
   configure_lan_runtime # 先确定局域网合成资料目录，再显示确认范围。
   configure_lan_access # 展示实际 Wi-Fi 地址并独立确认；拒绝时保留旧实例。
   configure_tunnel_access # 仅公网穿透须确认公开合成演示。
+  . "$PROJECT_DIR/部署/公共组件/数据库数据归零/reset-database.sh"
+  local -a reset_args=()
+  [ "$ISOLATED_DEBUG_RUNTIME" != 1 ] || reset_args=(--lan)
+  offer_database_reset_before_deploy "$PROJECT_DIR/部署/MacOS/数据库数据归零.command" "${reset_args[@]}" || exit "$?"
   DEPLOY_STARTED="$SECONDS"
   initialize_runtime # 访问范围确认后，才写入该模式的运行目录。
   deploy_state_begin_selected # 模式及公开范围确认后串行接管同项目旧实例。

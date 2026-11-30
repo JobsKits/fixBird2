@@ -1,7 +1,7 @@
 #!/bin/zsh
 # 脚本自述：
 # - 核心用途：按部署原点清单反向停止本项目进程、恢复原程序并撤回本次新增依赖。
-# - 数据处理：fzf默认先备份；清零单独选择后按回车复核。备份失败或身份冲突时停止删除。
+# - 数据处理：回车进入归零，输入任意字符后回车跳过；归零默认先备份，失败时停止后续操作。
 # - 影响范围：仅已登记的本项目资源；保留原有共享工具、其它项目和数据库结构。
 # - 运行提示：先阅读并回车，再用fzf明确确认；--check/--plan严格只读，不下载工具。
 # >>> Jobs terminal style protection v1 >>>
@@ -495,10 +495,10 @@ show_script_intro_and_wait() {
   if [ -n "${ZSH_VERSION:-}" ]; then setopt NO_NOMATCH; fi
   intro_line '1;31' '================ 维修平台配对反部署 ================'
   intro_line '0;34' '恢复部署原点：停止清单中身份匹配的进程，撤回本项目新增SDK／依赖并恢复原程序。'
-  intro_line '0;34' '数据用fzf选择：备份（默认）或清零；备份和匹配密钥验证成功后才处理原数据。'
+  intro_line '0;34' '确认恢复范围后，可进入归零菜单（默认备份）或跳过并保留业务数据和密钥。'
   intro_line '0;34' '不会删除其它项目、共享已有SDK、数据库结构或自行配置的DNS／订阅。'
   intro_line '0;34' '局域网真机联调采用独立合成资料；用 --lan 选择该部署。'
-  intro_line '0;34' 'Esc／空选取消，选定清零后按回车复核，其它输入取消。--check／--plan只读，不安装或下载fzf。'
+  intro_line '0;34' 'Esc／空选取消。--check／--plan 只读，不安装或下载 fzf。'
   if [ "$CHECK_MODE" = 1 ] || [ "$PLAN_MODE" = 1 ]; then return; fi
   [ -t 0 ] && [ -t 1 ] || fail '正常反部署需要交互终端；只读审阅使用--check或--plan。'
   local answer
@@ -518,7 +518,7 @@ prepare_context() {
   done
   dir="$(cd -P "$(dirname "$current")" && pwd)" || exit 1
   while [ "$dir" != / ]; do
-    if [ -f "$dir/代码/后端/后端代码/go.mod" ]; then PROJECT_DIR="$dir"; break; fi
+    if [ -f "$dir/代码/项目代码/后端/后端代码/go.mod" ]; then PROJECT_DIR="$dir"; break; fi
     dir="$(dirname "$dir")"
   done
   [ -n "$PROJECT_DIR" ] || fail '找不到完整维修项目。'
@@ -568,6 +568,11 @@ validate_state() {
       "session:$RUNTIME_ROOT"/deploy-session.*) [ "$(dirname "$target")" = "$RUNTIME_ROOT" ] || fail '会话目录越界。';;
       *) fail '清单含未知资源，停止而不扩大清理范围。';;
     esac
+    local protected
+    for protected in "$(state_value data_dir)" "$(state_value key_file)"; do
+      case "$protected/" in "$target/"*) fail '恢复产物与业务资料路径重叠。';; esac
+      case "$target/" in "$protected/"*) fail '恢复产物与业务资料路径重叠。';; esac
+    done
     case "$before" in absent) [ "$backup" = '-' ] || fail '原点记录异常。';; existing)
       n="${backup#previous/}"; case "$n" in ''|*[!0-9]*) fail '原件备份路径越界。';; esac
       [ "$backup" = "previous/$n" ] && [ -e "$DEPLOY_STATE_DIR/$backup" ] && [ ! -L "$DEPLOY_STATE_DIR/$backup" ] || fail '原件备份不可用。';;
@@ -598,12 +603,15 @@ choose() {
 select_data_action() {
   DATA_ACTION="$(printf 'backup\t数据库／文件数据备份（默认）\nclear\t数据库／文件数据清零（不保留本次业务备份）\ncancel\t取消\n' | choose '数据处理 > ' '备份成功并核验后清理原数据；Esc取消。')" || exit 0
   case "$DATA_ACTION" in backup|clear) ;; cancel) exit 0;; *) fail '数据选择无效。';; esac
+  confirm_undeploy_execution
+}
+confirm_undeploy_execution() {
   message "作用范围：程序 $(state_value binary)；本项目环境 $PROJECT_ENV_DIR"
   message "业务数据：$(state_value data_dir)；匹配密钥：$(state_value key_file)；存储：$(state_value storage)"
   local choice answer
   choice="$(printf 'cancel\t取消（默认）\nexecute\t已核对范围，执行配对反部署\n' | choose '执行确认 > ' '先停止本次进程；备份失败、资源指纹冲突或PID复用会停止后续操作。')" || exit 0
   [ "$choice" = execute ] || exit 0
-  if [ "$DATA_ACTION" = clear ]; then
+  if [ "${DATA_ACTION:-}" = clear ]; then
     jobs_prompt_output printf '%s' '清零不可恢复；按回车确认，其它输入取消：'
     IFS= read -r answer || exit 0
     [ -z "$answer" ] || exit 0
@@ -855,6 +863,12 @@ restore_artifacts() {
     cp -p "$DEPLOY_STATE_DIR/missing-parents.tsv" "$OPERATION_DIR/missing-parents.tsv" || fail '无法保留空目录回收范围。'
   fi
   local initial="$(state_value initial_runtime)" env_was="$(state_value env_was)" projects_was="$(state_value projects_was)" repair_was="$(state_value repair_was)"
+  if [ "$LAN_MODE" = 1 ] && [ "$DATA_ACTION" = retain ]; then
+    local marker="$RUNTIME_ROOT/.retained-lan-settings.tsv" temporary
+    [ ! -L "$marker" ] && { [ ! -e "$marker" ] || [ -f "$marker" ]; } || fail '局域网留存记录路径异常。'
+    temporary="$(mktemp "$RUNTIME_ROOT/.retained-lan-settings.XXXXXXXX")" || fail '无法建立局域网资料留存记录。'
+    cat "$DEPLOY_STATE_DIR/settings.tsv" > "$temporary" && mv -- "$temporary" "$marker" || fail '无法保存局域网资料留存记录。'
+  fi
   rm -r -- "$DEPLOY_STATE_DIR" || fail '无法移除已完成的部署状态。'
   release_operation_lock
   [ "$repair_was" != absent ] || rmdir "$ENV_ROOT/Projects/RepairWorkbench" 2>/dev/null || true
@@ -889,14 +903,26 @@ handle_readonly_modes() {
   if [ ! -f "$DEPLOY_STATE_DIR/settings.tsv" ]; then printf '%s\n' '未找到部署原点清单；旧环境保留，不执行推测清理。'; exit 0; fi
   validate_state
   printf '存储：%s\n配对程序：%s\n' "$(state_value storage)" "$(state_value binary)"
-  printf '%s\n' '计划：fzf备份默认／清零选择→确认→PID身份停机→锁→摘要核验→外置备份→数据处理→恢复原点。只读完成。'
+  printf '%s\n' '计划：fzf确认恢复范围→选择是否归零→如执行则使用独立归零菜单→PID身份停机→锁→恢复原点。只读完成。'
   exit 0
 }
 # 在停机前完成清单核验、选择器发现与全部执行授权。
 prepare_interactive_plan() {
   validate_state
   select_fzf
-  select_data_action
+  . "$PROJECT_DIR/部署/公共组件/数据库数据归零/reset-database.sh"
+  DATA_ACTION=retain
+  RESET_BEFORE_UNDEPLOY=0
+  if [ -f "$DEPLOY_STATE_DIR/undeploy-operation.tsv" ]; then
+    case "$(awk -F '\t' '$1=="action"{print $2}' "$DEPLOY_STATE_DIR/undeploy-operation.tsv")" in
+      backup|clear) select_data_action;;
+      retain) confirm_undeploy_execution;;
+      *) fail '反部署操作记录的数据策略无效。';;
+    esac
+  else
+    confirm_undeploy_execution
+    choose_database_reset_before_undeploy || exit "$?"
+  fi
 }
 # 取得写锁并建立退出清理，随后复查资源并保存可续跑的操作目录。
 initialize_undeployment() {
@@ -908,6 +934,10 @@ initialize_undeployment() {
   acquire_operation_lock
   validate_state
   preflight_artifacts
+  if [ "${RESET_BEFORE_UNDEPLOY:-0}" = 1 ]; then
+    execute_database_reset
+    DATA_ACTION=retain
+  fi
   prepare_operation_directory
 }
 # zsh全局退出陷阱只处理主执行层，命令替换与子Shell不能释放主操作锁。
@@ -916,6 +946,19 @@ TRAPEXIT() {
 }
 # 高层调用展示生命周期，不在编排入口散落参数分支或文件操作。
 main() {
+  if [ "${1:-}" = --reset-database ]; then
+    shift
+    if [ "$#" = 1 ] && { [ "$1" = --help ] || [ "$1" = -h ]; }; then
+      printf '%s\n' '用法：数据库数据归零 [--lan]；用 fzf 的方向键选择，回车确认，Esc 取消。'
+      return 0
+    fi
+    case "$#:${1:-}" in 0:|1:--lan) ;; *) fail '未知归零参数。';; esac
+    parse_options "$@"
+    prepare_context
+    . "$PROJECT_DIR/部署/公共组件/数据库数据归零/reset-database.sh"
+    run_database_reset
+    return
+  fi
   show_script_intro_and_wait "$@" # 先展示固定自述，正常入口等待确认。
   prepare_context # 由脚本位置解析项目和机器路径。
   handle_readonly_modes # 只读检查／计划完成后直接退出。
@@ -923,8 +966,10 @@ main() {
   acquire_undeploy_handoff # 与再次部署的停旧／换锁过程串行。
   stop_recorded_processes # 仅停止身份匹配的本项目进程。
   initialize_undeployment # 串行写操作，复查资源及恢复依据。
-  backup_business_data # 默认完整备份、验证密钥及摘要。
-  clear_business_data # 按明确选择处理本应用数据。
+  if [ "$DATA_ACTION" != retain ]; then
+    backup_business_data # 继续已登记的旧反部署事务。
+    clear_business_data
+  fi
   restore_artifacts # 撤回新增对象，恢复原件并保留操作记录。
 }
 main "$@"

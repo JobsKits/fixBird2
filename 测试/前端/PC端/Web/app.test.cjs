@@ -4,8 +4,8 @@ const path = require("node:path");
 const vm = require("node:vm");
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const D = require("../../../../代码/前端/PC端/Web/维修工作台/data.js");
-const source = fs.readFileSync(path.join(__dirname, "../../../../代码/前端/PC端/Web/维修工作台/app.js"), "utf8");
+const D = require("../../../../代码/项目代码/前端/PC端/Web/维修工作台/data.js");
+const source = fs.readFileSync(path.join(__dirname, "../../../../代码/项目代码/前端/PC端/Web/维修工作台/app.js"), "utf8");
 test("工作日志优先展示个人编辑，隐藏无关工单指标与创建入口后能恢复", async () => {
   const h = await connected();
   await h.click({view:"worklogs"});

@@ -15,9 +15,19 @@ func TestClientRoutes(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(admin, "index.html"), []byte("new-admin"), 0600); err != nil {
 		t.Fatal(err)
 	}
+	site := t.TempDir()
+	for _, name := range []string{"index.html", "styles.css", "technician.jpg", "README.md"} {
+		if err := os.WriteFile(filepath.Join(site, name), []byte(name), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	website, err := loadWebsite(site)
+	if err != nil {
+		t.Fatal(err)
+	}
 	h := clientHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(418)
-	}), admin, t.TempDir(), t.TempDir(), t.TempDir())
+	}), admin, t.TempDir(), t.TempDir(), t.TempDir(), website)
 	for _, tc := range []struct {
 		path   string
 		status int
@@ -25,6 +35,8 @@ func TestClientRoutes(t *testing.T) {
 		{"/admin/", 200}, {"/admin", http.StatusTemporaryRedirect}, {"/api/v38/orders", 418},
 		{"/admin/secret.key", 404}, {"/admin-contract/storage.key", 404},
 		{"/admin-flutter/", 503}, {"/client-flutter/", 503},
+		{"/website/", 200}, {"/website/styles.css", 200}, {"/website/technician.jpg", 200},
+		{"/website/README.md", 404}, {"/website/%2e%2e/README.md", 404},
 	} {
 		r := httptest.NewRecorder()
 		h.ServeHTTP(r, httptest.NewRequest("GET", tc.path, nil))
@@ -70,7 +82,7 @@ func TestPublicUIResources(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	server := httptest.NewServer(clientHandler(http.NotFoundHandler(), admin, t.TempDir(), t.TempDir(), t.TempDir()))
+	server := httptest.NewServer(clientHandler(http.NotFoundHandler(), admin, t.TempDir(), t.TempDir(), t.TempDir(), http.NotFoundHandler()))
 	t.Cleanup(server.Close)
 	for _, resource := range resources {
 		t.Run(resource.name, func(t *testing.T) {

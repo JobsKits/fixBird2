@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../代码/前端/移动端/鸿蒙');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../代码/项目代码/前端/移动端/鸿蒙');
 const temp = await mkdtemp(path.join(tmpdir(), 'repair-harmony-regression-'));
 const cases = [];
 const test = (name, run) => cases.push({ name, run });

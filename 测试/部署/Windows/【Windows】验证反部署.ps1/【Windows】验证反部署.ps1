@@ -298,9 +298,9 @@ function New-UndoFixture {
     $case = Join-Path $script:TemporaryRoot ([Guid]::NewGuid().ToString('N'))
     $project = Join-Path $case '项目 带空格'
     $null = New-Item -ItemType Directory -Force -Path (Join-Path $project '部署')
-    $null = New-Item -ItemType Directory -Force -Path (Join-Path $project '代码/后端/后端代码')
+    $null = New-Item -ItemType Directory -Force -Path (Join-Path $project '代码/项目代码/后端/后端代码')
     [IO.File]::WriteAllText((Join-Path $project '部署/deploy-tools.lock.tsv'), 'fixture')
-    [IO.File]::WriteAllText((Join-Path $project '代码/后端/后端代码/go.mod'), 'module fixture')
+    [IO.File]::WriteAllText((Join-Path $project '代码/项目代码/后端/后端代码/go.mod'), 'module fixture')
     $script:ProjectRoot = $project
     $env:WB_RUNTIME_DIR = Join-Path $case 'state/Runtime'
     $env:WB_ENV_ROOT = Join-Path $case 'machine-cache'
@@ -338,6 +338,37 @@ function New-UndoFixture {
     $script:BackupCalls = 0; $script:ClearCalls = 0; $script:StorageFails = $false
 }
 # 验证真实入口从无关工作目录发现自己的完整工程。
+function Test-OptionalResetBeforeUndo {
+    . (Join-Path $script:OriginRoot '部署/公共组件/数据库数据归零/reset-database.ps1')
+    New-UndoFixture -ExistingData
+    $snapshot = Join-Path $script:Fixture.data 'snapshot.enc'
+    $binary = $script:Receipt.binary
+    Invoke-UndoSelection retain
+    Assert-True ((Get-Content -Raw -LiteralPath $snapshot) -ceq 'current-business') '跳过归零时保留原快照'
+    Assert-True ((Test-Path -LiteralPath $script:Fixture.key) -and -not (Test-Path -LiteralPath $binary)) '跳过归零时保留密钥并恢复程序原点'
+
+    New-UndoFixture -ExistingData
+    $resetPlan = @{
+        Configuration = $script:Receipt.config | ConvertTo-Json -Compress
+        Binary = $script:Receipt.binary
+        BackupRoot = $null
+    }
+    $binary = $script:Receipt.binary
+    $original = ${function:Invoke-UndoStorageCommand}
+    function script:Invoke-UndoStorageCommand {
+        param([string[]]$Arguments,[switch]$CaptureOutput)
+        if (-not $script:UndoLock) { throw '未持有维护锁。' }
+        if ($CaptureOutput -and $Arguments[0] -ceq '-help') { return '-reset-file-storage' }
+        if ($Arguments[0] -cne '-reset-file-storage' -or $Arguments[1] -cne '-confirm-clear-storage') { throw '调用了非公共归零操作。' }
+        $script:ClearCalls++
+        Remove-Item -LiteralPath (Join-Path $script:Fixture.data 'snapshot.enc')
+    }
+    try { Invoke-UndoSelection retain -ResetPlan $resetPlan }
+    finally { Set-Item -LiteralPath Function:script:Invoke-UndoStorageCommand -Value $original }
+    Assert-True ($script:ClearCalls -eq 1 -and $script:BackupCalls -eq 0) '公共归零只调用一次且不重复备份'
+    Assert-True ((Test-Path -LiteralPath $script:Fixture.key) -and -not (Test-Path -LiteralPath $binary)) '归零后恢复程序原点并保留匹配密钥'
+}
+
 function Test-ProjectDiscovery {
     Push-Location $script:TemporaryRoot
     try { Assert-True ((Find-RepairProjectRoot ([IO.Path]::GetDirectoryName($script:DeployScript))) -ceq $script:OriginRoot) '包装入口按文件位置发现工程' }
@@ -767,6 +798,7 @@ function Invoke-UndeploymentRegression {
         Test-ReceiptBoundaries
         Test-DeploymentLockRelease
         Test-DatabasePolicies
+        Test-OptionalResetBeforeUndo
         Test-GoCacheScope
         Test-ProcessIdentity
         Test-MenuAndRetryTool

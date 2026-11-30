@@ -1,0 +1,249 @@
+#!/bin/bash
+# 脚本自述：维修平台数据库归零公共组件。
+# 用 fzf 选择归零方式及备份位置；跳过备份须输入大写 YES。
+# 由本系统归零入口载入，复用配对部署记录和锁。
+
+reset_database_prompt() {
+  jobs_prompt_output printf '%s' "$1"
+}
+
+reset_database_directory() {
+  local entered="$1"
+  # 已存在的字面路径优先，其次处理文件管理器拖入的引号和空格转义。
+  if [ ! -d "$entered" ]; then
+    case "$entered" in
+      \"*\") entered="${entered#\"}"; entered="${entered%\"}";;
+      \'*\') entered="${entered#\'}"; entered="${entered%\'}";;
+      *\\*) entered="$(printf '%s\n' "$entered" | awk '{gsub(/\\([[:space:]\\\047"()&;!$#\[\]{}*?])/,"\034&"); gsub(/\034\\/,""); print}')";;
+    esac
+  fi
+  case "$entered" in '~') entered="$HOME";; '~/'*) entered="$HOME/${entered#\~/}";; esac
+  canonical_path "$entered"
+}
+
+run_reset_database_fzf() {
+  FZF_DEFAULT_OPTS='' FZF_DEFAULT_OPTS_FILE=/dev/null FZF_DEFAULT_COMMAND='' "$FZF_EXECUTABLE" "$@"
+}
+
+choose_reset_database_item() {
+  local header="$1" selected result=0 item color='bw'
+  shift
+  if jobs_prompt_color_ready; then color='header:1:bold,prompt:1:bold'; fi
+  selected="$(printf '%s\n' "$@" | run_reset_database_fzf \
+    --disabled --no-sort --no-multi --layout=reverse --height=45% --border \
+    --delimiter='[|]' --with-nth=2.. --bind=up:up,down:down,esc:abort,ctrl-c:abort \
+    --expect=left --color="$color" --header="$header")" || result=$?
+  RESET_DATABASE_CHOICE=''
+  case "$result:$selected" in
+    0:left|0:left$'\n'*|1:left) RESET_DATABASE_CHOICE=back; return;;
+    1:*) RESET_DATABASE_CHOICE=empty; return;;
+    130:*) RESET_DATABASE_CHOICE=cancel; return;;
+    0:$'\n'*) selected="${selected#$'\n'}";;
+    *) fail "fzf 无法完成数据库归零选择（退出码 $result）。请检查 fzf 或通过 WB_FZF_BIN 指定可用版本。";;
+  esac
+  for item in "$@"; do
+    if [ "$selected" = "$item" ]; then
+      RESET_DATABASE_CHOICE="${selected%%|*}"
+      return
+    fi
+  done
+  fail 'fzf 返回了无法识别的数据库归零选项。'
+}
+
+choose_reset_database_backup() {
+  local entered desktop="$HOME/Desktop"
+  if [ "$EXPECTED_OS" = linux ] && command -v xdg-user-dir >/dev/null 2>&1; then
+    local system_desktop
+    system_desktop="$(xdg-user-dir DESKTOP 2>/dev/null)" || system_desktop=''
+    if [ -n "$system_desktop" ] && [ "$system_desktop" != "$HOME" ]; then desktop="$system_desktop"; fi
+  fi
+  while :; do
+    choose_reset_database_item '备份位置 · ↑/↓ 选择 · 回车确认 · ← 返回上一层 · Esc 取消' \
+      "desktop|系统桌面（默认：$desktop）" 'custom|自定义备份目录' 'cancel|取消归零'
+    case "$RESET_DATABASE_CHOICE" in
+      desktop)
+        if [ ! -d "$desktop" ]; then
+          printf '%s\n' '系统桌面目录不存在，请另选备份位置。' >&2
+          continue
+        fi
+        entered="$desktop";;
+      custom)
+        reset_database_prompt '输入或拖入自定义备份目录（回车返回备份位置）：'
+        IFS= read -r entered || return 1
+        [ -n "$entered" ] || continue;;
+      back) return 2;;
+      *) return 1;;
+    esac
+    validate_reset_database_backup "$entered" && return 0
+  done
+}
+
+validate_reset_database_backup() {
+  BACKUP_ROOT="$(reset_database_directory "$1")" || {
+    printf '%s\n' '请输入有效的绝对备份目录。' >&2
+    return 1
+  }
+  local protected
+  for protected in "$RUNTIME_ROOT" "$PROJECT_ENV_DIR" "$PROJECT_DIR" "$(state_value data_dir)" "$(state_value key_file)"; do
+    [ -n "$protected" ] || continue
+    case "$BACKUP_ROOT/" in
+      "$protected/"*)
+        printf '%s\n' '备份目录不能位于运行资料、机器缓存、源码或存储目标内。' >&2
+        return 1;;
+    esac
+  done
+  local parent="$BACKUP_ROOT"
+  while [ ! -d "$parent" ] && [ ! -e "$parent" ] && [ ! -L "$parent" ]; do parent="$(dirname "$parent")"; done
+  if [ ! -d "$parent" ] || [ ! -w "$parent" ] || [ ! -x "$parent" ]; then
+    printf '%s\n' '备份位置不可写或不是目录，请另选备份位置。' >&2
+    return 1
+  fi
+}
+
+confirm_reset_database_clear() {
+  local answer
+  while :; do
+    reset_database_prompt '跳过备份将永久清空当前调试业务数据。请输入全大写 YES（区分大小写）：'
+    IFS= read -r answer || return 1
+    [ "$answer" = YES ] && return 0
+    choose_reset_database_item '确认未通过 · ↑/↓ 选择 · 回车确认 · ← 返回上一层 · Esc 取消' \
+      'cancel|取消归零（默认）' 'retry|重新输入确认词'
+    case "$RESET_DATABASE_CHOICE" in
+      retry) continue;;
+      back) return 2;;
+      *) return 1;;
+    esac
+  done
+}
+
+select_reset_database_action() {
+  local result
+  while :; do
+    choose_reset_database_item '归零方式 · ↑/↓ 选择 · 回车确认 · Esc 或 ← 取消' \
+      'backup|备份后归零（默认）' 'clear|不备份直接归零（不可恢复）' 'cancel|取消归零'
+    result=0
+    case "$RESET_DATABASE_CHOICE" in
+      backup)
+        DATA_ACTION=backup
+        choose_reset_database_backup || result=$?;;
+      clear)
+        DATA_ACTION=clear
+        confirm_reset_database_clear || result=$?;;
+      *) return 1;;
+    esac
+    case "$result" in
+      0) return 0;;
+      2) continue;;
+      *) return 1;;
+    esac
+  done
+}
+
+assert_database_reset_available() {
+  [ ! -e "$DEPLOY_STATE_DIR/undeploy-operation.tsv" ] && [ ! -e "$DEPLOY_STATE_DIR/data-clear-started" ] || fail '此部署正在反部署，请先处理其恢复记录。'
+  local binary="$(state_value binary)" expected
+  expected="$(awk -F '\t' -v binary="$binary" '$1 == "file" && $2 == binary { print $5 }' "$DEPLOY_STATE_DIR/artifacts.tsv")"
+  [ -x "$binary" ] && [ "$(resource_digest "$binary")" = "$expected" ] || fail '部署登记的后端程序缺失或已改变。'
+  case "$(state_value storage)" in
+    file)
+      [ -z "$(state_value db_dsn)" ] || fail '本地文件实例的存储配置不符。'
+      "$binary" -help 2>&1 | grep -F -- '-reset-file-storage' >/dev/null || fail '当前后端程序早于本地数据库归零功能，请用当前版本重新部署后再试。';;
+    tidb) [ -n "$(state_value db_dsn)" ] || fail 'TiDB 实例缺少存储配置。';;
+    *) fail '只支持登记为文件快照或 TiDB 的实例。';;
+  esac
+}
+
+prepare_database_reset() {
+  if [ -n "${ZSH_VERSION:-}" ]; then setopt LOCAL_OPTIONS NO_NOMATCH; fi
+  [ -t 0 ] && [ -t 1 ] || fail '数据库归零需要交互终端。'
+  validate_state
+  intro_line '1;31' '================ 维修平台数据库数据归零 ================'
+  printf '运行目录：%s\n数据目录：%s\n存储模式：%s\n' "$RUNTIME_ROOT" "$(state_value data_dir)" "$(state_value storage)"
+  printf '%s\n' '仅清零该实例的业务快照，保留部署和密钥。选定后停止对应服务，完成后重新部署可启动。Esc 或 Ctrl+C 取消。'
+  RESET_SETTINGS_HASH="$(hash_file "$DEPLOY_STATE_DIR/settings.tsv")" || fail '无法读取部署配置摘要。'
+  [ -z "${WB_RESET_SETTINGS_HASH:-}" ] || [ "$RESET_SETTINGS_HASH" = "$WB_RESET_SETTINGS_HASH" ] || fail '部署原点已变化，保留旧数据。'
+  select_fzf
+  run_reset_database_fzf --version >/dev/null 2>&1 || fail 'fzf 版本检查失败，请检查 WB_FZF_BIN 或安装可用的 fzf。'
+  select_reset_database_action
+}
+
+run_database_reset() {
+  prepare_database_reset || return 0
+  set -o pipefail
+  if [ -z "${ZSH_VERSION:-}" ]; then trap release_operation_lock EXIT; fi
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
+  if [ "$EXPECTED_OS" = darwin ]; then acquire_undeploy_handoff; fi
+  [ "$(hash_file "$DEPLOY_STATE_DIR/settings.tsv")" = "$RESET_SETTINGS_HASH" ] || fail '备份选择期间部署配置已变化，请重试。'
+  [ ! -e "$DEPLOY_STATE_DIR/undeploy-operation.tsv" ] && [ ! -e "$DEPLOY_STATE_DIR/data-clear-started" ] || fail '此部署正在反部署，请先处理其恢复记录。'
+  stop_recorded_processes
+  acquire_operation_lock
+  validate_state
+  preflight_artifacts
+  execute_database_reset
+}
+
+# 由独立入口和反部署在同一维护锁下调用。
+execute_database_reset() {
+  [ "$(hash_file "$DEPLOY_STATE_DIR/settings.tsv")" = "$RESET_SETTINGS_HASH" ] || fail '停机期间部署配置已变化，保留数据。'
+  assert_database_reset_available
+
+  local data="$(state_value data_dir)" key="$(state_value key_file)" binary="$(state_value binary)" storage="$(state_value storage)"
+  if [ "$storage" = file ] && [ ! -e "$data/snapshot.enc" ] && [ ! -L "$data/snapshot.enc" ]; then
+    message '当前文件存储没有业务快照，无需归零。'
+    return 0
+  fi
+
+  local OPERATION_DIR=''
+  local -a arguments
+  arguments=(-clear-storage -confirm-clear-storage)
+  if [ "$storage" = file ]; then arguments=(-reset-file-storage -confirm-clear-storage); fi
+  if [ "$DATA_ACTION" = backup ]; then
+    umask 077
+    mkdir -p "$BACKUP_ROOT" || fail '无法创建备份目录。'
+    [ "$(canonical_path "$BACKUP_ROOT")" = "$BACKUP_ROOT" ] || fail '备份目录已改变，保留数据。'
+    OPERATION_DIR="$(mktemp -d "$BACKUP_ROOT/repair-database-backup.XXXXXXXX")" || fail '无法建立独立备份目录。'
+    message "写入备份：$OPERATION_DIR"
+    backup_business_data
+    local database_backup
+    database_backup="$(database_backup_path)" || fail '已验证的备份无法读取，保留数据。'
+    arguments+=(-clear-storage-backup "$database_backup")
+  fi
+  WB_TIDB_DSN="$(state_value db_dsn)" WB_REQUIRE_DB_TLS="$(state_value db_tls)" WB_DATA_DIR="$data" WB_KEY_FILE="$key" \
+    "$binary" "${arguments[@]}" >/dev/null 2>&1 || fail '业务快照归零失败，请核对存储状态及已创建的备份。'
+  message '当前实例的业务快照已归零。重新部署可启动服务。'
+}
+
+offer_database_reset_before_deploy() {
+  local entry="$1" answer data key storage=file settings_hash
+  shift
+  reset_database_prompt '部署前是否执行数据库数据归零？直接回车跳过，输入任意字符后回车执行：'
+  IFS= read -r answer || return 130
+  [ -n "$answer" ] || return 0
+  local DEPLOY_STATE_DIR="$RUNTIME_ROOT/deploy-state"
+  if [ ! -e "$DEPLOY_STATE_DIR" ] && [ ! -L "$DEPLOY_STATE_DIR" ]; then
+    printf '%s\n' '当前实例尚未登记部署，跳过数据库归零。'
+    return 0
+  fi
+  [ -f "$DEPLOY_STATE_DIR/settings.tsv" ] && [ ! -L "$DEPLOY_STATE_DIR/settings.tsv" ] || fail '部署原点不完整，保留旧数据。'
+  settings_hash="$(hash_file "$DEPLOY_STATE_DIR/settings.tsv")" || fail '无法读取部署配置摘要。'
+  data="$(deploy_state_path "${WB_DATA_DIR:-$RUNTIME_ROOT/data}")" || fail '数据目录无效。'
+  key="$(deploy_state_path "${WB_KEY_FILE:-$(dirname "$data")/keys/storage.key}")" || fail '密钥路径无效。'
+  [ -z "${WB_TIDB_DSN:-}" ] || storage=tidb
+  [ "$(deploy_state_value data_dir)" = "$data" ] && [ "$(deploy_state_value key_file)" = "$key" ] &&
+    [ "$(deploy_state_value storage)" = "$storage" ] && [ "$(deploy_state_value db_dsn)" = "${WB_TIDB_DSN:-}" ] ||
+    fail '已登记存储和本次部署配置不同，保留旧数据。'
+  WB_RESET_SETTINGS_HASH="$settings_hash" WB_FZF_BIN="${FZF_EXECUTABLE:-${WB_FZF_BIN:-}}" "$entry" "$@"
+}
+
+choose_database_reset_before_undeploy() {
+  local answer
+  RESET_BEFORE_UNDEPLOY=0
+  DATA_ACTION=retain
+  reset_database_prompt '反部署前是否执行数据库数据归零？直接回车执行，输入任意字符后回车跳过：'
+  IFS= read -r answer || return 130
+  [ -z "$answer" ] || return 0
+  prepare_database_reset || return 130
+  RESET_BEFORE_UNDEPLOY=1
+}

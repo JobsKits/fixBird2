@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light;
+  --paper: #f7f6f2;
+  --ink: #211a1b;
+  --copy: #514a4a;
+  --accent: #9b292c;
+  --border: #dcd5cf;
+  --serif: "Songti SC", "Noto Serif CJK SC", "SimSun", serif;
+  --sans: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.7 var(--sans); }
+a { color: inherit; text-decoration: none; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+h1, h2, h3, p, figure { margin: 0; }
+.shell { width: min(86rem, calc(100% - clamp(2rem, 9vw, 10rem))); margin-inline: auto; }
+.skip { position: fixed; top: 1rem; left: 1rem; z-index: 1; padding: .55rem 1rem; background: white; transform: translateY(-200%); }
+.skip:focus { transform: none; }
+.site-header { border-bottom: 1px solid var(--border); }
+.top { min-height: 5rem; display: flex; gap: 1rem 2rem; align-items: center; justify-content: space-between; }
+.brand { white-space: nowrap; font-weight: 800; font-size: 1.125rem; }
+.brand span { margin-inline-start: .35em; font-size: .85em; font-weight: 600; color: var(--copy); }
+nav { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem clamp(1rem, 3vw, 2.6rem); font-size: .9rem; }
+nav a:hover, .text-link:hover { text-decoration: underline; text-underline-offset: .35em; }
+.admin-link { color: var(--accent); font-weight: 700; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.24fr); gap: clamp(2.2rem, 5.5vw, 6rem); align-items: center; padding-block: clamp(2.7rem, 7vw, 7rem); }
+.hero-copy { max-width: 34rem; }
+.eyebrow { color: var(--accent); font-weight: 750; font-size: .88rem; margin-bottom: 1.2rem; }
+h1 { font: 800 clamp(2.9rem, 6.2vw, 6.4rem)/1.07 var(--serif); }
+.intro { max-width: 26rem; margin-top: 1.6rem; color: var(--copy); font-size: clamp(1rem, 1.55vw, 1.28rem); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.4rem; margin-top: 2rem; }
+.button { min-height: 3rem; padding: .76rem 1.15rem; background: var(--accent); color: #fff; font-weight: 750; }
+.button:hover { background: #771e20; }
+.button span, .text-link span, .admin-link span { margin-inline-start: .25em; }
+.text-link { color: var(--accent); font-weight: 700; width: fit-content; }
+.hero-photo { position: relative; isolation: isolate; background: #393b3b; }
+.hero-photo img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+.hero-photo figcaption { position: absolute; right: 0; bottom: 0; color: white; background: #211a1be6; padding: .45rem .85rem; font-size: .8rem; }
+.section { border-top: 1px solid var(--border); padding-block: clamp(2rem, 5vw, 4.5rem); scroll-margin-top: 1rem; }
+h2 { font: 750 clamp(1.75rem, 3.4vw, 3.25rem)/1.25 var(--serif); }
+h3 { font-size: 1.14rem; }
+.steps, .role-links { display: grid; list-style: none; margin: 1.75rem 0 0; padding: 0; gap: 1.1rem clamp(1.1rem, 3vw, 2.85rem); }
+.steps { grid-template-columns: repeat(3, minmax(0, 1fr)); counter-reset: step; }
+.steps li { display: grid; grid-template-columns: min-content 1fr; column-gap: .8rem; align-content: start; }
+.steps li::before { counter-increment: step; content: counter(step, decimal-leading-zero); color: var(--accent); font: 750 1rem/1.94 var(--sans); }
+.steps p { grid-column: 2; }
+.steps p, .role-links p, .site-footer { color: var(--copy); }
+.role-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.role-links article { display: grid; gap: .4rem; align-content: start; border: 1px solid var(--border); padding: 1.3rem; }
+.site-footer { border-top: 1px solid var(--border); padding-block: 1.4rem; font-size: .85rem; }
+
+@media (max-width: 51rem) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .hero-copy { max-width: none; }
+  h1 { font-size: clamp(2.65rem, 10vw, 4.85rem); }
+}
+
+@media (max-width: 36rem) {
+  .top { align-items: flex-start; flex-direction: column; padding-block: .8rem; }
+  .steps, .role-links { grid-template-columns: minmax(0, 1fr); }
+}

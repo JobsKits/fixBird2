@@ -1,6 +1,6 @@
 import 'dart:convert';
-import '../../../../../代码/前端/共享组件/Flutter/lib/src/contract.dart';
-import '../../../../../代码/前端/共享组件/Flutter/lib/src/demo.dart';
+import '../../../../../代码/项目代码/前端/共享组件/Flutter/lib/src/contract.dart';
+import '../../../../../代码/项目代码/前端/共享组件/Flutter/lib/src/demo.dart';
 
 void main() {
   final seed = object(

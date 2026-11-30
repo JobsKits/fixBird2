@@ -63,11 +63,11 @@
 | `PATH` | 未设GO_BIN时，按当次官方目标检查现有Go |
 | 机器公共环境 `Go/go版本/MacOS-架构/go/bin/go` | 与PATH及本项目缓存一起按实际版本择新，健康且不低于官方目标才复用 |
 | `GOPROXY`、Go 用户配置 | 显式配置（包括空值、`off`）原样保留；未配置且使用官方默认时，仅本次构建使用 `https://goproxy.cn\|https://proxy.golang.org\|direct`，网络错误自动回退 |
-| `../../../../代码/后端/后端代码` | 当前 Go 源码与 `cmd/workbench` 构建入口 |
+| `../../../../代码/项目代码/后端/后端代码` | 当前 Go 源码与 `cmd/workbench` 构建入口 |
 | `WB_ADDR` | 默认 `127.0.0.1:8098`，仅允许回环主机与有效端口 |
 | `WB_RUNTIME_DIR` | 显式指定运行目录的绝对路径。真机联调默认使用按项目实际路径区分的 `Runtime-LAN-<项目路径校验值>`，可指定新的独立目录 |
 | `WB_DATA_DIR`、`WB_KEY_FILE` | 常规模式可覆盖数据与密钥，相对路径按项目根解析。真机联调固定使用其运行目录内的 `data/` 和 `keys/storage.key` |
-| `WB_WEB_DIR` | 默认使用项目内 `代码/前端/PC端/Web/维修工作台`，相对配置按项目根解析 |
+| `WB_WEB_DIR` | 默认使用项目内 `代码/项目代码/前端/PC端/Web/维修工作台`，相对配置按项目根解析 |
 | `WB_TIDB_DSN`、`WB_REQUIRE_DB_TLS` | 常规模式交由后端，指定数据库会初始化快照表。真机联调使用文件存储 |
 | `WB_BACKUP_DIR`、`WB_BACKUP_INTERVAL_MINUTES` | 常规模式可启用定时备份，相对备份路径按项目根目录解析，间隔默认 1440 分钟。真机联调的备份通过配对反部署执行 |
 | `WB_DEPENDENCY_CHECK_TIMEOUT_SECONDS` | 每模块更新检查超时，默认30秒，可设置1—300秒；超时不自动升级业务库 |

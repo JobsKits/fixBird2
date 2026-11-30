@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const createNavigationSound = require("../../../../代码/前端/PC端/Web/维修工作台/navigation-sound.js");
+const createNavigationSound = require("../../../../代码/项目代码/前端/PC端/Web/维修工作台/navigation-sound.js");
 
 class Target {
   listeners = new Map();

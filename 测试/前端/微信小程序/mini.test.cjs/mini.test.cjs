@@ -5,11 +5,11 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const {createRequire}=require('node:module');
-const root=path.resolve(__dirname,'../../../../代码/前端/微信小程序');
-const {Store,endpoint}=require('../../../../代码/前端/微信小程序/utils/store');
-const F=require('../../../../代码/前端/微信小程序/utils/form');
-const D=require('../../../../代码/前端/微信小程序/utils/demo');
-const C=require('../../../../代码/前端/微信小程序/assets/contract.json');
+const root=path.resolve(__dirname,'../../../../代码/项目代码/前端/微信小程序');
+const {Store,endpoint}=require('../../../../代码/项目代码/前端/微信小程序/utils/store');
+const F=require('../../../../代码/项目代码/前端/微信小程序/utils/form');
+const D=require('../../../../代码/项目代码/前端/微信小程序/utils/demo');
+const C=require('../../../../代码/项目代码/前端/微信小程序/assets/contract.json');
 const copy=x=>JSON.parse(JSON.stringify(x));
 const actor={id:'customer',role:'customer',companyId:'company-a',status:'active',authVersion:1};
 function snapshot(){const s=D.seed();s.actor=copy(actor);s.metrics={openCount:6,remainingCents:12345};s.orders.forEach(o=>{o.allowedActions=['remark'];});return s;}

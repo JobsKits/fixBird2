@@ -22,6 +22,7 @@
 
 | 文件 | 定位符号与职责 |
 | --- | --- |
+| [数据库数据归零.ps1](../数据库数据归零.ps1) | 绑定当前登记实例，转交 [公共组件](../../公共组件/数据库数据归零/README.md)的 `Invoke-ResetDatabase`，默认备份后清零业务快照 |
 | [【Windows】双击部署（快捷入口）.cmd](<../【Windows】双击部署（快捷入口）.cmd>) | 本系统唯一部署快捷入口；只定位并调用 Deployment 内规范实现，复用自述与确认 |
 | [【Windows】双击反部署（快捷入口）.cmd](<../【Windows】双击反部署（快捷入口）.cmd>) | 独立反部署快捷入口；只定位并调用 Undeployment 内配对实现，保留原点核验、备份默认／清零选择与确认 |
 | [【Windows】部署.ps1](<../Deployment/【Windows】部署.ps1/【Windows】部署.ps1>) | Invoke-RepairDeployment、Initialize-StoragePaths、Ensure-DeploymentTool、Set-WorkbenchEnvironment、Build-AccessQr、Show-AccessQr、Expire-AccessQr、Start-BrowserMenu、Complete-BrowserMenu、Watch-Deployment、Clear-OwnedDeployment |
@@ -33,13 +34,17 @@
 
 本地部署子菜单默认仅本机／模拟器，三个本地模式均使用运行目录中的调试 CA 签发回环 HTTPS 证书。局域网模式额外使用确认的私有 IPv4；公网穿透客户端验证回环 HTTPS 源站。终端公布经严格健康检查的手机基址，扫码页只收录局域网或公网地址。服务器模式使用回环 HTTP。构建和等待显示已用时间，退出回收会话进程与服务密钥。
 
+Windows 以私有临时目录准备 fzf，选择后由 `Initialize-StoragePaths -Lan` 解析工程路径和 Runtime 基准对应的独立运行、缓存和原点。`Set-WorkbenchEnvironment` 只向本次 LAN 子进程传本地文件存储配置。`Read-UndoReceipt` 的 `-Lan` 使用同一路径算法，`Assert-UndoReceipt` 核对实际数据、密钥及存储路线。
+
+再次启动使用 `Enter-RepairHandoff` 串行化同一 Runtime，`Request-RepairDeploymentStop` 比对项目、入口路径、账户、进程映像及启动时间。旧入口在 `Assert-DeploymentContinue` 收到停止信号，调用 `Clear-OwnedDeployment` 封存原点并释放操作锁。反部署与归零复用同一交接锁，获取后重新验证实例。
+
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、生命周期与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 平台目录分别提供“部署”和“反部署”两种独立快捷入口，只转交 `Deployment/` 与 `Undeployment/` 中各自唯一的规范实现；反部署复用原点核验、数据备份默认／清零选择及危险确认。部署入口先展示自述并确认，再用 fzf 选择本地穿透或服务器模式；只读检查／计划不下载、不创建文件、不启动业务。菜单／解析器可按静态锁引导；选定模式后通过官方稳定发行版元数据核对平台、版本和摘要，只有版本达标且功能健康才复用；公共 SDK 与 Go 缓存位于机器环境，业务运行资料位于本项目独立用户目录。
 
 健康检查使用后端合同 `/api/v38/healthz`。网页菜单以继承控制台的fzf子进程加入本次Job Object，显示公网／本机地址，回车调用默认浏览器并继续选择；Esc收起保留服务，回车重开。菜单等待期间继续监控后端和隧道；本次服务退出或Ctrl+C时统一回收菜单与服务，浏览器打开失败允许重选。
 
-确认、邮箱门禁、PUBLIC 明确授权、端口归属、本次子进程清理及保留数据的行为沿用现有实现。`Undeployment/` 的配对脚本读取首次原点，默认备份验证后清理源数据，再恢复旧产物并撤回新SDK／依赖。完整命令、取消、失败及验收边界以就近README为准。完整版本策略见[工具更新与业务依赖检查](../../README.md#tool-updates)。
+确认、邮箱门禁、PUBLIC 明确授权、端口归属、本次子进程清理及保留数据的行为沿用现有实现。`Undeployment/` 的配对脚本读取首次原点，可选归零或保留业务数据，随后恢复旧产物并撤回新 SDK／依赖。完整命令、取消、失败及验收边界以就近README为准。完整版本策略见[工具更新与业务依赖检查](../../README.md#tool-updates)。
 
 入口与操作见 [系统说明](../README.md)，通用路径见 [环境说明](../../README.md#machine-environment)。
 

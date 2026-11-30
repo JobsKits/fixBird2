@@ -156,6 +156,23 @@ async function waitHealthy() {
 
 // 验证登录、授权、销售整单结算及库存借还等核心 HTTP 合同。
 async function smoke() {
+  const website = await fetch(origin + '/website/');
+  assert.equal(website.status, 200);
+  assert.match(await website.text(), /物业设备维修协同/);
+  assert.match(website.headers.get('content-security-policy'), /script-src|default-src 'none'/);
+  for (const [route, contentType] of [['/website/styles.css', 'text/css'], ['/website/technician.jpg', 'image/jpeg']]) {
+    const asset = await fetch(origin + route);
+    assert.equal(asset.status, 200);
+    assert.ok(asset.headers.get('content-type')?.startsWith(contentType));
+    await asset.arrayBuffer();
+  }
+  assert.equal((await fetch(origin + '/website/README.md')).status, 404);
+  assert.equal((await fetch(origin + '/website/', { method: 'POST' })).status, 405);
+  for (const route of ['/', '/admin/']) {
+    assert.equal((await fetch(origin + route)).status, 200);
+  }
+  pass('同源官网、工作台与管理端，官网资源允许列表');
+
   await request('/orders', { status: 401 });
   const admin = await login('admin');
   const customer = await login('customer');
@@ -272,15 +289,15 @@ async function main() {
   console.log('啄木鸟维修平台验证：临时回环服务、独立合成数据；不连接现有实例，不部署。');
   try {
     const go = findGo();
-    assert.ok(existsSync(path.join(root, '前端', 'Web网页', '维修工作台', 'index.html')), '前端/Web网页/维修工作台/index.html 尚未完成');
+    assert.ok(existsSync(path.join(root, '代码', '项目代码', '前端', 'PC端', 'Web', '维修工作台', 'index.html')), '维修工作台入口文件不存在');
     tempDir = await mkdtemp(path.join(os.tmpdir(), 'repair-v38-smoke-'));
     const binary = path.join(tempDir, process.platform === 'win32' ? 'workbench.exe' : 'workbench');
-    await run(go, ['build', '-o', binary, './cmd/workbench'], { cwd: path.join(root, '代码', '后端', '后端代码') });
+    await run(go, ['build', '-o', binary, './cmd/workbench'], { cwd: path.join(root, '代码', '项目代码', '后端', '后端代码') });
     const port = await freePort();
     origin = `http://127.0.0.1:${port}`;
     child = spawn(binary, [], {
-      cwd: path.join(root, '代码', '后端', '后端代码'),
-      env: { ...process.env, WB_ADDR: `127.0.0.1:${port}`, WB_DATA_DIR: path.join(tempDir, 'data'), WB_KEY_FILE: path.join(tempDir, 'keys', 'storage.key'), WB_PROJECT_ROOT: root, WB_WEB_DIR: path.join(root, '代码', '前端', 'PC端', 'Web', '维修工作台'), WB_TIDB_DSN: '', WB_BACKUP_DIR: '' },
+      cwd: path.join(root, '代码', '项目代码', '后端', '后端代码'),
+      env: { ...process.env, WB_ADDR: `127.0.0.1:${port}`, WB_DATA_DIR: path.join(tempDir, 'data'), WB_KEY_FILE: path.join(tempDir, 'keys', 'storage.key'), WB_PROJECT_ROOT: root, WB_WEB_DIR: path.join(root, '代码', '项目代码', '前端', 'PC端', 'Web', '维修工作台'), WB_TIDB_DSN: '', WB_BACKUP_DIR: '' },
       stdio: ['ignore', 'pipe', 'pipe']
     });
     child.stdout.on('data', value => { serverOutput += value; });

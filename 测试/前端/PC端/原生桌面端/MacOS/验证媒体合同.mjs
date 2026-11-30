@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 if (process.platform !== 'darwin') throw new Error('This Foundation/CryptoKit verification requires MacOS and Xcode Command Line Tools.');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../../../..');
-const data = path.join(root, '代码/前端/移动端/iOS/App/Data');
+const data = path.join(root, '代码/项目代码/前端/移动端/iOS/App/Data');
 async function swiftFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
   const groups = await Promise.all(entries.map(entry => entry.isDirectory()
@@ -27,8 +27,8 @@ const run = (command, args) => new Promise((resolve, reject) => {
 });
 await run('xcrun', ['swiftc', '-D', 'DEBUG', '-swift-version', '5', '-parse-as-library',
   ...files,
-  path.join(root, '代码/前端/PC端/MacOS/Sources/WBJobsTransport.swift'),
-  path.join(root, '代码/前端/PC端/MacOS/Sources/DesktopRedirectPolicy.swift'),
+  path.join(root, '代码/项目代码/前端/PC端/MacOS/Sources/WBJobsTransport.swift'),
+  path.join(root, '代码/项目代码/前端/PC端/MacOS/Sources/DesktopRedirectPolicy.swift'),
   path.join(root, '测试/前端/移动端/iOS/Data/WBFixture/WBFixture.swift'),
   path.join(root, '测试/前端/移动端/iOS/Data/WBStubTransport/WBStubTransport.swift'),
   path.join(here, 'MediaFoundationTests.swift'), '-o', binary]);

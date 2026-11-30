@@ -675,7 +675,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
-MODULE = ROOT / '代码/后端/后端代码'
+MODULE = ROOT / '代码/项目代码/后端/后端代码'
 SOURCES = ROOT / '测试/后端/单元'
 
 

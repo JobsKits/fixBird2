@@ -6,6 +6,7 @@ import { spawnSync, spawn } from 'node:child_process';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../../..');
 if(process.argv[2]!=='--run'||process.argv.length>4||(process.argv[3]&&process.argv[3]!=='--macos-only')){console.log('用途：以临时目录与假工具验证配对反部署；不操作真实服务、SDK或数据库。显式执行：node 验证反部署.mjs --run [--macos-only]');process.exit(0);}
 const temp=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),'repair-undeploy-check-'));
+const resetModule = path.join(root, '部署/公共组件/数据库数据归零/reset-database.sh');
 let passed=0;let failed=0;
 const systems=process.argv[3]==='--macos-only'?['MacOS']:['MacOS','Ubuntu','Debian','RockyLinux','AlibabaCloudLinux'];
 const setup=`source "$DEPLOY_SOURCE"
@@ -29,6 +30,12 @@ cat > "$RUNTIME_ROOT/workbench" <<'BACKEND'
 #!/bin/sh
 [ "$FAIL_DECRYPT" != 1 ] || exit 13
 if [ "$1" = -clear-storage ]; then printf '%s\n' "$@" > "$CASE_ROOT/clear-arguments"; exit 0; fi
+if [ "$1" = -help ]; then printf '%s\n' '-reset-file-storage'; exit 0; fi
+if [ "$1" = -reset-file-storage ]; then
+  printf '%s\n' reset >> "$CASE_ROOT/reset-calls"
+  rm -- "$WB_DATA_DIR/snapshot.enc"
+  exit "$?"
+fi
 [ "$1" = -backup ] || exit 0
 printf verified-encrypted-aggregate > "$2"
 digest="$(shasum -a 256 "$2" | awk '{print $1}')"
@@ -77,7 +84,7 @@ function lanRuntimeChecks(deployModule, undeployEntrypoint) {
   const dir = path.join(temp, 'MacOS-lan-runtime');
   const home = path.join(dir, 'Home');
   const project = path.join(dir, '中文 空格工程');
-  const backend = path.join(project, '代码/后端/后端代码');
+  const backend = path.join(project, '代码/项目代码/后端/后端代码');
   const oldRuntime = path.join(home, 'Library/Application Support/JobsSoftwareProjects/RepairWorkbench/Runtime');
   const environments = path.join(home, 'Library/Caches/JobsSoftwareEnvironments');
   const oldState = path.join(oldRuntime, 'deploy-state');
@@ -96,6 +103,9 @@ function lanRuntimeChecks(deployModule, undeployEntrypoint) {
   fs.writeFileSync(oldKey, 'original-key');
   const undeploy = path.join(project, path.basename(undeployEntrypoint));
   fs.copyFileSync(undeployEntrypoint, undeploy);
+  const resetTarget = path.join(project, '部署/公共组件/数据库数据归零/reset-database.sh');
+  fs.mkdirSync(path.dirname(resetTarget), { recursive: true });
+  fs.copyFileSync(resetModule, resetTarget);
 
   const env = {
     HOME: home, TMPDIR: dir, CASE_ROOT: dir, DEPLOY_SOURCE: deployModule, FIXTURE_UNDEPLOY: undeploy,
@@ -126,7 +136,7 @@ main
   const cancelled = run('/bin/zsh', deploy, {...env, FIXTURE_CANCEL: '1'});
   check(cancelled.status === 0 && !fs.existsSync(lanRuntime) && oldStateUnchanged(),
     'MacOS取消局域网选择不写入旧运行目录', cancelled.stdout + cancelled.stderr);
-  const started = run('/bin/zsh', deploy, env);
+  const started = run('/bin/zsh', deploy, env, '\n');
   const settings = fs.existsSync(lanSettings) ? fs.readFileSync(lanSettings, 'utf8').trimEnd().split('\n') : [];
   check(started.status === 0 && started.stdout.includes('handoff-ready') && oldStateUnchanged() &&
     settings.includes(`project_root\t${project}`) && settings.includes(`runtime_root\t${lanRuntime}`) &&
@@ -134,7 +144,7 @@ main
     settings.includes(`data_dir\t${path.join(lanRuntime, 'data')}`) && settings.includes(`key_file\t${path.join(lanRuntime, 'keys/storage.key')}`) &&
     settings.includes('storage\tfile') && settings.includes('db_dsn\t'),
     'MacOS局域网独立接管且不继承旧业务存储', started.stdout + started.stderr);
-  const foreign = run('/bin/zsh', deploy, {...env, WB_RUNTIME_DIR: oldRuntime});
+  const foreign = run('/bin/zsh', deploy, {...env, WB_RUNTIME_DIR: oldRuntime}, '\n');
   check(foreign.status !== 0 && !foreign.stdout.includes('handoff-ready') && oldStateUnchanged(),
     'MacOS局域网显式指向其它项目原点时拒绝接管', foreign.stdout + foreign.stderr);
 
@@ -146,7 +156,61 @@ main
       `MacOS配对反部署 ${option} --lan 只读核对独立原点`, inspected.stdout + inspected.stderr);
   }
 }
+function resetLifecycleChecks(system, shell, deployModule, undeployModule) {
+  const gate = `source "$RESET_MODULE"
+jobs_prompt_output() { "$@"; }
+prepare_database_reset() { printf 'reset-menu\\n'; }
+RUNTIME_ROOT="$CASE_ROOT/first-deploy"
+if [ "$MODE" = deploy ]; then
+  offer_database_reset_before_deploy /unused/first-deployment || exit "$?"
+else
+  choose_database_reset_before_undeploy || exit "$?"
+fi
+printf 'continue\\n'
+`;
+  for (const [mode, input, output, code] of [
+    ['deploy', '\n', 'continue', 0],
+    ['deploy', ' \n', '尚未登记部署', 0],
+    ['deploy', '', '', 130],
+    ['undeploy', '\n', 'reset-menu', 0],
+    ['undeploy', ' \n', 'continue', 0],
+    ['undeploy', '', '', 130]
+  ]) {
+    const result = run(shell, gate, { RESET_MODULE: resetModule, CASE_ROOT: temp, MODE: mode }, input);
+    check(result.status === code && (result.stdout.includes('continue') === (code === 0)) &&
+      (!output || result.stdout.includes(output)) &&
+      (result.stdout.includes('reset-menu') === (mode === 'undeploy' && input === '\n')),
+    system + '归零询问 ' + mode + ' ' + JSON.stringify(input), result.stdout + result.stderr);
+  }
+  for (const reset of [false, true]) {
+    const dir = path.join(temp, system + (reset ? '-reset-then-restore' : '-retain-then-restore'));
+    fs.mkdirSync(dir);
+    const env = {
+      CASE_ROOT: dir, DEPLOY_SOURCE: deployModule, UNDEPLOY_SOURCE: undeployModule,
+      RESET_MODULE: resetModule, RESET_BEFORE_UNDEPLOY: reset ? '1' : '0',
+      ACTION: reset ? 'clear' : 'retain', WB_UNDEPLOY_BACKUP_DIR: path.join(dir, 'Backups')
+    };
+    const created = run(shell, setup, env);
+    check(created.status === 0, system + '准备可选归零', created.stdout + created.stderr);
+    if (created.status !== 0) continue;
+    const operation = undo.slice(0, undo.indexOf('validate_state')) + `
+source "$RESET_MODULE"
+validate_state
+RESET_SETTINGS_HASH="$(hash_file "$DEPLOY_STATE_DIR/settings.tsv")"
+initialize_undeployment
+restore_artifacts
+`;
+    const result = run(shell, operation, env);
+    const calls = path.join(dir, 'reset-calls');
+    check(result.status === 0 && !fs.existsSync(path.join(dir, 'Runtime/workbench')) &&
+      fs.existsSync(path.join(dir, 'Runtime/keys/storage.key')) &&
+      fs.existsSync(path.join(dir, 'Runtime/data/snapshot.enc')) === !reset &&
+      (reset ? fs.existsSync(calls) && fs.readFileSync(calls, 'utf8') === 'reset\n' : !fs.existsSync(calls)),
+    system + (reset ? '归零一次后恢复产物及保留密钥' : '跳过归零后恢复产物及保留业务'), result.stdout + result.stderr);
+  }
+}
 for(const sys of systems){const mac=sys==='MacOS',shell=mac?'/bin/zsh':'/bin/bash';const deploy=mac?'【MacOS】启动维修工作台.command':'【Linux】部署维修工作台.sh';const remove=mac?'【MacOS】反部署维修工作台.command':'【Linux】反部署维修工作台.sh';const ds=path.join(root,'部署',sys,'Deployment',deploy,deploy);const us=path.join(root,'部署',sys,'Undeployment',remove,remove);const dmod=path.join(temp,sys+'-deploy.sh'),umod=path.join(temp,sys+'-undeploy.sh');for(const [src,dst] of [[ds,dmod],[us,umod]]){const text=fs.readFileSync(src,'utf8');if(!text.endsWith('main "$@"\n'))throw Error('入口结构异常');fs.writeFileSync(dst,text.slice(0,-'main "$@"\n'.length));check(spawnSync(shell,['-n',src]).status===0,sys+'语法 '+path.basename(src));}
+ resetLifecycleChecks(sys,shell,dmod,umod);
  if(mac){
   if(process.platform==='darwin')lanRuntimeChecks(dmod,us);
   // 只运行真实选择与读取分支，使用替身菜单；确认前不调用停机或数据处理。
