@@ -851,7 +851,7 @@ function Test-UndoArtifacts {
 }
 # 数据与密钥按成对副本复制并逐文件验证；目标必须在清理范围之外。
 function Backup-UndoData {
-    param([string]$DatabaseResetRoot)
+    param([string]$DatabaseResetRoot, [string]$StorageExecutable)
     $base = $(if ($DatabaseResetRoot) { $DatabaseResetRoot } else { $env:WB_UNDEPLOY_BACKUP_DIR })
     if (-not $base) { $base = Join-Path ([IO.Path]::GetDirectoryName($script:RuntimeRoot)) 'UndeploymentBackups' }
     $base = Resolve-UndoPath $base
@@ -873,7 +873,7 @@ function Backup-UndoData {
     if ($config.WB_DATA_DIR -and (Test-Path -LiteralPath (Join-Path $config.WB_DATA_DIR 'snapshot.enc')) -and -not (Test-Path -LiteralPath $config.WB_KEY_FILE)) { throw '加密数据缺少匹配密钥，备份不完整，已停止。' }
     if ($config.WB_TIDB_DSN -or ($config.WB_DATA_DIR -and (Test-Path -LiteralPath (Join-Path $config.WB_DATA_DIR 'snapshot.enc')))) {
         $backupFile = Join-Path $script:BackupDirectory 'database.wbbak'
-        Invoke-UndoStorageCommand @('-backup', $backupFile)
+        Invoke-UndoStorageCommand @('-backup', $backupFile) -Executable $StorageExecutable
         $manifestFile = $backupFile + '.manifest.json'
         if (-not (Test-Path -LiteralPath $manifestFile)) { throw '数据库备份摘要缺失，未清理。' }
         $manifest = Get-Content -LiteralPath $manifestFile -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -882,12 +882,13 @@ function Backup-UndoData {
     }
     [IO.File]::WriteAllText((Join-Path $script:BackupDirectory 'verified.json'), (@{ complete = $true; dataPolicy = 'backup'; databaseScope = 'application snapshot only; no grants/topology' } | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
 }
-# 仅运行记录中的本应用CLI；连接配置仅传给子进程，不输出到终端或命令行。
+# 运行登记的应用 CLI 或归零流程构建并核验的临时 CLI。
 function Invoke-UndoStorageCommand {
-    param([string[]]$Arguments, [switch]$CaptureOutput)
-    if (-not (Test-Path -LiteralPath $script:Receipt.binary -PathType Leaf)) { throw '原部署程序缺失，不能执行数据库备份或清零。' }
+    param([string[]]$Arguments, [switch]$CaptureOutput, [string]$Executable)
+    if (-not $Executable) { $Executable = $script:Receipt.binary }
+    if (-not (Test-Path -LiteralPath $Executable -PathType Leaf)) { throw '应用存储程序缺失，不能执行数据库备份或清零。' }
     $info = New-Object Diagnostics.ProcessStartInfo
-    $info.FileName = $script:Receipt.binary
+    $info.FileName = $Executable
     $info.Arguments = (@($Arguments | ForEach-Object { '"' + $_.Replace('"', '\"') + '"' }) -join ' ')
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
@@ -1164,7 +1165,13 @@ function Complete-UndoOperation {
     }
     [IO.File]::WriteAllText($script:HistoryFile, ($history | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
     Remove-Item -LiteralPath $script:ReceiptDirectory -Recurse -Force
-    Write-Host ('反部署完成；数据/原点记录位置：' + $script:BackupDirectory)
+    $completion = '反部署完成；数据/原点记录位置：' + $script:BackupDirectory
+    if (Test-JobsEnterChoiceColor) {
+        $escape = [string][char]27
+        Write-Host ($escape + '[1;32m' + $completion + $escape + '[0m')
+    } else {
+        Write-Host $completion
+    }
 }
 # 用稳定的运行标识和数据配置核验确认页展示的实例仍未变化。
 function Get-UndoInstanceIdentity {

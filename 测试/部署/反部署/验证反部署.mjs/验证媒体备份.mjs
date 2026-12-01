@@ -148,15 +148,16 @@ clear_business_data
     const dir = fixture(platform + '-checkpoint');
     fs.writeFileSync(path.join(dir, 'outside'), 'unrelated');
     fs.writeFileSync(path.join(dir, 'Operation/database-backup.path'), path.join(dir, 'outside') + '\n');
+    const recorded = fs.readFileSync(path.join(dir, 'Operation/database-backup.path'));
+    // 先测试备份，否则清零的阶段记录会让续跑跳过备份检查。
+    assert.notEqual(invoke(shell, module, dir, 'backup_business_data\n').status, 0);
+    assert.deepEqual(fs.readFileSync(path.join(dir, 'Operation/database-backup.path')), recorded);
+    assert.ok(fs.existsSync(path.join(dir, 'Data/snapshot.enc')));
     const result = invoke(shell, module, dir, 'clear_business_data\n');
     assert.notEqual(result.status, 0);
     assert.ok(fs.existsSync(path.join(dir, 'Data/snapshot.enc')));
     assert.ok(!fs.existsSync(path.join(dir, 'clear-reference')));
     assert.equal(fs.readFileSync(path.join(dir, 'outside'), 'utf8'), 'unrelated');
-    const recorded = fs.readFileSync(path.join(dir, 'Operation/database-backup.path'));
-    assert.notEqual(invoke(shell, module, dir, 'backup_business_data\n').status, 0);
-    assert.deepEqual(fs.readFileSync(path.join(dir, 'Operation/database-backup.path')), recorded);
-    assert.ok(fs.existsSync(path.join(dir, 'Data/snapshot.enc')));
   });
   check(platform + ' 子级/重复/非法摘要拒绝', () => {
     const dir = fixture(platform + '-parser');

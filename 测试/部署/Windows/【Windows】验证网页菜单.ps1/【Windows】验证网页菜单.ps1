@@ -350,12 +350,13 @@ function New-FakeProcess {
     param([bool]$Exited = $true, [int]$Code = 0)
     $process = [pscustomobject]@{ HasExited = $Exited; ExitCode = $Code; Released = $false }
     $process | Add-Member ScriptMethod WaitForExit { param($Timeout) return $this.HasExited }
+    $process | Add-Member ScriptMethod Kill { $this.HasExited = $true }
     return $process
 }
 # 假会话只读写夹具，注入fzf结果并记录与真实函数交互的边界。
 function New-FakeSession {
     $session = [pscustomobject]@{
-        MenuResult = "`nlocal|本机地址｜http://127.0.0.1:18098/`n"
+        MenuResult = "`nlocal|本机｜用户／工程师工作台｜http://127.0.0.1:18098/`n"
         MenuExitCode = 0
         MenuWait = $false
         Menus = (New-Object 'Collections.Generic.List[object]')
@@ -380,7 +381,8 @@ function New-FakeSession {
         $this.CheckCount += 1
         if ($this.CheckCount -ge 3) {
             if ($this.Death -eq 'backend') { $script:Backend.HasExited = $true }
-            if ($this.Death -eq 'tunnel') { $script:Tunnel.HasExited = $true }
+            if ($this.Death -eq 'tunnel' -and $script:Tunnel) { $script:Tunnel.HasExited = $true }
+            if ($this.Death -eq 'tunnel' -and $this.CheckCount -ge 5) { $script:Backend.HasExited = $true }
         }
     }
     $session | Add-Member ScriptMethod Dispose {
@@ -424,26 +426,70 @@ function Invoke-MenuFixture {
     Start-BrowserMenu $Address
     Complete-BrowserMenu $Address
 }
+# 分开验证默认信任链、初次不可信及服务器 HTTP 上游。
+function Invoke-WebsiteTrustCases {
+    $originalSsh = $env:SSH_CONNECTION
+    $originalRoot = $env:SystemRoot
+    $originalMode = $script:Selection
+    $env:SSH_CONNECTION = $null
+    $env:SystemRoot = $script:testRoot
+    try {
+        function Invoke-DependencyCapture {
+            param([string]$File, [string[]]$Arguments, [hashtable]$Environment, [int]$TimeoutSeconds)
+            $script:WebsiteProbeCount += 1
+            Assert-Test ($File -like '*/System32/curl.exe' -or $File -like '*\System32\curl.exe') '官网探测未使用 Windows 系统 curl。'
+            Assert-Test ($Arguments[0] -ceq '--disable' -and $Arguments -contains '=https' -and
+                $Arguments -notcontains '--cacert' -and $Arguments -notcontains '-k' -and
+                $Arguments[-1] -ceq 'https://127.0.0.1:18098/website/' -and $TimeoutSeconds -gt 0) '官网探测未使用严格且有界的 HTTPS。'
+            Assert-Test ($Environment.ContainsKey('CURL_CA_BUNDLE') -and $null -eq $Environment.CURL_CA_BUNDLE) '探测继承了自定义 CA。'
+            return [pscustomobject]@{ code = $script:WebsiteProbeCode; text = '200' }
+        }
+
+        Reset-BrowserFixture
+        $script:Selection = 'private'
+        $script:WebsiteProbeCount = 0
+        $script:WebsiteProbeCode = 60
+        Open-DeploymentWebsite
+        Assert-Test ($script:WebsiteProbeCount -eq 1 -and $script:OpenedUrls.Count -eq 0 -and
+            (Get-Content -LiteralPath $script:LogFile -Raw -Encoding UTF8).Contains('浏览器信任尚未验证')) '不可信官网进入浏览器或未显示配置指引。'
+        Pass-Test 'private-ca-rejected'
+
+        $script:WebsiteProbeCode = 0
+        Open-DeploymentWebsite
+        Assert-Test ($script:WebsiteProbeCount -eq 2 -and $script:OpenedUrls.Count -eq 1 -and
+            $script:OpenedUrls[0] -ceq 'https://127.0.0.1:18098/website/') '受信 HTTPS 官网未打开一次。'
+        Pass-Test 'trusted-https-opens'
+
+        $script:Selection = 'server'
+        Open-DeploymentWebsite
+        Assert-Test ($script:WebsiteProbeCount -eq 2 -and $script:OpenedUrls.Count -eq 1) '服务器 HTTP 上游进入浏览器。'
+        Pass-Test 'server-http-skips-auto-open'
+    } finally {
+        $script:Selection = $originalMode
+        $env:SSH_CONNECTION = $originalSsh
+        $env:SystemRoot = $originalRoot
+    }
+}
 # 验证连续选择、打开失败、取消、服务退出及取消异常的清理边界。
 function Invoke-BrowserSuite {
     $public = 'https://fixture-only-browser-menu.trycloudflare.com'
     $local = 'http://127.0.0.1:18098/'
     Reset-BrowserFixture
-    Invoke-MenuFixture $public ("`npublic|公网地址｜" + $public + "`n")
-    Invoke-MenuFixture $public ("`nlocal|本机地址｜" + $local + "`n")
-    Assert-Test ($script:OpenedUrls.Count -eq 2 -and $script:OpenedUrls[0] -ceq $public -and $script:OpenedUrls[1] -ceq $local) '公网／本机映射或连续选择失败。'
+    Invoke-MenuFixture $public ("`npublic|公网｜用户／工程师工作台｜" + $public + "/`n")
+    Invoke-MenuFixture $public ("`nlocal|本机｜用户／工程师工作台｜" + $local + "`n")
+    Assert-Test ($script:OpenedUrls.Count -eq 2 -and $script:OpenedUrls[0] -ceq ($public + '/') -and $script:OpenedUrls[1] -ceq $local) '公网／本机映射或连续选择失败。'
     Assert-Test ($null -eq $script:BrowserMenu -and -not $script:BrowserMenuPaused -and -not $script:Backend.HasExited) '打开后没有返回可重选状态或停止了后端。'
     Pass-Test 'public-local-repeat'
 
     Reset-BrowserFixture
     $script:FailOpen = $true
-    Invoke-MenuFixture $public ("`npublic|公网地址｜" + $public + "`n")
-    Invoke-MenuFixture $public ("`nlocal|本机地址｜" + $local + "`n")
+    Invoke-MenuFixture $public ("`npublic|公网｜用户／工程师工作台｜" + $public + "/`n")
+    Invoke-MenuFixture $public ("`nlocal|本机｜用户／工程师工作台｜" + $local + "`n")
     Assert-Test ($script:OpenedUrls.Count -eq 2 -and -not $script:BrowserMenuPaused -and -not $script:Backend.HasExited) '浏览器失败后无法继续选择或中断服务。'
     Pass-Test 'open-failure-retry'
 
     foreach ($case in @(
-        @{ Name = 'escape-pauses'; Result = "esc`npublic|公网地址｜$public`n"; Code = 0 },
+        @{ Name = 'escape-pauses'; Result = "esc`npublic|公网｜用户／工程师工作台｜$public/`n"; Code = 0 },
         @{ Name = 'empty-pauses'; Result = ''; Code = 1 },
         @{ Name = 'pause-row'; Result = "`npause|收起菜单（服务继续运行，回车再选）`n"; Code = 0 },
         @{ Name = 'invalid-selection'; Result = "`nlocal|http://untrusted.invalid`n"; Code = 0 },
@@ -456,9 +502,10 @@ function Invoke-BrowserSuite {
     }
 
     Reset-BrowserFixture
-    Invoke-MenuFixture '' ("`nlocal|本机地址｜" + $local + "`n")
-    Assert-Test ($script:Session.StartedItems.Count -eq 2 -and @($script:Session.StartedItems | Where-Object { $_ -like 'public|*' }).Count -eq 0) '服务器模式错误地显示公网入口。'
+    Invoke-MenuFixture '' ("`nlocal|本机｜用户／工程师工作台｜" + $local + "`n")
+    Assert-Test ($script:Session.StartedItems.Count -eq 3 -and @($script:Session.StartedItems | Where-Object { $_ -like 'public*|*' -or $_ -like 'local-website|*' }).Count -eq 0) '服务器模式错误地显示公网入口或明文官网。'
     Pass-Test 'server-only-local'
+    Invoke-WebsiteTrustCases
 
     foreach ($death in @('backend', 'tunnel')) {
         Reset-BrowserFixture
@@ -471,8 +518,13 @@ function Invoke-BrowserSuite {
         $owned = $script:Session
         $errorText = ''
         try { Watch-Deployment } catch { $errorText = $_.Exception.Message } finally { Clear-OwnedDeployment }
-        $expected = $(if ($death -eq 'backend') { '37' } else { '43' })
-        Assert-Test ($errorText.Contains($expected) -and $owned.Menus.Count -eq 1 -and $owned.Disposed -and $owned.Menus[0].Released) ('菜单等待期间服务退出未清理：' + $death)
+        Assert-Test ($errorText.Contains('37') -and $owned.Disposed -and $owned.Menus[0].Released) ('菜单等待期间后端退出未清理：' + $death)
+        if ($death -eq 'tunnel') {
+            Assert-Test ($owned.Menus.Count -eq 2 -and @($owned.StartedItems | Where-Object { $_ -like 'public*|*' }).Count -eq 0) '隧道退出后应保留本机菜单并撤销公网项。'
+            Assert-Test ((Get-Content -LiteralPath $script:LogFile -Raw -Encoding UTF8).Contains('本机服务继续运行')) '缺少隧道失败后的本机可用状态。'
+        } else {
+            Assert-Test ($owned.Menus.Count -eq 1) '后端退出后不再启动菜单。'
+        }
         Pass-Test ('waiting-' + $death + '-exit')
     }
 

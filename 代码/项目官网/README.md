@@ -19,7 +19,7 @@
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、部署 <a href="#前言">🔼</a> <a href="#🔚">🔽</a></span><!-- jobs-toc:heading-end -->
 
-通过[平台部署入口](../../部署/README.md#deployment-shortcuts)启动 Go 服务。服务启动时读取官网的 HTML、CSS 和配图，并在同源的 `/website/` 发布。每次重新部署会加载本次源码。官网未用到业务数据或第三方脚本，管理后台继续由原服务鉴权。
+通过[平台部署入口](../../部署/README.md#deployment-shortcuts)启动 Go 服务。服务启动时读取官网的 HTML、CSS 和配图，并在同源的 `/website/` 发布。本地测试通过本轮 HTTPS 地址访问，正式部署使用配置好的 HTTPS 代理域名。每次重新部署会加载本次源码。官网未用到业务数据或第三方脚本，管理后台继续由原服务鉴权。[浏览器证书信任](../../部署/README.md#local-debug-tls)
 
 官网配图为本项目生成的维修现场示意照片，存于 `technician.jpg`，页面无需下载外链图片。
 

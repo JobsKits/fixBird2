@@ -674,6 +674,100 @@ function Show-ReadOnlyPlan {
         sideEffects = 'none: 不联网、不写配置或日志、不执行版本探针、不启动进程'
     } | ConvertTo-Json -Depth 5
 }
+function Test-JobsDeployUrlColor {
+    param([Collections.IDictionary]$Capabilities = $null)
+    if ($null -eq $Capabilities) {
+        try {
+            $environment = [Environment]::GetEnvironmentVariables('Process')
+            $Capabilities = @{ HostName = $Host.Name; InputRedirected = [Console]::IsInputRedirected; OutputRedirected = [Console]::IsOutputRedirected;
+                               ErrorRedirected = [Console]::IsErrorRedirected; NoColorPresent = $environment.Contains('NO_COLOR');
+                               PlainOutput = $env:PLAIN_OUTPUT; Term = $env:TERM; Windows = ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT); VirtualTerminal = $false; SourceTree = ($env:IS_SOURCETREE_RUNTIME -eq '1') }
+            if ($null -ne $Host.UI.PSObject.Properties['SupportsVirtualTerminal']) { $Capabilities.VirtualTerminal = $Host.UI.SupportsVirtualTerminal }
+            foreach ($key in $environment.Keys) { if ([string]$key -match '^(?i:SOURCE_?TREE)') { $Capabilities.SourceTree = $true; break } }
+        } catch { return $false }
+    }
+    return ($Capabilities.HostName -eq 'ConsoleHost' -and -not $Capabilities.InputRedirected -and -not $Capabilities.OutputRedirected -and
+            -not $Capabilities.ErrorRedirected -and -not $Capabilities.NoColorPresent -and $Capabilities.PlainOutput -ne '1' -and
+            $Capabilities.Term -ine 'dumb' -and (-not [string]::IsNullOrEmpty($Capabilities.Term) -or ($Capabilities.Contains('Windows') -and $Capabilities.Windows)) -and -not $Capabilities.SourceTree -and $Capabilities.VirtualTerminal)
+}
+# 仅用于终端URL展示，不改变调用者数据。
+function Get-JobsUrlRanges {
+    param([string]$Text)
+    $pattern = '[A-Za-z][A-Za-z0-9+.-]*://[^\s<>"''\x1b]+'
+    $punctuation = '，。；：！？、（）【】《》「」『』“”‘’｜'
+    $offset = 0
+    while ($offset -lt $Text.Length) {
+        $match = [regex]::Match($Text.Substring($offset), $pattern)
+        if (-not $match.Success) { break }
+        $start = $offset + $match.Index
+        $url = $match.Value
+        foreach ($mark in $punctuation.ToCharArray()) {
+            $at = $url.IndexOf($mark)
+            if ($at -ge 0) { $url = $url.Substring(0, $at) }
+        }
+        while ($url.Length) {
+            $last = $url.Substring($url.Length - 1, 1)
+            $unmatched = $false
+            foreach ($pair in @(@('(', ')'), @('[', ']'), @('{', '}'))) {
+                if ($last -eq $pair[1] -and ([regex]::Matches($url, [regex]::Escape($pair[1]))).Count -gt ([regex]::Matches($url, [regex]::Escape($pair[0]))).Count) { $unmatched = $true }
+            }
+            if ('. , ; : ! ?'.Split(' ') -contains $last -or $unmatched) { $url = $url.Substring(0, $url.Length - 1) }
+            else { break }
+        }
+        [pscustomobject]@{ Start = $start; End = $start + $url.Length }
+        $offset = $start + $url.Length
+    }
+}
+# 仅用于终端URL展示，不改变调用者数据。
+function Format-JobsUrlText {
+    param([AllowEmptyString()][string]$Text, [switch]$Color)
+    $control = '\x1b\][^\x1b\x07]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]'
+    $sgr = '\x1b\[[0-9;:]*m'
+    $value = [regex]::Replace($Text, $control, {
+        param($match)
+        if ($Color -and $match.Value -match ('^' + $sgr + '$')) { return $match.Value }
+        return ''
+    })
+    if (-not $Color) { return $value }
+    $styles = @{}; $visible = New-Object Text.StringBuilder; $offset = 0
+    foreach ($match in [regex]::Matches($value, $sgr)) {
+        [void]$visible.Append($value.Substring($offset, $match.Index - $offset))
+        $index = $visible.Length
+        if (-not $styles.ContainsKey($index)) { $styles[$index] = '' }
+        $styles[$index] += $match.Value
+        $offset = $match.Index + $match.Length
+    }
+    [void]$visible.Append($value.Substring($offset))
+    $plain = $visible.ToString(); $starts = @{}; $ends = @{}
+    foreach ($range in @(Get-JobsUrlRanges $plain)) { $starts[$range.Start] = $true; $ends[$range.End - 1] = $true }
+    $escape = [string][char]27; $active = ''; $inUrl = $false; $output = New-Object Text.StringBuilder
+    for ($index = 0; $index -le $plain.Length; $index++) {
+        if ($styles.ContainsKey($index)) {
+            $tokens = $styles[$index]; [void]$output.Append($tokens)
+            foreach ($match in [regex]::Matches($tokens, $sgr)) {
+                $token = $match.Value; $code = $token.Substring(2, $token.Length - 3)
+                $fields = $code.Split(';'); $reset = $code -eq ''
+                for ($item = 0; $item -lt $fields.Count; $item++) {
+                    if ($fields[$item] -eq '0') { $reset = $true }
+                    if (@('38', '48', '58') -contains $fields[$item] -and $item + 1 -lt $fields.Count) {
+                        if ($fields[$item + 1] -eq '2') { $item += 4 }
+                        elseif ($fields[$item + 1] -eq '5') { $item += 2 }
+                    }
+                }
+                if ($reset) { $active = '' }
+                $active += $token
+            }
+            if ($inUrl) { [void]$output.Append($escape + '[32;4m') }
+        }
+        if ($index -eq $plain.Length) { break }
+        if ($starts.ContainsKey($index)) { [void]$output.Append($escape + '[32;4m'); $inUrl = $true }
+        [void]$output.Append($plain[$index])
+        if ($ends.ContainsKey($index)) { [void]$output.Append($escape + '[0m' + $active); $inUrl = $false }
+    }
+    return $output.ToString()
+}
+# 仅用于终端URL展示，不改变调用者数据。
+
 # 脱敏后同步写终端与本次日志，不记录邮箱、令牌或数据库连接串。
 function Write-DeployLog {
     param([string]$Message, [string]$Level = 'INFO', [switch]$Emphasize)
@@ -681,18 +775,18 @@ function Write-DeployLog {
     $safe = [regex]::Replace($safe, '(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}', '[邮箱已隐藏]')
     $safe = [regex]::Replace($safe, '(?i)(password|authtoken|token|secret|dsn)\s*[=:]\s*\S+', '$1=[已隐藏]')
     $line = ('[{0}] {1}' -f $Level, $safe)
-    $colorAllowed = -not [Console]::IsOutputRedirected -and -not (Test-Path Env:NO_COLOR) -and $env:TERM -ne 'dumb'
-    if ($Emphasize -and $colorAllowed -and $Host.UI.PSObject.Properties['SupportsVirtualTerminal'] -and $Host.UI.SupportsVirtualTerminal) {
-        Write-Host (([string][char]27) + '[1;31m' + $line + ([string][char]27) + '[0m')
-    } elseif ($Emphasize -and $colorAllowed) {
-        Write-Host $line -ForegroundColor Red
-    } elseif ($Emphasize) {
-        [Console]::WriteLine($line)
+    $plain = Format-JobsUrlText $line
+    if (Test-JobsDeployUrlColor) {
+        $escape = [string][char]27
+        $style = if ($Emphasize -or $Level -eq 'ERROR') { $escape + '[1;31m' }
+                 elseif ($Level -eq 'SUCCESS') { $escape + '[1;32m' }
+                 else { '' }
+        [Console]::WriteLine((Format-JobsUrlText ($style + $line + $escape + '[0m') -Color))
     } else {
-        Write-Host $line
+        Write-Host $plain
     }
     if ($script:LogFile) {
-        [IO.File]::AppendAllText($script:LogFile, $line + [Environment]::NewLine, (New-Object Text.UTF8Encoding($false)))
+        [IO.File]::AppendAllText($script:LogFile, $plain + [Environment]::NewLine, (New-Object Text.UTF8Encoding($false)))
     }
 }
 # 在任何写入前显示用途并等待回车，EOF与非交互输入均不作为同意。
@@ -1378,7 +1472,7 @@ function Ensure-DeploymentTool {
         Move-Item -LiteralPath $cache -Destination ($cache + '.invalid-' + [Guid]::NewGuid().ToString('N'))
     }
     Move-Item -LiteralPath $staging -Destination $cache
-    Write-DeployLog ("工具就绪｜" + $Tool + ' ' + $asset.version + '，官方来源与SHA256校验通过。')
+    Write-DeployLog ("工具就绪｜" + $Tool + ' ' + $asset.version + '，官方来源与SHA256校验通过。') 'SUCCESS'
     return $executable
 }
 # 使用本次Job Object启动解析器/探针，输出只保留在本轮私有日志。
@@ -1792,7 +1886,7 @@ function Wait-OwnedBuild {
     $null = $Process.WaitForExit(2000)
     $script:Session.CheckLogHealth()
     if ($Process.ExitCode -ne 0) { throw "Go构建失败，退出码$($Process.ExitCode)；查看本次脱敏build.log，不启动旧产物。" }
-    Write-DeployLog ('完成｜' + $Stage + '｜用时 ' + [int][Math]::Floor($clock.Elapsed.TotalSeconds) + ' 秒。')
+    Write-DeployLog ('完成｜' + $Stage + '｜用时 ' + [int][Math]::Floor($clock.Elapsed.TotalSeconds) + ' 秒。') 'SUCCESS'
 }
 # 构建当前源码至本次运行目录，成功后才启动。
 function Build-Workbench {
@@ -1865,7 +1959,7 @@ function Wait-WorkbenchHealth {
         throw '30秒内未确认本次后端健康，拒绝启动公网隧道。'
     }
     Confirm-PublicPages (Get-LocalUrl)
-    Write-DeployLog '本次后端与工作台、管理端和项目官网检查通过，监听PID已核对。'
+    Write-DeployLog '本次后端与工作台、管理端和项目官网检查通过，监听PID已核对。' 'SUCCESS'
 }
 function Initialize-LocalTls {
     param([string]$Binary)
@@ -1919,7 +2013,7 @@ function Confirm-LanHealth {
     $owners = @(Get-NetTCPConnection -State Listen -LocalAddress $parts[0] -LocalPort ([int]$parts[1]) -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess)
     if ($owners -notcontains $script:Backend.Id) { throw '局域网 HTTPS 监听归属不匹配，未发布手机地址。' }
     Confirm-PublicPages $script:LanUrl
-    Write-DeployLog '局域网 HTTPS 健康通过；仅当前同网地址，无隧道。'
+    Write-DeployLog '局域网 HTTPS 健康通过；仅当前同网地址，无隧道。' 'SUCCESS'
 }
 # 使用部署已准备的Go构建独立锁定模块，二维码辅助失败不阻止业务启动。
 function Build-AccessQr {
@@ -1969,7 +2063,11 @@ function Show-AccessQr {
     $local = Get-LocalUrl
     Write-DeployLog ('仅本机地址｜用户／工程师工作台｜' + $local + '/')
     Write-DeployLog ('仅本机地址｜管理端｜' + $local + '/admin/；手机不可通过回环地址访问。')
-    Write-DeployLog ('仅本机地址｜项目官网｜' + $local + '/website/')
+    if ($local.StartsWith('https://', [StringComparison]::Ordinal)) {
+        Write-DeployLog ('仅本机地址｜项目官网｜' + $local + '/website/')
+    } else {
+        Write-DeployLog '服务器官网使用部署方配置的正式 HTTPS 代理地址。'
+    }
     if ($script:LocalCaDirectory) {
         $publicCa = Join-Path $script:RunDirectory 'lan-tls\root-ca.cer'
         Write-DeployLog ('浏览器或手机首次使用前请信任本部署专用根证书｜' + $publicCa)
@@ -1991,8 +2089,9 @@ function Show-AccessQr {
         $lines = @(& $script:QrBinary @arguments 2>&1)
         if ($LASTEXITCODE -ne 0) { throw '二维码工具返回失败。' }
         foreach ($line in $lines) {
-            Write-Host ([string]$line)
-            $plain = [regex]::Replace([string]$line, ([string][char]27) + '\[[0-9;]*m', '')
+            if (Test-JobsDeployUrlColor) { [Console]::WriteLine((Format-JobsUrlText ([string]$line) -Color)) }
+            else { Write-Host (Format-JobsUrlText ([string]$line)) }
+            $plain = Format-JobsUrlText ([string]$line)
             [IO.File]::AppendAllText($script:LogFile, $plain + [Environment]::NewLine, (New-Object Text.UTF8Encoding($false)))
         }
         $page = Join-Path $output 'index.html'
@@ -2031,7 +2130,9 @@ function Start-BrowserMenu {
     $local = Get-LocalUrl
     $script:BrowserItems += 'local|本机｜用户／工程师工作台｜' + $local + '/'
     $script:BrowserItems += 'local-admin|本机管理端｜' + $local + '/admin/'
-    $script:BrowserItems += 'local-website|本机项目官网｜' + $local + '/website/'
+    if ($local.StartsWith('https://', [StringComparison]::Ordinal)) {
+        $script:BrowserItems += 'local-website|本机项目官网｜' + $local + '/website/'
+    }
     if ($script:QrPage) { $script:BrowserItems += 'qr|打开扫码页面（各端二维码与原始URL）' }
     $script:BrowserItems += 'pause|收起菜单（服务继续运行，回车再选）'
     $inputPath = Join-Path $script:RunDirectory 'browser-links.txt'
@@ -2089,14 +2190,59 @@ function Complete-BrowserMenu {
         'local-website' { (Get-LocalUrl) + '/website/' }
         'qr' { $script:QrPage }
     }
+    Open-DeploymentPage $url
+}
+# 服务就绪使用实例 CA；自动打开还须通过部署机的默认信任链。
+function Open-DeploymentWebsite {
+    if (![Environment]::UserInteractive -or $env:SSH_CONNECTION) { return }
+    $url = (Get-LocalUrl) + '/website/'
+    if (!$url.StartsWith('https://', [StringComparison]::Ordinal)) { return }
     try {
-        Start-Process -FilePath $url -ErrorAction Stop
-        Write-DeployLog ('已交给默认浏览器打开：' + $url + '；可继续选择其它地址。')
+        $curl = Join-Path $env:SystemRoot 'System32/curl.exe'
+        $arguments = @('--disable', '--proto', '=https', '--noproxy', '*', '--fail', '--silent', '--show-error',
+                       '--connect-timeout', '2', '--max-time', '5', '--output', 'NUL', '--write-out', '%{http_code}', $url)
+        $environment = @{ CURL_CA_BUNDLE = $null; SSL_CERT_FILE = $null; SSL_CERT_DIR = $null }
+        $result = Invoke-DependencyCapture $curl $arguments $environment 9
+        if ($result.code -eq 0 -and $result.text.Trim() -ceq '200') {
+            Open-DeploymentPage $url
+            return
+        }
+    } catch [OperationCanceledException] {
+        throw
     } catch {
-        Write-DeployLog ('未能打开网页：' + $url + '；服务继续运行，可在菜单中重选。') 'WARN'
+        # 探测失败保留已通过健康检查的服务及后续菜单。
+    }
+    Write-DeployLog ('浏览器信任尚未验证；首次访问请核对上方调试 CA 指纹，按浏览器说明信任后，从菜单打开：' + $url) 'WARN'
+}
+function Open-DeploymentPage([string]$Url) {
+    try {
+        Start-Process -FilePath $Url -ErrorAction Stop
+        Write-DeployLog ('已交给默认浏览器打开：' + $Url + '；可继续选择其它地址。')
+    } catch {
+        Write-DeployLog ('未能打开网页：' + $Url + '；服务继续运行，可复制地址或在菜单中重选。') 'WARN'
     }
 }
 # 监测服务与异步网页菜单，服务退出由finally回收本次进程树。
+# 撤销本轮公网入口与旧二维码，保留通过健康检查的本机服务。
+function Disable-FailedTunnel {
+    param([string]$Reason)
+    if ($script:Tunnel) {
+        if (-not $script:Tunnel.HasExited) { $script:Tunnel.Kill() }
+        if (-not $script:Tunnel.WaitForExit(2000)) { throw '穿透进程未能安全退出，停止本次会话。' }
+        $script:Tunnel = $null
+    }
+    if ($script:BrowserMenu) {
+        if (-not $script:BrowserMenu.HasExited) { $script:BrowserMenu.Kill() }
+        $null = $script:BrowserMenu.WaitForExit(2000)
+        $script:Session.ReleaseMenu($script:BrowserMenu)
+        $script:BrowserMenu = $null
+    }
+    Show-AccessQr ''
+    Write-DeployLog ('公网穿透不可用｜' + $Reason + '；本机服务继续运行。查看 tunnel.log，可先使用本机地址，重新部署可重试穿透。') 'WARN'
+    Write-DeployLog '关闭此运行终端，服务将结束' 'WARN' -Emphasize
+    Complete-DeployTiming
+}
+
 function Watch-Deployment {
     $shownAddress = $null
     $timeout = 45
@@ -2120,7 +2266,9 @@ function Watch-Deployment {
         if ($script:Tunnel) {
             if ($script:Tunnel.HasExited) {
                 $null = $script:Tunnel.WaitForExit(2000)
-                throw "本次隧道已退出，退出码$($script:Tunnel.ExitCode)；停止本次后端。"
+                Disable-FailedTunnel "穿透进程已退出（退出码$($script:Tunnel.ExitCode)）"
+                $shownAddress = $null
+                continue
             }
             $currentAddress = Show-QuickTunnelAddress
             if ($currentAddress -and $currentAddress -cne $shownAddress) {
@@ -2138,7 +2286,9 @@ function Watch-Deployment {
             }
             if (-not $shownAddress) { $tunnelReport = Write-WaitProgress '等待公网穿透地址' $tunnelClock $tunnelReport }
             if (-not $shownAddress -and [DateTime]::UtcNow -gt $addressDeadline) {
-                throw "隧道在$timeout秒内未生成实际公网地址；停止本次后端和隧道，查看tunnel.log。"
+                Disable-FailedTunnel "$timeout 秒内未取得实际公网地址"
+                $shownAddress = $null
+                continue
             }
         }
         if (-not $script:Tunnel -or $shownAddress) {
@@ -2195,18 +2345,23 @@ function Start-SelectedDeployment {
     Clear-LocalPrivateKey
     Show-AccessQr ''
     if ($script:Selection -eq 'local') {
-        $configFile = Join-Path $script:RunDirectory 'quick-empty.yml'
-        [IO.File]::WriteAllText($configFile, '{}' + [Environment]::NewLine, (New-Object Text.UTF8Encoding($false)))
-        $arguments = @('tunnel', '--config', $configFile, '--no-autoupdate', '--url', (Get-LocalUrl), '--origin-ca-pool', (Join-Path $script:LocalCaDirectory 'root-ca.pem'))
-        if (-not $script:PublicDemo) { $arguments += @('--allowed-mail', $script:AllowedMail) }
-        $script:Tunnel = Start-OwnedProcess $cloudflared $arguments (Get-ToolProbeEnvironment 'cloudflared') 'tunnel.log'
-        Register-DeploymentProcess $script:Tunnel 'tunnel'
-        Write-DeployLog $(if ($script:PublicDemo) { '已按PUBLIC确认启用合成数据公开联调；禁止真实资料。' } else { '已启用邮箱PIN受限浏览器演示；原生App不适用。' })
+        try {
+            $configFile = Join-Path $script:RunDirectory 'quick-empty.yml'
+            [IO.File]::WriteAllText($configFile, '{}' + [Environment]::NewLine, (New-Object Text.UTF8Encoding($false)))
+            $arguments = @('tunnel', '--config', $configFile, '--no-autoupdate', '--url', (Get-LocalUrl), '--origin-ca-pool', (Join-Path $script:LocalCaDirectory 'root-ca.pem'))
+            if (-not $script:PublicDemo) { $arguments += @('--allowed-mail', $script:AllowedMail) }
+            $script:Tunnel = Start-OwnedProcess $cloudflared $arguments (Get-ToolProbeEnvironment 'cloudflared') 'tunnel.log'
+            Register-DeploymentProcess $script:Tunnel 'tunnel'
+            Write-DeployLog $(if ($script:PublicDemo) { '已按PUBLIC确认启用合成数据公开联调；禁止真实资料。' } else { '已启用邮箱PIN受限浏览器演示；原生App不适用。' })
+        } catch {
+            Disable-FailedTunnel ('穿透启动失败：' + $_.Exception.Message)
+        }
     } else {
         Complete-DeployTiming
         if ($script:Selection -ne 'lan') { Write-DeployLog '本轮未创建隧道，仅回环运行。' }
     }
-    Write-DeployLog '停止按Ctrl+C；本次后端、隧道或入口异常退出均回收本次进程树，保留数据和密钥。'
+    Write-DeployLog '停止按 Ctrl+C；本机后端或部署入口异常退出时回收本轮进程，保留数据和密钥。'
+    Open-DeploymentWebsite
     Watch-Deployment
 }
 # 清理仅属于本次的进程句柄与独占锁，不删除数据或修改其它部署。

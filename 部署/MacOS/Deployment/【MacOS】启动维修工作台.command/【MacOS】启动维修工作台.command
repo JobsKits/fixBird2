@@ -423,6 +423,125 @@ jobs_prompt_tee() {
     fi
   done
 }
+jobs_url_format() {
+  LC_ALL=en_US.UTF-8 JOBS_UPDATE_STREAM_LOG_FILE="${3:-}" JOBS_UPDATE_STREAM_OUTPUT_FILE="${4:-}" \
+    /usr/bin/awk -v color="${1:-0}" -v lines="${2:-1}" '
+    # URL 范围只在展示文本上识别；不会改写真实请求或输出数据。
+    function urlInit() {
+      urlPattern = "[A-Za-z][A-Za-z0-9+.-]*://[^[:space:]<>\"" sprintf("%c", 39) esc "]+"
+      urlPunctuationCount = split("，|。|；|：|！|？|、|（|）|【|】|《|》|「|」|『|』|“|”|‘|’|｜", urlPunctuation, "\\|")
+    }
+    function urlCount(value, token, total, idx) {
+      total = 0
+      for (idx = 1; idx <= length(value); idx++) if (substr(value, idx, 1) == token) total++
+      return total
+    }
+    function urlTrim(value, idx, at, last) {
+      for (idx = 1; idx <= urlPunctuationCount; idx++) {
+        at = index(value, urlPunctuation[idx])
+        if (at) value = substr(value, 1, at - 1)
+      }
+      while (length(value)) {
+        last = substr(value, length(value), 1)
+        if (index(".,;:!?", last) > 0 || (last == ")" && urlCount(value, ")") > urlCount(value, "(")) ||
+            (last == "]" && urlCount(value, "]") > urlCount(value, "[")) || (last == "}" && urlCount(value, "}") > urlCount(value, "{"))) {
+          value = substr(value, 1, length(value) - 1)
+        } else break
+      }
+      return value
+    }
+    function urlClean(value, preserve, output, token, start, size) {
+      gsub(esc "\\][^" esc sprintf("%c", 7) "]*(" sprintf("%c", 7) "|" esc "\\\\)", "", value)
+      output = ""
+      while (match(value, esc "\\[[0-?]*[ -/]*[@-~]")) {
+        start = RSTART; size = RLENGTH; token = substr(value, start, size)
+        output = output substr(value, 1, start - 1)
+        if (preserve && token ~ /m$/) output = output token
+        value = substr(value, start + size)
+      }
+      return output value
+    }
+    # 保存原 SGR 的有效序列；RGB 中的零值不能误认为整体复位。
+    function urlTrack(tokens, token, code, idx, total, reset, fields) {
+      while (match(tokens, esc "\\[[0-9;:]*m")) {
+        token = substr(tokens, RSTART, RLENGTH)
+        tokens = substr(tokens, RSTART + RLENGTH)
+        code = substr(token, 3, length(token) - 3); reset = (code == "")
+        total = split(code, fields, ";")
+        for (idx = 1; idx <= total; idx++) {
+          if (fields[idx] == "0") reset = 1
+          if ((fields[idx] == "38" || fields[idx] == "48" || fields[idx] == "58") && idx < total) {
+            if (fields[idx + 1] == "2") idx += 4
+            else if (fields[idx + 1] == "5") idx += 2
+          }
+        }
+        if (reset) urlActive = ""
+        urlActive = urlActive token
+      }
+    }
+    # 用可见字符位置映射原 SGR，URL 内已有样式也会重新覆为绿下划线。
+    function urlRender(value, output, visible, rest, key, at, size, token, idx, offset, url, inURL) {
+      value = urlClean(value, color)
+      if (!color) return value
+      for (key in urlStyles) delete urlStyles[key]
+      for (key in urlStarts) delete urlStarts[key]
+      for (key in urlEnds) delete urlEnds[key]
+      visible = ""; rest = value
+      while (match(rest, esc "\\[[0-9;:]*m")) {
+        at = RSTART; size = RLENGTH; token = substr(rest, at, size)
+        visible = visible substr(rest, 1, at - 1)
+        urlStyles[length(visible) + 1] = urlStyles[length(visible) + 1] token
+        rest = substr(rest, at + size)
+      }
+      visible = visible rest; rest = visible; offset = 0
+      while (match(rest, urlPattern)) {
+        at = RSTART; size = RLENGTH; url = urlTrim(substr(rest, at, size))
+        urlStarts[offset + at] = 1; urlEnds[offset + at + length(url) - 1] = 1
+        offset += at + length(url) - 1; rest = substr(visible, offset + 1)
+      }
+      output = ""; inURL = 0
+      for (idx = 1; idx <= length(visible) + 1; idx++) {
+        if (idx in urlStyles) {
+          token = urlStyles[idx]; output = output token; urlTrack(token)
+          if (inURL) output = output esc "[32;4m"
+        }
+        if (idx > length(visible)) break
+        if (idx in urlStarts) { output = output esc "[32;4m"; inURL = 1 }
+        output = output substr(visible, idx, 1)
+        if (idx in urlEnds) { output = output esc "[0m" urlActive; inURL = 0 }
+      }
+      return output
+    }
+    BEGIN {
+      esc = sprintf("%c", 27); first = 1; urlInit()
+      logFile = ENVIRON["JOBS_UPDATE_STREAM_LOG_FILE"]
+      outputFile = ENVIRON["JOBS_UPDATE_STREAM_OUTPUT_FILE"]
+      if (logFile != "") { printf "%s", "" >> logFile; fflush(logFile) }
+      if (outputFile != "") { printf "%s", "" >> outputFile; fflush(outputFile) }
+    }
+    {
+      if (lines == 2) {
+        if (!first) printf "%s\n", urlRender(pending)
+        pending = $0; first = 0
+      } else {
+        if (!lines && !first) printf "\n"
+        if (!color || logFile != "" || outputFile != "") clean = urlClean($0, 0)
+        if (logFile != "") { print clean >> logFile; fflush(logFile) }
+        if (outputFile != "") { print clean >> outputFile; fflush(outputFile) }
+        printf "%s", (color ? urlRender($0) : clean)
+        if (lines) printf "\n"
+        fflush()
+        first = 0
+      }
+    }
+    END {
+      if (lines == 2 && !first) {
+        sub(sprintf("%c", 1) "$", "", pending)
+        printf "%s", urlRender(pending)
+      }
+    }
+  '
+}
 # JOBS_INPUT_CHOICE_STYLE_END
 
 SCRIPT_ENTRY="$0"
@@ -492,7 +611,7 @@ prepare_display_context() {
   [ -n "$PROJECT_DIR" ] || { printf '%s\n' '找不到完整维修项目：代码/项目代码/后端/后端代码/go.mod。' >&2; exit 1; }
   resolve_machine_paths
   LOG_FILE="${TMPDIR:-/tmp}/维修部署-$$.log"
-  if [ -t 1 ] && [ -n "${TERM:-}" ] && [ "${TERM:-}" != dumb ] && [ -z "${NO_COLOR+x}" ]; then OUTPUT_COLOR=1; fi
+  if [ -t 1 ] && jobs_prompt_color_ready; then OUTPUT_COLOR=1; fi
 }
 # 只读解析机器公共环境与本项目运行资料，不依赖启动工作目录。
 resolve_machine_paths() {
@@ -554,12 +673,13 @@ parse_options() {
 }
 # 将指定样式的文本显示到终端，并在日志已经建立后追加纯文本记录。
 display_line() {
-  if [ "$OUTPUT_COLOR" = 1 ]; then printf '\033[%sm%s\033[0m\n' "$1" "$2"; else printf '%s\n' "$2"; fi
+  printf '\033[%sm%s\033[0m\n' "$1" "$2" | jobs_url_format "$OUTPUT_COLOR" 1
 }
 # 向正常运行日志追加必要诊断，不输出凭据或完整环境。
 log_message() {
-  display_line "$1" "$2"
-  [ -n "$RUN_DIR" ] && printf '%s\n' "$2" >> "$LOG_FILE"
+  local log_file=''
+  if [ -n "$RUN_DIR" ]; then log_file="$LOG_FILE"; fi
+  printf '\033[%sm%s\033[0m\n' "$1" "$2" | jobs_url_format "$OUTPUT_COLOR" 1 "$log_file"
 }
 # 计时只在实际部署阶段运行，菜单与确认期间保持终端安静。
 stop_deploy_stage_timer() {
@@ -590,7 +710,7 @@ run_deploy_stage() {
   result=$?
   stop_deploy_stage_timer
   if [ "$result" = 0 ]; then
-    log_message '0;34' "完成｜${name}｜用时 $((SECONDS - started)) 秒。"
+    log_message '1;32' "完成｜${name}｜用时 $((SECONDS - started)) 秒。"
   else
     log_message '1;31' "未完成｜${name}｜用时 $((SECONDS - started)) 秒，退出码 ${result}。"
   fi
@@ -1288,8 +1408,8 @@ run_session_child() {
 wait_session_child_ready() {
   local role="$1" pid="$2" count=0
   while [ "$(cat "$RUN_DIR/child-ready-$role" 2>/dev/null)" != "$pid" ]; do
-    kill -0 "$pid" 2>/dev/null || fail "本次$role监督进程提前退出。"
-    [ "$count" -lt 100 ] || fail "本次$role监督登记超时。"
+    kill -0 "$pid" 2>/dev/null || return 1
+    [ "$count" -lt 100 ] || return 1
     sleep 0.02; count=$((count + 1))
   done
 }
@@ -1310,7 +1430,7 @@ start_and_check_backend() {
   [ -z "$LAN_ADDR" ] || assert_port_available "$LAN_ADDR"
   run_session_child backend "$WORKBENCH_BINARY" >> "$LOG_FILE" 2>&1 &
   API_PID=$!
-  wait_session_child_ready backend "$API_PID"
+  wait_session_child_ready backend "$API_PID" || fail "本次后端监督进程提前退出或登记超时。日志：$LOG_FILE"
   local count=0 url="$(loopback_url)"
   local -a trust
   trust=()
@@ -1349,11 +1469,17 @@ start_tunnel() {
     return 0
   fi
   [ "$DEPLOY_MODE" = local ] || return 0
-  printf '{}\n' > "$RUN_DIR/quick-empty.yml" || fail '无法创建本次独立Quick配置；不会改动用户cloudflared配置。'
+  if ! printf '{}\n' > "$RUN_DIR/quick-empty.yml"; then
+    disable_failed_tunnel '无法创建本次穿透配置'
+    return 0
+  fi
   run_session_child tunnel run_quick_client tunnel --config "$RUN_DIR/quick-empty.yml" --no-autoupdate \
     --url "$(loopback_url)" --origin-ca-pool "$RUN_DIR/lan-tls/root-ca.pem" --origin-server-name localhost > "$RUN_DIR/tunnel.log" 2>&1 &
   TUNNEL_PID=$!
-  wait_session_child_ready tunnel "$TUNNEL_PID"
+  if ! wait_session_child_ready tunnel "$TUNNEL_PID"; then
+    disable_failed_tunnel '穿透监督进程提前退出或登记超时'
+    return 0
+  fi
   log_message '0;34' '正在建立Quick Tunnel；无账号／域名费用，随机地址、无可用性保证，大陆网络需实测。'
 }
 # 二维码仅由独立锁定模块在本机生成；辅助功能失败不影响业务启动。
@@ -1400,7 +1526,11 @@ show_access_qr() {
   fi
   log_message '0;34' "仅本机地址｜用户／工程师工作台｜$local_url/"
   log_message '0;34' "仅本机地址｜管理端｜$local_url/admin/；手机不可通过回环地址访问。"
-  log_message '0;34' "仅本机地址｜项目官网｜$local_url/website/"
+  if [[ "$local_url" = https://* ]]; then
+    log_message '0;34' "仅本机地址｜项目官网｜$local_url/website/"
+  else
+    log_message '0;34' '服务器官网使用部署方配置的正式 HTTPS 代理地址。'
+  fi
   if [[ "$local_url" = https://* ]]; then
     log_message '0;34' "首次使用本机 HTTPS，请在钥匙串信任此调试 CA｜$RUN_DIR/lan-tls/root-ca.cer"
     if [ -f "$RUN_DIR/lan-tls/root-ca.cer" ] && ca_fingerprint="$(hash_file "$RUN_DIR/lan-tls/root-ca.cer")"; then
@@ -1425,8 +1555,7 @@ show_access_qr() {
   fi
   "$QR_BINARY" "${qr_args[@]}" --terminal-width "$width" > "$RUN_DIR/access-qr-output" 2>&1
   result=$?
-  cat "$RUN_DIR/access-qr-output"
-  LC_ALL=C awk '{gsub(sprintf("%c", 27) "\\[[0-9;]*m", ""); print}' "$RUN_DIR/access-qr-output" >> "$LOG_FILE"
+  jobs_url_format "$OUTPUT_COLOR" 1 "$LOG_FILE" < "$RUN_DIR/access-qr-output"
   if [ "$result" = 0 ] && [ -f "$output/index.html" ]; then
     QR_PAGE="$output/index.html"
     log_message '0;34' "扫码页面｜$QR_PAGE；终端二维码不完整时，用菜单打开此页；页面内SVG可离线查看。"
@@ -1451,7 +1580,9 @@ start_browser_menu() {
     fi
     printf 'local\t本机｜用户／工程师工作台｜%s/\n' "$local_url"
     printf 'local-admin\t本机管理端｜%s/admin/\n' "$local_url"
-    printf 'local-website\t本机项目官网｜%s/website/\n' "$local_url"
+    if [[ "$local_url" = https://* ]]; then
+      printf 'local-website\t本机项目官网｜%s/website/\n' "$local_url"
+    fi
     if [[ "$local_url" = https://* ]]; then
       printf 'trust\t在钥匙串中打开本机调试 CA\n'
     fi
@@ -1469,7 +1600,7 @@ start_browser_menu() {
       --expect=esc,ctrl-c --prompt='打开网页 > ' --header="$header" \
       < "$RUN_DIR/browser-links.tsv" > "$RUN_DIR/browser-selection" &
   BROWSER_MENU_PID=$!
-  wait_session_child_ready menu "$BROWSER_MENU_PID"
+  wait_session_child_ready menu "$BROWSER_MENU_PID" || fail "本次菜单监督进程提前退出或登记超时。日志：$LOG_FILE"
 }
 # 处理一次选择，浏览器打开失败也不停止服务或阻止再次选择。
 handle_browser_menu_result() {
@@ -1498,7 +1629,9 @@ handle_browser_menu_result() {
     :lan-admin) url="$LAN_URL/admin/";;
     :lan-website) url="$LAN_URL/website/";;
     :local) url="$(loopback_url)/";;
-    :local-website) url="$(loopback_url)/website/";;
+    :local-website)
+      url="$(loopback_url)/website/"
+      [[ "$url" = https://* ]] || return 0;;
     :local-admin) url="$(loopback_url)/admin/";;
     :trust) url="$RUN_DIR/lan-tls/root-ca.cer";;
     :qr) url="$QR_PAGE";;
@@ -1517,7 +1650,35 @@ handle_browser_menu_result() {
     log_message '1;31' "未能打开网页：$url；服务继续运行，可在菜单中重选。"
   fi
 }
-# 显示本次地址并监控服务及网页菜单，后端或隧道退出时回收本次子进程。
+# 隧道失败撤销公网入口；已通过验证的本机服务继续由本轮管理。
+disable_failed_tunnel() {
+  local reason="$1" started command
+  if [ -n "$TUNNEL_PID" ]; then
+    if kill -0 "$TUNNEL_PID" 2>/dev/null; then
+      local owner_id
+      owner_id="$(LC_ALL=C ps -p "$TUNNEL_PID" -o ppid= 2>/dev/null | tr -d ' ')"
+      if [ "$owner_id" = "$$" ]; then
+        started="$(LC_ALL=C ps -p "$TUNNEL_PID" -o lstart= 2>/dev/null | sed 's/^ *//')"
+        command="$(LC_ALL=C ps -p "$TUNNEL_PID" -o command= 2>/dev/null)"
+        deploy_state_stop_identity "$TUNNEL_PID" "$started" "$command" || fail '本次穿透进程未能安全退出；停止本次会话。'
+      fi
+    fi
+    wait "$TUNNEL_PID" 2>/dev/null || true
+    TUNNEL_PID=''
+  fi
+  if [ -n "$BROWSER_MENU_PID" ]; then
+    kill -TERM "$BROWSER_MENU_PID" 2>/dev/null || true
+    wait "$BROWSER_MENU_PID" 2>/dev/null || true
+    BROWSER_MENU_PID=''
+  fi
+  PUBLIC_URL=''
+  show_access_qr
+  log_message '1;33' "公网穿透不可用｜$reason；本机服务继续运行。查看 $RUN_DIR/tunnel.log；可先使用本机地址，重新部署可重试穿透。"
+  log_message '1;31' '关闭此运行终端，服务将结束'
+  finish_deploy_timing
+}
+
+# 监控本机服务及各访问入口；公网通道失败时保留本机菜单。
 monitor_processes() {
   local shown=0 elapsed=0 tunnel_started="$SECONDS" next_report=5 address result resume_menu timeout_seconds="${WB_TUNNEL_START_TIMEOUT:-45}"
   if [ "$DEPLOY_MODE" = local ]; then
@@ -1526,7 +1687,10 @@ monitor_processes() {
   fi
   while kill -0 "$API_PID" 2>/dev/null; do
     if [ -n "$TUNNEL_PID" ]; then
-      kill -0 "$TUNNEL_PID" 2>/dev/null || fail "穿透进程退出，将停止本次后端。日志：$RUN_DIR/tunnel.log"
+      if ! kill -0 "$TUNNEL_PID" 2>/dev/null; then
+        disable_failed_tunnel '穿透进程已退出'
+        continue
+      fi
       address="$(grep -Eo 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' "$RUN_DIR/tunnel.log" 2>/dev/null | tail -1)"
       if [ -n "$address" ] && [ "$address" != "$PUBLIC_URL" ]; then
         if [ -n "$BROWSER_MENU_PID" ]; then kill -TERM "$BROWSER_MENU_PID" 2>/dev/null || true; wait "$BROWSER_MENU_PID" 2>/dev/null || true; BROWSER_MENU_PID=''; fi
@@ -1543,10 +1707,13 @@ monitor_processes() {
           log_message '0;36' "进行中｜等待公网穿透地址｜已用 $elapsed 秒；Ctrl+C 取消。"
           next_report=$((next_report + 5))
         fi
-        [ "$elapsed" -lt "$timeout_seconds" ] || fail "未取得公网入口，停止本次会话；查看$RUN_DIR/tunnel.log。"
+        if [ "$elapsed" -ge "$timeout_seconds" ]; then
+          disable_failed_tunnel "$timeout_seconds 秒内未取得公网入口"
+          continue
+        fi
       fi
     fi
-    if [ "$DEPLOY_MODE" != local ] || [ "$shown" = 1 ]; then
+    if [ -z "$TUNNEL_PID" ] || [ "$shown" = 1 ]; then
       if [ -n "$BROWSER_MENU_PID" ]; then
         if ! kill -0 "$BROWSER_MENU_PID" 2>/dev/null; then handle_browser_menu_result; fi
       elif [ "$BROWSER_MENU_PAUSED" = 1 ]; then
@@ -1862,6 +2029,21 @@ deploy_state_finish() {
   fi
 }
 
+open_deployment_website() {
+  [[ -z "${SSH_CONNECTION:-}" && "$(/usr/bin/stat -f %u /dev/console)" == "$EUID" ]] || return 0
+  local url="$(loopback_url)/website/" http_code
+  [[ "$url" = https://* ]] || return 0
+  # 服务就绪使用实例 CA；自动打开还须通过部署机的默认信任链。
+  if ! http_code="$(unset CURL_CA_BUNDLE SSL_CERT_FILE SSL_CERT_DIR
+    /usr/bin/curl --disable --proto '=https' --noproxy '*' --fail --silent --show-error \
+      --connect-timeout 2 --max-time 5 --output /dev/null --write-out '%{http_code}' "$url" 2>> "$LOG_FILE")" ||
+     [ "$http_code" != 200 ]; then
+    log_message '1;31' "浏览器信任尚未验证；首次访问请核对上方调试 CA 指纹，按浏览器说明信任后，从菜单打开：$url"
+    return 0
+  fi
+  open "$url" 2>> "$LOG_FILE" || log_message '1;31' "未能打开项目官网，请复制：$url"
+}
+
 # 编排正常交互、机器环境工具准备、构建和受控生命周期。
 main() {
   show_script_intro_and_wait "$@" # 先展示影响并确认，检查和计划保持只读。
@@ -1894,6 +2076,7 @@ main() {
   show_access_qr # 回环入口明确仅本机；公网地址就绪后自动重生成。
   start_tunnel # 仅已确认本地公开演示时建立隧道。
   [ "$DEPLOY_MODE" = local ] || finish_deploy_timing
+  open_deployment_website
   monitor_processes # 监控本次子进程并在结束时清理。
 }
 

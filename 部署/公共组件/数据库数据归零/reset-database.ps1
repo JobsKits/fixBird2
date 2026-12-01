@@ -138,26 +138,210 @@ function Invoke-ResetDatabase {
     }
 }
 
+function Invoke-ResetDatabaseGo {
+    param([string]$Go, [string]$Arguments, [hashtable]$Environment, [string]$Source)
+    $building = [bool]$Source
+    $info = New-Object Diagnostics.ProcessStartInfo
+    $info.FileName = $Go
+    $info.Arguments = $Arguments
+    if ($building) { $info.WorkingDirectory = $Source }
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    foreach ($name in $Environment.Keys) {
+        if ($null -eq $Environment[$name]) { $info.EnvironmentVariables.Remove($name) }
+        else { $info.EnvironmentVariables[$name] = $Environment[$name] }
+    }
+    $process = New-Object Diagnostics.Process
+    $process.StartInfo = $info
+    $started = $false
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $nextUpdate = 10
+    try {
+        if (-not $process.Start()) { return }
+        $started = $true
+        $stdout = $process.StandardOutput.ReadToEndAsync()
+        $stderr = $process.StandardError.ReadToEndAsync()
+        while (-not $process.WaitForExit(250)) {
+            if (-not $building -and $clock.Elapsed.TotalSeconds -ge 8) { return }
+            if ($clock.Elapsed.TotalSeconds -ge $nextUpdate) {
+                Write-Host "正在构建归零工具｜已用 ${nextUpdate} 秒。"
+                $nextUpdate += 10
+            }
+        }
+        $output = $stdout.GetAwaiter().GetResult()
+        $null = $stderr.GetAwaiter().GetResult()
+        return @{ Code = $process.ExitCode; Text = $output.Trim() }
+    } catch [ComponentModel.Win32Exception] {
+        if ($building) { throw '无法启动 Go 进行归零工具构建，已保留数据。' }
+    } finally {
+        try {
+            if ($started -and -not $process.HasExited) {
+                if ($building -and [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
+                    & (Join-Path ([Environment]::SystemDirectory) 'taskkill.exe') '/PID' ([string]$process.Id) '/T' '/F' *> $null
+                }
+                if (-not $process.HasExited) { $process.Kill() }
+                if (-not $process.WaitForExit(5000)) { throw '未能停止本次 Go 构建。' }
+            }
+        } finally { $process.Dispose() }
+    }
+}
+
+function Get-LockedResetDatabaseGo {
+    param([string]$Directory, [string]$Architecture, [version]$Minimum)
+    $manifest = Join-Path $script:ProjectRoot '部署\deploy-tools.lock.tsv'
+    Assert-NoReparsePoint $manifest
+    $assets = @(Import-Csv -LiteralPath $manifest -Delimiter "`t" | Where-Object {
+        $_.tool -ceq 'go' -and $_.os -ceq 'windows' -and $_.arch -ceq $Architecture
+    })
+    if ($assets.Count -ne 1) { throw '归零工具要求唯一匹配的 Windows Go 下载记录。' }
+    $asset = $assets[0]
+    $filename = "go$($asset.version).windows-$Architecture.zip"
+    if ($asset.kind -cne 'zip' -or $asset.version -notmatch '^\d+\.\d+\.\d+$' -or
+        [version]$asset.version -lt $Minimum -or $asset.filename -cne $filename -or
+        $asset.url -cne ('https://go.dev/dl/' + $filename) -or $asset.sha256 -notmatch '^[A-Fa-f0-9]{64}$') {
+        throw '归零工具的 Go 来源、版本或摘要记录无效，已保留数据。'
+    }
+    $zip = Join-Path $Directory $filename
+    Write-Host "未找到现成的 Go，正在下载归零专用 Go $($asset.version) 并校验 SHA-256。"
+    $previousProgress = $ProgressPreference
+    $previousTls = [Net.ServicePointManager]::SecurityProtocol
+    try {
+        $ProgressPreference = 'SilentlyContinue'
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest -Uri $asset.url -OutFile $zip -UseBasicParsing -TimeoutSec 120
+    } catch {
+        throw '归零专用 Go 下载失败，已保留数据。'
+    } finally {
+        $ProgressPreference = $previousProgress
+        [Net.ServicePointManager]::SecurityProtocol = $previousTls
+    }
+    if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine $asset.sha256) {
+        throw '归零专用 Go 下载摘要不匹配，已保留数据。'
+    }
+    Expand-Archive -LiteralPath $zip -DestinationPath $Directory
+    return (Join-Path $Directory 'go\bin\go.exe')
+}
+
+function Find-ResetDatabaseGo {
+    param([hashtable]$Environment, [version]$Minimum, [string]$Directory)
+    $native = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+    $arch = switch ($native) {
+        'AMD64' { 'amd64' }
+        'ARM64' { 'arm64' }
+        default { throw '无法识别用于归零构建的 Windows 原生架构。' }
+    }
+    if ($env:GO_BIN) {
+        $candidates = @(Resolve-UndoPath $env:GO_BIN)
+    } else {
+        $candidates = @(Get-Command go.exe -CommandType Application -All -ErrorAction SilentlyContinue |
+            Select-Object -ExpandProperty Source)
+        $environmentRoot = [IO.Directory]::GetParent($script:ExpectedCache).Parent.Parent.FullName
+        foreach ($base in @((Join-Path $environmentRoot 'Go'), (Join-Path $script:ExpectedCache 'Tools\Go'))) {
+            if (-not (Test-Path -LiteralPath $base -PathType Container)) { continue }
+            Assert-NoReparsePoint $base
+            foreach ($versionRoot in @(Get-ChildItem -LiteralPath $base -Directory -Filter 'go*' | Sort-Object Name -Descending)) {
+                $toolRoot = Join-Path $versionRoot.FullName ("Windows-$arch")
+                $candidate = Join-Path $toolRoot 'go\bin\go.exe'
+                if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) { continue }
+                Assert-NoReparsePoint $candidate
+                $stamp = Join-Path $toolRoot 'executable.sha256'
+                if (Test-Path -LiteralPath $stamp -PathType Leaf) {
+                    Assert-NoReparsePoint $stamp
+                    if ([IO.File]::ReadAllText($stamp).Trim() -ine (Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash) { continue }
+                }
+                $candidates += $candidate
+            }
+        }
+    }
+    foreach ($candidate in $candidates) {
+        if (-not (Test-Path -LiteralPath $candidate -PathType Leaf) -or [IO.Path]::GetExtension($candidate) -ine '.exe') { continue }
+        Assert-NoReparsePoint $candidate
+        $probe = Invoke-ResetDatabaseGo $candidate 'version' $Environment
+        if ($probe -and $probe.Code -eq 0 -and $probe.Text -match "^go version go(\d+\.\d+\.\d+) windows/$arch$" -and
+            [version]$Matches[1] -ge $Minimum) {
+            return $candidate
+        }
+    }
+    if ($env:GO_BIN) { throw "GO_BIN 指定的 Go 与 Windows 原生架构不匹配或不满足最低版本 $Minimum，已保留数据。" }
+    $downloaded = Get-LockedResetDatabaseGo $Directory $arch $Minimum
+    Assert-NoReparsePoint $downloaded
+    $probe = Invoke-ResetDatabaseGo $downloaded 'version' $Environment
+    if (-not $probe -or $probe.Code -ne 0 -or $probe.Text -notmatch "^go version go(\d+\.\d+\.\d+) windows/$arch$" -or
+        [version]$Matches[1] -lt $Minimum) { throw '归零专用 Go 未通过原生架构或版本检查，已保留数据。' }
+    return $downloaded
+}
+
+function Build-ResetDatabaseExecutable {
+    param([string]$Directory)
+    $source = Join-Path $script:ProjectRoot '代码\项目代码\后端\后端代码'
+    $sourceMod = Join-Path $source 'go.mod'
+    $sourceSum = Join-Path $source 'go.sum'
+    Assert-NoReparsePoint $sourceMod
+    Assert-NoReparsePoint $sourceSum
+    $directive = Select-String -LiteralPath $sourceMod -Pattern '^go (\d+\.\d+\.\d+)\s*$' | Select-Object -First 1
+    if (-not $directive) { throw '当前源码缺少有效的 Go 最低版本，已保留数据。' }
+
+    $module = Join-Path $Directory 'module.mod'
+    $binary = Join-Path $Directory 'workbench.exe'
+    Copy-Item -LiteralPath $sourceMod -Destination $module
+    Copy-Item -LiteralPath $sourceSum -Destination (Join-Path $Directory 'module.sum')
+    $environment = @{
+        GOENV = 'off'; GOFLAGS = $null; GOOS = $null; GOARCH = $null; GOROOT = $null
+        GOTOOLCHAIN = 'local'; GOWORK = 'off'; CGO_ENABLED = '0'; GOTELEMETRY = 'off'
+        GOCACHE = Join-Path $Directory 'build'
+        GOPATH = Join-Path $Directory 'gopath'
+        GOMODCACHE = Join-Path $Directory 'modules'
+        GOTMPDIR = $Directory
+    }
+    $go = Find-ResetDatabaseGo $environment ([version]$directive.Matches[0].Groups[1].Value) $Directory
+    Write-Host '旧后端不支持文件归零，正在从当前源码构建临时归零工具。'
+    $result = Invoke-ResetDatabaseGo $go ('build -mod=readonly -buildvcs=false "-modfile=' + $module + '" -o "' + $binary + '" ./cmd/workbench') $environment $source
+    if (-not $result -or $result.Code -ne 0 -or -not (Test-Path -LiteralPath $binary -PathType Leaf)) {
+        throw '临时归零工具构建失败；请核对 Go 与依赖源，已保留数据。'
+    }
+    Assert-NoReparsePoint $binary
+    return $binary
+}
+
 # 独立入口和反部署共用同一维护锁下的备份及归零实现。
 function Invoke-LockedResetDatabase {
     param([hashtable]$Plan)
     Assert-ResetDatabaseSelection $Plan.Configuration $Plan.Binary
     $config = $script:Receipt.config
     Assert-NoActiveDataWriter $config.WB_DATA_DIR
-    $arguments = @('-clear-storage','-confirm-clear-storage')
-    if (-not $config.WB_TIDB_DSN) {
-        $snapshot = Join-Path $config.WB_DATA_DIR 'snapshot.enc'
-        if (-not (Test-Path -LiteralPath $snapshot)) { Write-Host '当前文件存储没有业务快照，无需归零。'; return }
-        Assert-NoReparsePoint $snapshot
-        $helpText = Invoke-UndoStorageCommand @('-help') -CaptureOutput
-        if ($helpText -cnotmatch '-reset-file-storage') { throw '当前后端程序早于本地数据库归零功能，请用当前版本重新部署后再试。' }
-        $arguments = @('-reset-file-storage','-confirm-clear-storage')
+    $temporary = $null
+    $executable = $null
+    try {
+        $arguments = @('-clear-storage','-confirm-clear-storage')
+        if (-not $config.WB_TIDB_DSN) {
+            $snapshot = Join-Path $config.WB_DATA_DIR 'snapshot.enc'
+            if (-not (Test-Path -LiteralPath $snapshot)) { Write-Host '当前文件存储没有业务快照，无需归零。'; return }
+            Assert-NoReparsePoint $snapshot
+            $helpText = Invoke-UndoStorageCommand @('-help') -CaptureOutput
+            if ($helpText -cnotmatch '(?m)^\s*-reset-file-storage(?:\s|$)') {
+                $directory = Join-Path ([IO.Path]::GetTempPath()) ('jobs-repair-reset-' + [Guid]::NewGuid().ToString('N'))
+                Assert-NoReparsePoint $directory
+                $null = New-Item -ItemType Directory -Path $directory
+                $temporary = $directory
+                Protect-PrivateDirectory $temporary
+                $executable = Build-ResetDatabaseExecutable $temporary
+                $helpText = Invoke-UndoStorageCommand @('-help') -CaptureOutput -Executable $executable
+                if ($helpText -cnotmatch '(?m)^\s*-reset-file-storage(?:\s|$)') {
+                    throw '临时后端缺少文件归零能力，已保留数据。'
+                }
+            }
+            $arguments = @('-reset-file-storage','-confirm-clear-storage')
+        }
+        if ($Plan.BackupRoot) {
+            Backup-UndoData -DatabaseResetRoot $Plan.BackupRoot -StorageExecutable $executable
+            Write-Host ('已验证备份：' + $script:BackupDirectory)
+            $arguments += @('-clear-storage-backup',(Join-Path $script:BackupDirectory 'database.wbbak'))
+        }
+        Invoke-UndoStorageCommand $arguments -Executable $executable
+        Write-Host '当前实例的业务快照已归零。重新部署可启动服务。'
+    } finally {
+        if ($temporary) { Remove-Item -LiteralPath $temporary -Recurse -Force }
     }
-    if ($Plan.BackupRoot) {
-        Backup-UndoData -DatabaseResetRoot $Plan.BackupRoot
-        Write-Host ('已验证备份：' + $script:BackupDirectory)
-        $arguments += @('-clear-storage-backup',(Join-Path $script:BackupDirectory 'database.wbbak'))
-    }
-    Invoke-UndoStorageCommand $arguments
-    Write-Host '当前实例的业务快照已归零。重新部署可启动服务。'
 }

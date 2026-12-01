@@ -29,7 +29,7 @@
 
 `prepare_dependency_resolver`、`resolve_latest_asset`、`resolve_latest_tool`、`tool_version`、`tool_at_least` 负责官方latest稳定版与多缓存语义择新；`download_verified` 对临时网络错误持续退避。`run_dependency_command`、`dependency_command_worker`、`cleanup_dependency_commands` 管理本轮短作业及取消回收。`prepare_module_copy`、`check_business_dependencies`、`check_module_updates` 通过外部 `module.mod/module.sum` 报告业务更新，构建保留readonly；`configure_go_module_source` 保留显式模块源与私库策略。
 
-本地部署子菜单默认仅本机／模拟器，三个本地模式均使用运行目录中的调试 CA 签发回环 HTTPS 证书。局域网模式额外使用确认的私有 IPv4；公网穿透客户端验证回环 HTTPS 源站。终端公布经严格健康检查的手机基址，扫码页只收录局域网或公网地址。服务器模式使用回环 HTTP。构建和等待显示已用时间，退出回收会话进程与服务密钥。
+本地部署子菜单默认仅本机／模拟器，三个本地模式均使用运行目录中的调试 CA 签发回环 HTTPS 证书。局域网模式额外使用确认的私有 IPv4；公网穿透客户端验证回环 HTTPS 源站。终端公布经严格健康检查的手机基址，扫码页只收录局域网或公网地址。服务器模式用回环 HTTP 作为正式 HTTPS 代理的内部上游。`open_deployment_website` 在部署机默认信任链验证通过后自动打开 HTTPS 官网，首次使用调试 CA 时保留手动入口。构建和等待显示已用时间，退出回收会话进程与服务密钥。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、生命周期与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
@@ -43,13 +43,15 @@
 
 `run_session_child` 在实际后端、隧道和菜单启动前由监督子进程自行登记身份，`wait_session_child_ready` 等待与本轮 PID 匹配的启动屏障；父入口在登记间隙退出时，独立守护仍能按记录找到监督子进程并回收其直接子进程。
 
-本次公网地址就绪后，后台fzf列出公网／本机入口，选择后调用默认浏览器并再次显示菜单；服务器模式列本机入口及二维码页面，回环只显示本机打开地址。Esc仅收起菜单，回车重新打开；Ctrl+C及本次后端／隧道退出时统一回收菜单和服务子进程。浏览器打开失败允许重选，不中断服务；隔离回归同时验证菜单选择与进程生命周期。
+本次公网地址就绪后，后台fzf列出公网／本机入口，选择后调用默认浏览器并再次显示菜单；服务器模式列本机入口及二维码页面，回环只显示本机打开地址。Esc仅收起菜单，回车重新打开；Ctrl+C 或后端退出时回收本次子进程。隧道退出或地址等待超时时撤销公网入口，仍可从菜单打开本机网页。浏览器打开失败允许重选，不中断服务；隔离回归同时验证菜单选择与进程生命周期。
 
 回环健康检查与后端合同一致，使用 `/api/v38/healthz`。模式及本地公开确认完成后，先核对登记的项目归属、PID、启动时间与命令行，再停止本项目旧部署，等待退出封存、解锁及端口释放后启动新一轮；反部署作业、未知归属或身份冲突保留并报告，不按名称或端口停止其他服务。退出清理与独立会话守护覆盖 `HUP`、入口或终端父进程异常结束，按本轮身份回收后端、隧道和菜单，标记二维码失效并释放本轮锁，保留数据、密钥、配置及首轮原点；只读检查与接管前取消保留旧实例，接管后的失败不承诺恢复旧进程。
 
 `Undeployment/` 提供与部署配对的反部署脚本，按原点清单核验资源。配对反部署复用首次原点；本项目专属依赖可撤回，已有共享 SDK 保留。反部署确认范围后可选归零或保留业务数据；冲突和失败保留现场。正式隔离入口见[反部署回归](../../../测试/部署/反部署/验证反部署.mjs/README.md)。
 
 `backup_manifest_sha256` 按JSON层级提取唯一顶层摘要；`backup_business_data` 为每次聚合备份建立独立候选目录，`database_backup_path` 核对已验证引用，失败候选与旧媒体旁件保留。带媒体清单、失败续跑及旧备份兼容由[媒体备份隔离专项](../../../测试/部署/反部署/验证反部署.mjs/README.md)验证。
+
+旧版文件快照的兼容性由公共组件的 `prepare_database_reset_binary` 判定。`build_database_reset_tool` 使用临时 Go 缓存构建维护程序，`backup_business_data` 和 `execute_database_reset` 使用同一程序，退出时回收临时目录。部署正式编译仍由 `build_workbench` 管理。
 
 完整版本策略见[工具更新与业务依赖检查](../../README.md#tool-updates)。
 

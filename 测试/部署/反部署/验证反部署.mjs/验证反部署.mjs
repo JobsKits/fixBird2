@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { spawnSync, spawn } from 'node:child_process';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../../..');
@@ -41,6 +42,7 @@ printf verified-encrypted-aggregate > "$2"
 digest="$(shasum -a 256 "$2" | awk '{print $1}')"
 printf '{"sha256": "%s"}\n' "$digest" > "$2.manifest.json"
 BACKEND
+[ -z "\${FIXTURE_LEGACY_BACKEND:-}" ] || cp "$FIXTURE_LEGACY_BACKEND" "$RUNTIME_ROOT/workbench"
 chmod u+x "$RUNTIME_ROOT/workbench"
 printf encrypted-snapshot > "$RUNTIME_ROOT/data/snapshot.enc"
 printf 12345678901234567890123456789012 > "$RUNTIME_ROOT/keys/storage.key"
@@ -209,8 +211,163 @@ restore_artifacts
     system + (reset ? '归零一次后恢复产物及保留密钥' : '跳过归零后恢复产物及保留业务'), result.stdout + result.stderr);
   }
 }
+function legacyFileResetChecks(system, shell, deployModule, undeployModule) {
+  const context = undo.slice(0, undo.indexOf('validate_state')) + `
+source "$RESET_MODULE"
+BACKUP_ROOT="$CASE_ROOT/Backups"
+`;
+  const operation = context + `
+validate_state
+RESET_SETTINGS_HASH="$(hash_file "$DEPLOY_STATE_DIR/settings.tsv")"
+acquire_operation_lock
+if [ -z "\${ZSH_VERSION:-}" ]; then trap release_operation_lock EXIT; fi
+preflight_artifacts
+execute_database_reset
+`;
+  const standalone = context + `
+prepare_database_reset() {
+  validate_state
+  [ "$SCENARIO" != cancel ] || return 1
+  RESET_SETTINGS_HASH="$(hash_file "$DEPLOY_STATE_DIR/settings.tsv")"
+}
+acquire_undeploy_handoff() { return 0; }
+stop_recorded_processes() {
+  case "$SCENARIO" in
+    clear|bootstrap) [ -s "$CASE_ROOT/build-arguments" ] || fail '尚未构建归零工具就停止服务。';;
+  esac
+  : > "$CASE_ROOT/stop-called"
+}
+if [ -n "$FIXTURE_GO_ARCHIVE" ]; then
+  find_database_reset_go() { return 1; }
+  curl() {
+    while [ "$#" -gt 2 ] && [ "$1" != --output ]; do shift; done
+    [ "$#" = 3 ] && [ "$1" = --output ] && [ "$3" = "$FIXTURE_GO_URL" ] || return 27
+    printf '%s\n' "$3" > "$CASE_ROOT/download-called"
+    cp "$FIXTURE_GO_ARCHIVE" "$2"
+  }
+fi
+run_database_reset
+`;
+  const legacyBackend = `#!/bin/sh
+if [ "$1" = -help ]; then printf '%s\n' '-backup'; exit 0; fi
+printf '%s\n' "$*" >> "$CASE_ROOT/legacy-calls"
+exit 22
+`;
+  const currentBackend = `#!/bin/sh
+case "$1" in
+  -help) printf '%s\n' '-reset-file-storage';;
+  -backup)
+    printf '%s\n' backup >> "$CASE_ROOT/current-calls"
+    printf verified-encrypted-aggregate > "$2"
+    digest="$(shasum -a 256 "$2" | awk '{print $1}')"
+    printf '{"sha256": "%s"}\n' "$digest" > "$2.manifest.json";;
+  -reset-file-storage)
+    printf '%s\n' reset >> "$CASE_ROOT/current-calls"
+    [ "$2" = -confirm-clear-storage ] || exit 20
+    if [ "$ACTION" = backup ]; then
+      [ "$3" = -clear-storage-backup ] && [ -s "$4" ] || exit 21
+    fi
+    rm -- "$WB_DATA_DIR/snapshot.enc";;
+  *) exit 23;;
+esac
+`;
+  const compiler = `#!/bin/sh
+case "$1" in
+  version) printf 'go version go1.24.0 %s\n' "$FIXTURE_PLATFORM"; exit 0;;
+  build)
+    printf '%s\n' "$PWD" "$@" > "$CASE_ROOT/build-arguments"
+    while [ "$#" -gt 1 ] && [ "$1" != -o ]; do shift; done
+    [ "$1" = -o ] || exit 24
+    cp "$CASE_ROOT/current-workbench" "$2" || exit 25
+    [ "$SCENARIO" != build-failure ]; exit "$?";;
+  *) exit 26;;
+esac
+`;
+  const arch = process.arch === 'x64' ? 'amd64' : process.arch;
+  const platform = system === 'MacOS' ? 'darwin' : 'linux';
+  const scenarios = ['clear', 'backup', 'build-failure', 'no-snapshot', 'digest-mismatch', 'cancel', 'bootstrap', 'bootstrap-digest'];
+  for (const scenario of scenarios) {
+    const dir = path.join(temp, `${system}-legacy-reset-${scenario}`);
+    const temporary = path.join(dir, 'Temporary Files');
+    const project = path.join(dir, '中文 空格工程');
+    const source = path.join(project, '代码/项目代码/后端/后端代码');
+    const state = path.join(dir, 'Runtime/deploy-state');
+    const installed = path.join(dir, 'Runtime/workbench');
+    const snapshot = path.join(dir, 'Runtime/data/snapshot.enc');
+    const key = path.join(dir, 'Runtime/keys/storage.key');
+    const go = path.join(dir, 'Go Fixture');
+    const legacy = path.join(dir, 'legacy-workbench');
+    fs.mkdirSync(temporary, { recursive: true });
+    fs.writeFileSync(legacy, legacyBackend, { mode: 0o700 });
+    const env = {
+      CASE_ROOT: dir, DEPLOY_SOURCE: deployModule, UNDEPLOY_SOURCE: undeployModule,
+      RESET_MODULE: resetModule, TMPDIR: temporary, GO_BIN: go, SCENARIO: scenario,
+      FIXTURE_LEGACY_BACKEND: legacy, FIXTURE_PLATFORM: `${platform}/${arch}`, FIXTURE_GO_ARCHIVE: '',
+      ACTION: scenario === 'backup' ? 'backup' : 'clear'
+    };
+    const created = run(shell, setup, env);
+    if (created.status !== 0) {
+      check(false, `${system}准备旧程序归零夹具`, created.stdout + created.stderr);
+      continue;
+    }
+    fs.mkdirSync(path.join(source, 'cmd/workbench'), { recursive: true });
+    fs.writeFileSync(path.join(source, 'go.mod'), 'module fixture.invalid/workbench\n\ngo 1.24.0\n');
+    fs.writeFileSync(path.join(source, 'go.sum'), '# fixture\n');
+    fs.writeFileSync(path.join(source, 'cmd/workbench/main.go'), 'package main\nfunc main() {}\n');
+    fs.writeFileSync(go, compiler, { mode: 0o700 });
+    fs.writeFileSync(path.join(dir, 'current-workbench'), currentBackend, { mode: 0o700 });
+    if (scenario === 'digest-mismatch') fs.appendFileSync(installed, '# modified after registration\n');
+    if (scenario === 'no-snapshot') fs.unlinkSync(snapshot);
+    const bootstraps = scenario.startsWith('bootstrap');
+    if (bootstraps) {
+      const fixture = path.join(dir, 'SDK Archive');
+      const archiveGo = path.join(fixture, 'go/bin/go');
+      const filename = `go1.24.0.${platform}-${arch}.tar.gz`;
+      const archive = path.join(dir, filename);
+      const url = `https://go.dev/dl/${filename}`;
+      fs.mkdirSync(path.dirname(archiveGo), { recursive: true });
+      fs.copyFileSync(go, archiveGo);
+      const packed = spawnSync('/usr/bin/tar', ['-czf', archive, '-C', fixture, 'go'], { encoding: 'utf8' });
+      if (packed.status !== 0) {
+        check(false, `${system}准备官方 Go 归档夹具`, packed.stderr);
+        continue;
+      }
+      const digest = scenario === 'bootstrap' ? createHash('sha256').update(fs.readFileSync(archive)).digest('hex') : '0'.repeat(64);
+      fs.mkdirSync(path.join(project, '部署'));
+      fs.writeFileSync(path.join(project, '部署/deploy-tools.lock.tsv'),
+        ['go', platform, arch, '1.24.0', filename, digest, url, 'tar.gz'].join('\t') + '\n');
+      Object.assign(env, { GO_BIN: '', FIXTURE_GO_ARCHIVE: archive, FIXTURE_GO_URL: url });
+    }
+
+    const preserved = [installed, key, path.join(state, 'settings.tsv'), path.join(state, 'artifacts.tsv')];
+    const before = preserved.map(file => fs.readFileSync(file));
+    const result = run(shell, scenario === 'backup' ? operation : standalone, env);
+    const buildLog = path.join(dir, 'build-arguments');
+    const runLog = path.join(dir, 'current-calls');
+    const built = fs.existsSync(buildLog) ? fs.readFileSync(buildLog, 'utf8').trimEnd().split('\n') : [];
+    const calls = fs.existsSync(runLog) ? fs.readFileSync(runLog, 'utf8') : '';
+    const failed = ['build-failure', 'digest-mismatch', 'bootstrap-digest'].includes(scenario);
+    const needsBuild = ['clear', 'backup', 'build-failure', 'bootstrap'].includes(scenario);
+    const retainsSnapshot = failed || scenario === 'cancel';
+    const output = result.stdout + result.stderr;
+    check((failed ? result.status === 1 : result.status === 0) &&
+      (needsBuild ? built[0] === source && built.includes('-mod=readonly') && built.includes('./cmd/workbench') &&
+        built[built.indexOf('-o') + 1]?.startsWith(path.join(temporary, 'repair-database-reset.')) : built.length === 0) &&
+      !fs.readdirSync(temporary).some(file => file.startsWith('repair-database-reset.')) &&
+      fs.existsSync(path.join(dir, 'stop-called')) === ['clear', 'no-snapshot', 'bootstrap'].includes(scenario) &&
+      fs.existsSync(path.join(dir, 'download-called')) === bootstraps &&
+      preserved.every((file, index) => fs.readFileSync(file).equals(before[index])) &&
+      (retainsSnapshot ? fs.existsSync(snapshot) && fs.readFileSync(snapshot, 'utf8') === 'encrypted-snapshot' : !fs.existsSync(snapshot)) &&
+      calls === ({ backup: 'backup\nreset\n', clear: 'reset\n', bootstrap: 'reset\n' }[scenario] ?? '') &&
+      !fs.existsSync(path.join(dir, 'legacy-calls')) && !output.includes('protected=') &&
+      (scenario !== 'build-failure' || output.includes('无法从当前源码构建数据库归零工具')) &&
+      (scenario !== 'bootstrap-digest' || output.includes('临时 Go 发行包摘要不匹配')),
+    `${system}旧后端文件归零 ${scenario}`, output);
+  }
+}
 for(const sys of systems){const mac=sys==='MacOS',shell=mac?'/bin/zsh':'/bin/bash';const deploy=mac?'【MacOS】启动维修工作台.command':'【Linux】部署维修工作台.sh';const remove=mac?'【MacOS】反部署维修工作台.command':'【Linux】反部署维修工作台.sh';const ds=path.join(root,'部署',sys,'Deployment',deploy,deploy);const us=path.join(root,'部署',sys,'Undeployment',remove,remove);const dmod=path.join(temp,sys+'-deploy.sh'),umod=path.join(temp,sys+'-undeploy.sh');for(const [src,dst] of [[ds,dmod],[us,umod]]){const text=fs.readFileSync(src,'utf8');if(!text.endsWith('main "$@"\n'))throw Error('入口结构异常');fs.writeFileSync(dst,text.slice(0,-'main "$@"\n'.length));check(spawnSync(shell,['-n',src]).status===0,sys+'语法 '+path.basename(src));}
  resetLifecycleChecks(sys,shell,dmod,umod);
+ legacyFileResetChecks(sys,shell,dmod,umod);
  if(mac){
   if(process.platform==='darwin')lanRuntimeChecks(dmod,us);
   // 只运行真实选择与读取分支，使用替身菜单；确认前不调用停机或数据处理。

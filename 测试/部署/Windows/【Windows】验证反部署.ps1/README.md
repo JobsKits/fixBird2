@@ -44,6 +44,8 @@ Test-UndoStorageWait -LongWait
 
 ## 二、<span id="coverage">覆盖范围</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
+旧版文件归零夹具验证临时构建失败时保留已登记程序、密钥与快照，成功时备份和清零使用同一临时程序。工具引导夹具验证官方来源、摘要不符停止及摘要通过后解压。
+
 - 包装脚本从无关工作目录发现带中文和空格的完整工程，不猜测固定父级层数。
 - 首次部署记录原点；默认备份、数据及匹配密钥成对保留，验证后清理源数据，撤回新增 SDK 与 Runtime。
 - 已有专属工具与原件恢复，共享资源保留；旧数据也按明确选择处理。

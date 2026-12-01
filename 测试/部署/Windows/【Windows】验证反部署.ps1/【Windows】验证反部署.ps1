@@ -369,6 +369,111 @@ function Test-OptionalResetBeforeUndo {
     Assert-True ((Test-Path -LiteralPath $script:Fixture.key) -and -not (Test-Path -LiteralPath $binary)) '归零后恢复程序原点并保留匹配密钥'
 }
 
+function Test-LegacyFileReset {
+    . (Join-Path $script:OriginRoot '部署/公共组件/数据库数据归零/reset-database.ps1')
+    $original = ${function:Invoke-UndoStorageCommand}
+    function Build-ResetDatabaseExecutable {
+        param([string]$Directory)
+        $script:ResetTemp = $Directory
+        if ($script:ResetBuildFails) { throw 'fixture-legacy-build-failed' }
+        $program = Join-Path $Directory 'workbench.exe'
+        [IO.File]::WriteAllText($program, 'current-source-fixture')
+        return $program
+    }
+    function script:Invoke-UndoStorageCommand {
+        param([string[]]$Arguments, [switch]$CaptureOutput, [string]$Executable)
+        if (-not $script:UndoLock) { throw '未持有维护锁。' }
+        if ($CaptureOutput -and $Arguments[0] -ceq '-help') {
+            if ($Executable) { return "Usage:`n  -reset-file-storage`n    fixture" }
+            return 'old workbench help'
+        }
+        if ($Executable -cne (Join-Path $script:ResetTemp 'workbench.exe') -or
+            [IO.File]::ReadAllText($Executable) -cne 'current-source-fixture') { throw '未使用本次核验的 CLI。' }
+        if ($Arguments[0] -ceq '-backup') {
+            $script:BackupCalls++
+            $file = $Arguments[1]
+            [IO.File]::WriteAllText($file, 'fixture-validated-database')
+            [IO.File]::WriteAllText(($file + '.manifest.json'), (@{
+                sha256 = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+                bytes = (Get-Item -LiteralPath $file).Length
+            } | ConvertTo-Json))
+        } elseif ($Arguments[0] -ceq '-reset-file-storage' -and $Arguments[1] -ceq '-confirm-clear-storage') {
+            if ($Arguments[2] -cne '-clear-storage-backup' -or
+                -not (Test-Path -LiteralPath $Arguments[3] -PathType Leaf)) { throw '未绑定已验证的备份。' }
+            $script:ClearCalls++
+            Remove-Item -LiteralPath (Join-Path $script:Fixture.data 'snapshot.enc')
+        } else { throw '未知归零命令。' }
+    }
+    try {
+        foreach ($failure in @($true, $false)) {
+            New-UndoFixture -ExistingData
+            $script:ResetBuildFails = $failure
+            $script:ResetTemp = $null
+            $snapshot = Join-Path $script:Fixture.data 'snapshot.enc'
+            $originalBinary = $script:Receipt.binary
+            $resetPlan = @{
+                Configuration = $script:Receipt.config | ConvertTo-Json -Compress
+                Binary = $originalBinary
+                BackupRoot = $env:WB_UNDEPLOY_BACKUP_DIR
+            }
+            try {
+                Lock-UndoOperation
+                Test-UndoArtifacts
+                if ($failure) {
+                    Assert-Throws { Invoke-LockedResetDatabase $resetPlan } '旧 CLI 的临时构建失败应停止'
+                    Assert-True ((Get-Content -Raw -LiteralPath $snapshot) -ceq 'current-business') '构建失败保留原快照'
+                    Assert-True ($script:BackupCalls -eq 0 -and $script:ClearCalls -eq 0) '构建失败前无备份或清零'
+                } else {
+                    Invoke-LockedResetDatabase $resetPlan
+                    Assert-True ($script:BackupCalls -eq 1 -and $script:ClearCalls -eq 1) '同一临时程序备份并归零一次'
+                    Assert-True (-not (Test-Path -LiteralPath $snapshot)) '旧部署的文件快照可以归零'
+                    Assert-True (Test-Path -LiteralPath (Join-Path $script:BackupDirectory 'verified.json')) '外置备份完成验证'
+                }
+                Assert-True ((Test-Path -LiteralPath $script:Fixture.key) -and
+                    (Get-Content -Raw -LiteralPath $originalBinary) -ceq 'fixture-program') '临时构建保留登记程序和密钥'
+                Assert-True ($script:ResetTemp -and -not (Test-Path -LiteralPath $script:ResetTemp)) '清理本次私有构建目录'
+            } finally {
+                $script:UndoLock.Dispose()
+                $script:UndoLock = $null
+            }
+        }
+    } finally { Set-Item -LiteralPath Function:script:Invoke-UndoStorageCommand -Value $original }
+}
+
+function Test-ResetGoBootstrap {
+    . (Join-Path $script:OriginRoot '部署/公共组件/数据库数据归零/reset-database.ps1')
+    New-UndoFixture
+    $fixtureToolRoot = Join-Path $script:Fixture.root 'fixture-go-package'
+    $fixtureGoBin = Join-Path $fixtureToolRoot 'go/bin'
+    $null = New-Item -ItemType Directory -Path $fixtureGoBin -Force
+    [IO.File]::WriteAllText((Join-Path $fixtureGoBin 'go.exe'), 'fixture-win-go')
+    $fixtureZip = Join-Path $script:Fixture.root 'fixture-go.zip'
+    Compress-Archive -LiteralPath (Join-Path $fixtureToolRoot 'go') -DestinationPath $fixtureZip
+    $sha = (Get-FileHash -LiteralPath $fixtureZip -Algorithm SHA256).Hash
+    $manifest = Join-Path $script:Fixture.project '部署/deploy-tools.lock.tsv'
+    $folder = Join-Path $script:Fixture.root 'private temp'
+    $null = New-Item -ItemType Directory -Path $folder
+    $script:FixtureDownloadCalls = 0
+    function Invoke-WebRequest {
+        param([string]$Uri, [string]$OutFile, [switch]$UseBasicParsing, [int]$TimeoutSec)
+        $script:FixtureDownloadCalls++
+        if ($Uri -cne 'https://go.dev/dl/go1.27.3.windows-amd64.zip' -or $TimeoutSec -le 0) { throw '未使用锁定的官方下载请求。' }
+        Copy-Item -LiteralPath $fixtureZip -Destination $OutFile
+    }
+    $header = "tool`tos`tarch`tversion`tfilename`tsha256`turl`tkind"
+    $row = "go`twindows`tamd64`t1.27.3`tgo1.27.3.windows-amd64.zip`t"
+    [IO.File]::WriteAllLines($manifest, @($header, ($row + $sha + "`thttps://invalid.example/go.zip`tzip")))
+    Assert-Throws { Get-LockedResetDatabaseGo $folder 'amd64' ([version]'1.24.0') } '拒绝非官方下载地址'
+    Assert-True ($script:FixtureDownloadCalls -eq 0) '来源校验在下载前'
+    $official = "`thttps://go.dev/dl/go1.27.3.windows-amd64.zip`tzip"
+    [IO.File]::WriteAllLines($manifest, @($header, ($row + ('0' * 64) + $official)))
+    Assert-Throws { Get-LockedResetDatabaseGo $folder 'amd64' ([version]'1.24.0') } '下载包摘要不符应停止'
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $folder 'go'))) '摘要失败前不解压'
+    [IO.File]::WriteAllLines($manifest, @($header, ($row + $sha + $official)))
+    $executable = Get-LockedResetDatabaseGo $folder 'amd64' ([version]'1.24.0')
+    Assert-True ((Get-Content -Raw -LiteralPath $executable) -ceq 'fixture-win-go') '审核通过后只在私有暂存解压'
+}
+
 function Test-ProjectDiscovery {
     Push-Location $script:TemporaryRoot
     try { Assert-True ((Find-RepairProjectRoot ([IO.Path]::GetDirectoryName($script:DeployScript))) -ceq $script:OriginRoot) '包装入口按文件位置发现工程' }
@@ -754,12 +859,13 @@ function Invoke-UndeploymentRegression {
     $script:DeployScript = Join-Path $root '部署/Windows/Deployment/【Windows】部署.ps1/【Windows】部署.ps1'
     $undoScript = Join-Path $root '部署/Windows/Undeployment/【Windows】反部署.ps1/【Windows】反部署.ps1'
     $saved = @{}
-    foreach ($name in @('WB_RUNTIME_DIR','WB_ENV_ROOT','WB_UNDEPLOY_BACKUP_DIR','WB_DATA_DIR','WB_KEY_FILE','WB_TIDB_DSN','WB_REQUIRE_DB_TLS','LOCALAPPDATA','GOPATH','FZF_DEFAULT_OPTS','REPAIR_TEST_FZF')) { $saved[$name]=[Environment]::GetEnvironmentVariable($name) }
+    foreach ($name in @('WB_RUNTIME_DIR','WB_ENV_ROOT','WB_UNDEPLOY_BACKUP_DIR','WB_DATA_DIR','WB_KEY_FILE','WB_TIDB_DSN','WB_REQUIRE_DB_TLS','LOCALAPPDATA','GOPATH','FZF_DEFAULT_OPTS','REPAIR_TEST_FZF','TMPDIR')) { $saved[$name]=[Environment]::GetEnvironmentVariable($name) }
     $temporary = [IO.Path]::GetTempPath()
     if ($env:OS -ne 'Windows_NT' -and (Test-Path -LiteralPath '/private/tmp')) { $temporary='/private/tmp' }
     $script:TemporaryRoot = Join-Path $temporary ('repair-undo-regression-' + [Guid]::NewGuid().ToString('N'))
     $null = New-Item -ItemType Directory -Path $script:TemporaryRoot
     try {
+        if ($env:OS -ne 'Windows_NT') { $env:TMPDIR = $script:TemporaryRoot }
         . $script:DeployScript
         . $undoScript
         $script:OriginRoot = $script:ProjectRoot
@@ -799,6 +905,8 @@ function Invoke-UndeploymentRegression {
         Test-DeploymentLockRelease
         Test-DatabasePolicies
         Test-OptionalResetBeforeUndo
+        Test-LegacyFileReset
+        Test-ResetGoBootstrap
         Test-GoCacheScope
         Test-ProcessIdentity
         Test-MenuAndRetryTool

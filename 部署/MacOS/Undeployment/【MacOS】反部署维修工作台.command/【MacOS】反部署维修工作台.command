@@ -476,7 +476,11 @@ resource_digest() {
 }
 # 终端和已建立的操作日志同步输出纯文本。
 message() {
-  printf '%s\n' "$1"
+  if [ "${2:-}" = success ] && [ -t 1 ] && jobs_prompt_color_ready; then
+    printf '\033[1;32m%s\033[0m\n' "$1"
+  else
+    printf '%s\n' "$1"
+  fi
   [ -z "$OPERATION_DIR" ] || printf '%s\n' "$1" >> "$OPERATION_DIR/operation.log"
 }
 # 明确报错并保留当前恢复依据。
@@ -541,7 +545,7 @@ prepare_context() {
 # 只允许原清单中的固定程序、本项目专属环境和原子创建的会话目录。
 validate_state() {
   [ -d "$DEPLOY_STATE_DIR" ] && [ ! -L "$DEPLOY_STATE_DIR" ] || fail '没有有效部署原点清单；保留旧环境，不能推测原有SDK归属。'
-  local file project_id runtime_id target kind before backup signature n
+  local file project_id runtime_id target kind before backup signature n protected
   for file in settings.tsv artifacts.tsv processes.tsv; do
     [ -f "$DEPLOY_STATE_DIR/$file" ] && [ ! -L "$DEPLOY_STATE_DIR/$file" ] && [ -O "$DEPLOY_STATE_DIR/$file" ] || fail '部署清单缺失、归属异常或是软链接。'
   done
@@ -568,7 +572,6 @@ validate_state() {
       "session:$RUNTIME_ROOT"/deploy-session.*) [ "$(dirname "$target")" = "$RUNTIME_ROOT" ] || fail '会话目录越界。';;
       *) fail '清单含未知资源，停止而不扩大清理范围。';;
     esac
-    local protected
     for protected in "$(state_value data_dir)" "$(state_value key_file)"; do
       case "$protected/" in "$target/"*) fail '恢复产物与业务资料路径重叠。';; esac
       case "$target/" in "$protected/"*) fail '恢复产物与业务资料路径重叠。';; esac
@@ -662,6 +665,7 @@ release_operation_lock() {
   fi
   DEPLOY_LOCK_HELD=0
   if [ -n "$UNDEPLOY_HANDOFF_FD" ]; then zsystem flock -u "$UNDEPLOY_HANDOFF_FD" 2>/dev/null || true; UNDEPLOY_HANDOFF_FD=''; fi
+  if command -v cleanup_database_reset_tool >/dev/null 2>&1; then cleanup_database_reset_tool; fi
 }
 # 所有原点对象先整体预检；其中任一被并发改动时，尚未开始清理数据。
 preflight_artifacts() {
@@ -782,11 +786,11 @@ database_backup_path() {
   [ -f "$target" ] && [ ! -L "$target" ] && [ "$target" = "$(canonical_path "$target")" ] || fail '聚合备份引用缺失或包含未知链接。'
   printf '%s\n' "$target"
 }
-# 先配对备份并验证原程序解密结果，再允许清理。
+# 先配对备份并验证解密结果，再允许清理。
 backup_business_data() {
   [ "$DATA_ACTION" = backup ] || return 0
   [ ! -f "$DEPLOY_STATE_DIR/data-clear-started" ] || return 0
-  local data="$(state_value data_dir)" key="$(state_value key_file)" binary="$(state_value binary)"
+  local data="$(state_value data_dir)" key="$(state_value key_file)" binary="${1:-$(state_value binary)}"
   if [ -f "$data/snapshot.enc" ]; then [ -f "$key" ] && [ "$(wc -c < "$key" | tr -d ' ')" = 32 ] || fail '业务快照缺少对应32字节密钥，拒绝删除。'; fi
   if [ -f "$OPERATION_DIR/BACKUP_VERIFIED" ]; then
     [ "$(resource_digest "$data")" = "$(cat "$OPERATION_DIR/data.sha256")" ] && [ "$(resource_digest "$key")" = "$(cat "$OPERATION_DIR/key.sha256")" ] || fail '备份完成后原数据已变化，保留新状态并停止。'
@@ -797,7 +801,7 @@ backup_business_data() {
   copy_verified "$data" "$OPERATION_DIR/Data"
   copy_verified "$key" "$OPERATION_DIR/storage.key"
   if [ "$(state_value storage)" = tidb ] || [ -f "$data/snapshot.enc" ]; then
-    [ -x "$binary" ] && [ -f "$key" ] || fail '缺少可验证应用数据的原程序或密钥。'
+    [ -x "$binary" ] && [ -f "$key" ] || fail '缺少可验证应用数据的程序或密钥。'
     local attempt database_backup expected_hash checkpoint
     attempt="$(mktemp -d "$OPERATION_DIR/database-attempt.XXXXXXXX")" || fail '无法建立独立聚合备份候选目录。'
     database_backup="$attempt/database.wbbak"
@@ -878,7 +882,7 @@ restore_artifacts() {
   if [ -f "$OPERATION_DIR/missing-parents.tsv" ]; then
     while IFS= read -r missing_parent; do rmdir "$missing_parent" 2>/dev/null || true; done < "$OPERATION_DIR/missing-parents.tsv"
   fi
-  message '配对反部署完成：数据按所选方式处理，原程序与原有依赖已还原；未改动共享工具及数据库结构。'
+  message '配对反部署完成：数据按所选方式处理，原程序与原有依赖已还原；未改动共享工具及数据库结构。' success
 }
 # 参数解析集中在固定自述入口前半段，计划模式不等待交互。
 parse_options() {
@@ -925,12 +929,15 @@ prepare_interactive_plan() {
   fi
 }
 # 取得写锁并建立退出清理，随后复查资源并保存可续跑的操作目录。
-initialize_undeployment() {
+prepare_undeployment_cleanup() {
   set -o pipefail
   if [ -n "${ZSH_VERSION:-}" ]; then setopt NO_NOMATCH; else trap release_operation_lock EXIT; fi
   trap 'exit 130' INT
   trap 'exit 143' TERM
   trap 'exit 129' HUP
+}
+initialize_undeployment() {
+  prepare_undeployment_cleanup
   acquire_operation_lock
   validate_state
   preflight_artifacts
@@ -963,7 +970,13 @@ main() {
   prepare_context # 由脚本位置解析项目和机器路径。
   handle_readonly_modes # 只读检查／计划完成后直接退出。
   prepare_interactive_plan # 验证归属并取得fzf数据选择与执行授权。
+  prepare_undeployment_cleanup
   acquire_undeploy_handoff # 与再次部署的停旧／换锁过程串行。
+  validate_state # 用户确认后重新检查实例归属和清单。
+  if [ "${RESET_BEFORE_UNDEPLOY:-0}" = 1 ]; then
+    [ "$(hash_file "$DEPLOY_STATE_DIR/settings.tsv")" = "$RESET_SETTINGS_HASH" ] || fail '归零选择期间部署配置已变化，请重试。'
+    prepare_database_reset_binary
+  fi
   stop_recorded_processes # 仅停止身份匹配的本项目进程。
   initialize_undeployment # 串行写操作，复查资源及恢复依据。
   if [ "$DATA_ACTION" != retain ]; then

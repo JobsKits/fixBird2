@@ -145,12 +145,120 @@ assert_database_reset_available() {
   expected="$(awk -F '\t' -v binary="$binary" '$1 == "file" && $2 == binary { print $5 }' "$DEPLOY_STATE_DIR/artifacts.tsv")"
   [ -x "$binary" ] && [ "$(resource_digest "$binary")" = "$expected" ] || fail '部署登记的后端程序缺失或已改变。'
   case "$(state_value storage)" in
-    file)
-      [ -z "$(state_value db_dsn)" ] || fail '本地文件实例的存储配置不符。'
-      "$binary" -help 2>&1 | grep -F -- '-reset-file-storage' >/dev/null || fail '当前后端程序早于本地数据库归零功能，请用当前版本重新部署后再试。';;
+    file) [ -z "$(state_value db_dsn)" ] || fail '本地文件实例的存储配置不符。';;
     tidb) [ -n "$(state_value db_dsn)" ] || fail 'TiDB 实例缺少存储配置。';;
     *) fail '只支持登记为文件快照或 TiDB 的实例。';;
   esac
+}
+
+database_reset_tool_supports_file() {
+  local help_text
+  help_text="$("$1" -help 2>&1)" || return 1
+  printf '%s\n' "$help_text" | grep -Eq '^[[:space:]]*-reset-file-storage([[:space:]]|$)'
+}
+
+database_reset_go_is_usable() {
+  local version minor
+  [ -x "$1" ] || return 1
+  version="$(GOROOT= GOTOOLCHAIN=local GOTELEMETRY=off "$1" version 2>/dev/null)" || return 1
+  minor="$(printf '%s\n' "$version" | sed -n 's/^go version go1\.\([0-9][0-9]*\).*/\1/p')"
+  [ -n "$minor" ] && [ "$minor" -ge 24 ]
+}
+
+find_database_reset_go() {
+  if [ -n "${ZSH_VERSION:-}" ]; then setopt LOCAL_OPTIONS NO_NOMATCH; fi
+  local platform="$1" candidate
+  local -a candidates
+  if [ -n "${GO_BIN:-}" ]; then
+    case "$GO_BIN" in /*) candidates=("$GO_BIN");; *) candidates=("$PROJECT_DIR/$GO_BIN");; esac
+  else
+    candidates=("$(command -v go 2>/dev/null || true)"
+      "$PROJECT_ENV_DIR"/Tools/Go/go*/"$platform"/go/bin/go
+      "$ENV_ROOT"/Go/go*/"$platform"/go/bin/go /usr/local/go/bin/go)
+  fi
+  for candidate in "${candidates[@]}"; do
+    database_reset_go_is_usable "$candidate" || continue
+    printf '%s\n' "$candidate"
+    return 0
+  done
+  return 1
+}
+
+# 缺少可用 SDK 时只在本次维护目录引导锁定的官方发行包。
+bootstrap_database_reset_go() {
+  local arch="$1" row version filename digest url kind archive="$RESET_DATABASE_TOOL_DIR/go.tar.gz"
+  row="$(awk -F '\t' -v os="$EXPECTED_OS" -v arch="$arch" '$1=="go" && $2==os && $3==arch {print; exit}' "$PROJECT_DIR/部署/deploy-tools.lock.tsv")" || fail '无法读取 Go 发行包锁定清单。'
+  IFS=$'\t' read -r _ _ _ version filename digest url kind <<< "$row"
+  printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' &&
+    printf '%s\n' "$digest" | grep -Eq '^[0-9a-f]{64}$' &&
+    [ "$kind" = tar.gz ] && [ "$filename" = "go$version.$EXPECTED_OS-$arch.tar.gz" ] &&
+    [ "$url" = "https://go.dev/dl/$filename" ] || fail '缺少匹配的官方 Go 锁定包，业务数据保留。'
+  message "未找到可用的 Go，正在准备本次归零用的 Go $version。"
+  curl --proto '=https' --proto-redir '=https' --location --fail --silent --show-error \
+    --retry 3 --connect-timeout 15 --max-time 300 --output "$archive" "$url" || fail '下载临时 Go 工具失败，业务数据保留。'
+  [ "$(hash_file "$archive")" = "$digest" ] || fail '临时 Go 发行包摘要不匹配，业务数据保留。'
+  tar -xzf "$archive" -C "$RESET_DATABASE_TOOL_DIR" || fail '临时 Go 发行包无法解包，业务数据保留。'
+  database_reset_go_is_usable "$RESET_DATABASE_TOOL_DIR/go/bin/go" || fail '临时 Go 工具健康检查失败，业务数据保留。'
+}
+
+# 旧文件实例使用本次编译的维护程序，保留登记程序及其缓存指纹。
+build_database_reset_tool() {
+  local arch platform go_bin source started="${SECONDS:-0}"
+  case "$(uname -m)" in x86_64|amd64) arch=amd64;; arm64|aarch64) arch=arm64;; *) fail '当前架构无法准备兼容的数据库归零工具。';; esac
+  case "$EXPECTED_OS" in darwin) platform="MacOS-$arch";; linux) platform="Linux-$arch";; esac
+  go_bin="$(find_database_reset_go "$platform")" || go_bin=''
+  [ -n "$go_bin" ] || [ -z "${GO_BIN:-}" ] || fail 'GO_BIN 指定的工具不可用或低于 Go 1.24，业务数据保留。'
+  source="$PROJECT_DIR/代码/项目代码/后端/后端代码"
+  RESET_DATABASE_TOOL_DIR="$(mktemp -d "${TMPDIR:-/tmp}/repair-database-reset.XXXXXXXX")" || fail '无法创建私有归零工具目录。'
+  if [ -z "$go_bin" ]; then
+    bootstrap_database_reset_go "$arch"
+    go_bin="$RESET_DATABASE_TOOL_DIR/go/bin/go"
+  fi
+  message '正在从当前源码编译临时数据库归零工具。'
+  (
+    local download_cache="$PROJECT_ENV_DIR/GoCache/$platform/Modules/cache/download" proxy
+    cd "$source" && cp go.mod "$RESET_DATABASE_TOOL_DIR/reset.mod" && cp go.sum "$RESET_DATABASE_TOOL_DIR/reset.sum" || exit 1
+    export GOROOT= GOTOOLCHAIN=local GOTELEMETRY=off GOWORK=off GOFLAGS= GOOS="$EXPECTED_OS" GOARCH="$arch" CGO_ENABLED=0
+    export GOCACHE="$RESET_DATABASE_TOOL_DIR/build" GOMODCACHE="$RESET_DATABASE_TOOL_DIR/modules" GOPATH="$RESET_DATABASE_TOOL_DIR/path" GOTMPDIR="$RESET_DATABASE_TOOL_DIR"
+    [ -d "$download_cache" ] || download_cache="$ENV_ROOT/Go/Cache/$platform/Modules/cache/download"
+    if [ -d "$download_cache" ]; then
+      proxy="$("$go_bin" env GOPROXY)" || exit 1
+      download_cache="${download_cache//\%/%25}"
+      download_cache="${download_cache// /%20}"
+      download_cache="${download_cache//\#/%23}"
+      download_cache="${download_cache//\?/%3F}"
+      download_cache="${download_cache//,/%2C}"
+      download_cache="${download_cache//\|/%7C}"
+      export GOPROXY="file://$download_cache|$proxy"
+    fi
+    "$go_bin" build -mod=readonly -modcacherw -buildvcs=false -modfile="$RESET_DATABASE_TOOL_DIR/reset.mod" \
+      -o "$RESET_DATABASE_TOOL_DIR/workbench" ./cmd/workbench
+  ) || fail '无法从当前源码构建数据库归零工具，业务数据保留。'
+  RESET_DATABASE_BINARY="$RESET_DATABASE_TOOL_DIR/workbench"
+  [ -x "$RESET_DATABASE_BINARY" ] && database_reset_tool_supports_file "$RESET_DATABASE_BINARY" || fail '构建产物未通过归零能力检查，业务数据保留。'
+  message "临时数据库归零工具已就绪（$((SECONDS - started)) 秒）。" success
+}
+
+cleanup_database_reset_tool() {
+  [ -n "${RESET_DATABASE_TOOL_DIR:-}" ] || return 0
+  if ! rm -r -- "$RESET_DATABASE_TOOL_DIR"; then
+    printf '无法移除本次临时归零工具目录：%s\n' "$RESET_DATABASE_TOOL_DIR" >&2
+  fi
+  RESET_DATABASE_TOOL_DIR=''
+  RESET_DATABASE_BINARY=''
+}
+
+prepare_database_reset_binary() {
+  assert_database_reset_available
+  [ -z "${RESET_DATABASE_BINARY:-}" ] || return 0
+  RESET_DATABASE_BINARY="$(state_value binary)"
+  [ "$(state_value storage)" = file ] || return 0
+  local snapshot="$(state_value data_dir)/snapshot.enc"
+  if [ ! -e "$snapshot" ] && [ ! -L "$snapshot" ]; then
+    RESET_DATABASE_BINARY=''
+    return 0
+  fi
+  database_reset_tool_supports_file "$RESET_DATABASE_BINARY" || build_database_reset_tool
 }
 
 prepare_database_reset() {
@@ -174,9 +282,10 @@ run_database_reset() {
   trap 'exit 130' INT
   trap 'exit 143' TERM
   trap 'exit 129' HUP
-  if [ "$EXPECTED_OS" = darwin ]; then acquire_undeploy_handoff; fi
+  acquire_undeploy_handoff
   [ "$(hash_file "$DEPLOY_STATE_DIR/settings.tsv")" = "$RESET_SETTINGS_HASH" ] || fail '备份选择期间部署配置已变化，请重试。'
-  [ ! -e "$DEPLOY_STATE_DIR/undeploy-operation.tsv" ] && [ ! -e "$DEPLOY_STATE_DIR/data-clear-started" ] || fail '此部署正在反部署，请先处理其恢复记录。'
+  validate_state
+  prepare_database_reset_binary
   stop_recorded_processes
   acquire_operation_lock
   validate_state
@@ -187,9 +296,9 @@ run_database_reset() {
 # 由独立入口和反部署在同一维护锁下调用。
 execute_database_reset() {
   [ "$(hash_file "$DEPLOY_STATE_DIR/settings.tsv")" = "$RESET_SETTINGS_HASH" ] || fail '停机期间部署配置已变化，保留数据。'
-  assert_database_reset_available
+  prepare_database_reset_binary
 
-  local data="$(state_value data_dir)" key="$(state_value key_file)" binary="$(state_value binary)" storage="$(state_value storage)"
+  local data="$(state_value data_dir)" key="$(state_value key_file)" storage="$(state_value storage)"
   if [ "$storage" = file ] && [ ! -e "$data/snapshot.enc" ] && [ ! -L "$data/snapshot.enc" ]; then
     message '当前文件存储没有业务快照，无需归零。'
     return 0
@@ -205,13 +314,13 @@ execute_database_reset() {
     [ "$(canonical_path "$BACKUP_ROOT")" = "$BACKUP_ROOT" ] || fail '备份目录已改变，保留数据。'
     OPERATION_DIR="$(mktemp -d "$BACKUP_ROOT/repair-database-backup.XXXXXXXX")" || fail '无法建立独立备份目录。'
     message "写入备份：$OPERATION_DIR"
-    backup_business_data
+    backup_business_data "$RESET_DATABASE_BINARY"
     local database_backup
     database_backup="$(database_backup_path)" || fail '已验证的备份无法读取，保留数据。'
     arguments+=(-clear-storage-backup "$database_backup")
   fi
   WB_TIDB_DSN="$(state_value db_dsn)" WB_REQUIRE_DB_TLS="$(state_value db_tls)" WB_DATA_DIR="$data" WB_KEY_FILE="$key" \
-    "$binary" "${arguments[@]}" >/dev/null 2>&1 || fail '业务快照归零失败，请核对存储状态及已创建的备份。'
+    "$RESET_DATABASE_BINARY" "${arguments[@]}" >/dev/null 2>&1 || fail '业务快照归零失败，请核对存储状态及已创建的备份。'
   message '当前实例的业务快照已归零。重新部署可启动服务。'
 }
 
@@ -247,3 +356,10 @@ choose_database_reset_before_undeploy() {
   prepare_database_reset || return 130
   RESET_BEFORE_UNDEPLOY=1
 }
+
+initialize_database_reset_tool() {
+  RESET_DATABASE_TOOL_DIR=''
+  RESET_DATABASE_BINARY=''
+}
+
+initialize_database_reset_tool

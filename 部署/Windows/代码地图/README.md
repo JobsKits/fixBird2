@@ -32,11 +32,13 @@
 
 `Initialize-DependencyResolver`、`Get-OfficialDependencyAsset`、`Resolve-LatestDeploymentTool` 负责官方latest稳定版与显式／PATH／多缓存择新；`Save-VerifiedDownload` 只对网络故障退避。`New-ModuleManifestCopy`、`Get-ModuleBuildEnvironment`、`Test-BusinessModuleUpdates` 使用本轮 `module.mod/module.sum` 报告业务更新，只有查询未完成可按原锁继续，源码／路径校验失败停止。原生进程仍由本轮Job Object管理。
 
-本地部署子菜单默认仅本机／模拟器，三个本地模式均使用运行目录中的调试 CA 签发回环 HTTPS 证书。局域网模式额外使用确认的私有 IPv4；公网穿透客户端验证回环 HTTPS 源站。终端公布经严格健康检查的手机基址，扫码页只收录局域网或公网地址。服务器模式使用回环 HTTP。构建和等待显示已用时间，退出回收会话进程与服务密钥。
+本地部署子菜单默认仅本机／模拟器，三个本地模式均使用运行目录中的调试 CA 签发回环 HTTPS 证书。局域网模式额外使用确认的私有 IPv4；公网穿透客户端验证回环 HTTPS 源站。终端公布经严格健康检查的手机基址，扫码页只收录局域网或公网地址。服务器模式用回环 HTTP 作为正式 HTTPS 代理的内部上游。`Open-DeploymentWebsite` 在部署机默认信任链验证通过后自动打开 HTTPS 官网，首次使用调试 CA 时保留手动入口。构建和等待显示已用时间，退出回收会话进程与服务密钥。
 
 Windows 以私有临时目录准备 fzf，选择后由 `Initialize-StoragePaths -Lan` 解析工程路径和 Runtime 基准对应的独立运行、缓存和原点。`Set-WorkbenchEnvironment` 只向本次 LAN 子进程传本地文件存储配置。`Read-UndoReceipt` 的 `-Lan` 使用同一路径算法，`Assert-UndoReceipt` 核对实际数据、密钥及存储路线。
 
 再次启动使用 `Enter-RepairHandoff` 串行化同一 Runtime，`Request-RepairDeploymentStop` 比对项目、入口路径、账户、进程映像及启动时间。旧入口在 `Assert-DeploymentContinue` 收到停止信号，调用 `Clear-OwnedDeployment` 封存原点并释放操作锁。反部署与归零复用同一交接锁，获取后重新验证实例。
+
+`Invoke-LockedResetDatabase` 在验证登记产物并持有维护锁后探测文件归零能力。旧程序缺少能力时，`Build-ResetDatabaseExecutable` 在私有临时目录按当前依赖锁构建应用 CLI，供同一次备份和归零使用。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、生命周期与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
