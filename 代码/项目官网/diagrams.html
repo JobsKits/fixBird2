@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="啄木鸟维修平台的 MacOS、Windows 与 Linux 部署流程。">
+  <title>部署流程 · 啄木鸟维修平台</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="diagram-assets.js"></script>
+  <script defer src="diagram-viewport.js"></script>
+  <script defer src="diagrams.js"></script>
+  <link rel="stylesheet" href="./page-jump.css">
+  <script defer src="./page-jump.js"></script>
+</head>
+<body id="page-top">
+  <a class="skip" href="#main">跳至内容</a>
+  <header class="site-header">
+    <div class="shell top">
+      <a class="brand" href="index.html"><svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true" fill="currentColor">
+          <path d="M6 37 12 15 25 9 37 18 30 22 19 35l-4 10 1-13Z"/>
+          <path fill="#ff641d" d="m4 9 14 1-7-8c12 0 20 3 25 14L24 11 12 16ZM33 17l14 5-17-1Z"/>
+          <path fill="white" d="M15 16 28 12l5 5-7 2-4 7-4 6 2-12Z"/>
+          <circle cx="26" cy="16.6" r="2.1"/>
+        </svg>啄木鸟<span>维修平台</span></a>
+      <nav aria-label="网站导航"><a href="index.html#architecture">内部架构</a></nav>
+    </div>
+  </header>
+  <main class="shell deploy-diagrams" id="main">
+    <h1>部署流程</h1>
+    <label for="diagram-platform">部署系统</label>
+    <select id="diagram-platform" aria-controls="deployment-diagram">
+      <option value="macos">MacOS</option>
+      <option value="windows">Windows</option>
+      <option value="ubuntu">Ubuntu</option>
+      <option value="debian">Debian</option>
+      <option value="rocky">Rocky Linux</option>
+      <option value="alibaba">Alibaba Cloud Linux</option>
+    </select>
+    <p class="diagram-hint" id="deploy-diagram-hint">双指捏合或滚轮缩放，拖动平移。聚焦图表后可按 +、− 缩放，按 0 复位。</p>
+    <div class="project-diagram deployment-diagram" data-diagram="macos" id="deployment-diagram" aria-label="MacOS 部署流程图" aria-describedby="deploy-diagram-hint"></div>
+    <noscript>请开启 JavaScript 查看交互流程，或在平台部署 README 中阅读静态流程图。</noscript>
+  </main>
+  <div id="page-bottom"></div>
+  <nav class="page-jump" aria-label="页面跳转" hidden>
+    <a href="#page-top"><span aria-hidden="true">↑</span><span>回到顶部</span></a>
+    <a href="#page-bottom"><span aria-hidden="true">↓</span><span>到底部</span></a>
+  </nav>
+</body>
+</html>

@@ -63,10 +63,15 @@ func newOrderMediaStore(p Persistence) (*orderMediaStore, error) {
 		dir, key = filepath.Join(v.dir, "order-media"), v.key
 	case *TiDBPersistence:
 		dir, key = v.mediaDir, v.key
+	case *PostgresPersistence:
+		dir, key = v.mediaDir, v.key
 	default:
 		return nil, nil // Custom persistence can continue using the legacy inline contract.
 	}
 	if override := os.Getenv("WB_ORDER_MEDIA_DIR"); override != "" {
+		if _, postgres := p.(*PostgresPersistence); postgres {
+			return nil, errors.New("PostgreSQL 原件使用专属数据目录，请通过 WB_DATA_DIR 指定")
+		}
 		dir = override
 	}
 	if dir == "" {

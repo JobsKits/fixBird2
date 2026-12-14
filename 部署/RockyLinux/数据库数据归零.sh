@@ -6,7 +6,7 @@
 main() {
   local script_dir
   script_dir="$(cd -P "$(dirname "$0")" && pwd)" || return 1
-  exec /bin/bash "$script_dir/Undeployment/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh" --reset-database "$@"
+  exec /bin/bash "$script_dir/反部署/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh" --reset-database "$@"
 }
 
 main "$@"

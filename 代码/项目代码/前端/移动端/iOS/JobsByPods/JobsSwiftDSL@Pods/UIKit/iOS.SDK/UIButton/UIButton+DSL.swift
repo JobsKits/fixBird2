@@ -52,12 +52,6 @@ extension UIButton {
     }
 
     @discardableResult
-    public func bySemanticContentAttribute(_ attribute: UISemanticContentAttribute) -> Self {
-        self.semanticContentAttribute = attribute
-        return self
-    }
-
-    @discardableResult
     public func byAdjustsImageWhenHighlighted(_ on: Bool?) -> Self {
         self.adjustsImageWhenHighlighted = on ?? false
         return self
@@ -219,12 +213,6 @@ extension UIButton {
     @discardableResult
     public func byConfiguration(_ builder: () -> UIButton.Configuration?) -> Self {
         self.configuration = builder()
-        return self
-    }
-
-    @discardableResult
-    public func bySemanticContentAttribute(_ builder: () -> UISemanticContentAttribute) -> Self {
-        self.semanticContentAttribute = builder()
         return self
     }
 

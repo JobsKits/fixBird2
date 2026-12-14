@@ -158,13 +158,21 @@ async function waitHealthy() {
 async function smoke() {
   const website = await fetch(origin + '/website/');
   assert.equal(website.status, 200);
-  assert.match(await website.text(), /物业设备维修协同/);
-  assert.match(website.headers.get('content-security-policy'), /script-src|default-src 'none'/);
-  for (const [route, contentType] of [['/website/styles.css', 'text/css'], ['/website/technician.jpg', 'image/jpeg']]) {
+  const home = await website.text();
+  assert.match(home, /从现场报修.*验收交付/s);
+  assert.match(home, /项目内部架构/);
+  assert.match(home, /<script\b[^>]*\bsrc="scene\.js"/);
+  assert.match(website.headers.get('content-security-policy'), /script-src 'self'/);
+  for (const [route, contentType] of [
+    ['/website/styles.css', 'text/css'], ['/website/technician.jpg', 'image/jpeg'],
+    ['/website/diagrams.html', 'text/html'], ['/website/diagram-assets.js', 'text/javascript'],
+    ['/website/diagram-architecture.js', 'text/javascript'], ['/website/diagram-viewport.js', 'text/javascript'],
+    ['/website/diagrams.js', 'text/javascript'], ['/website/scene.js', 'text/javascript'],
+  ]) {
     const asset = await fetch(origin + route);
     assert.equal(asset.status, 200);
     assert.ok(asset.headers.get('content-type')?.startsWith(contentType));
-    await asset.arrayBuffer();
+    assert.ok((await asset.arrayBuffer()).byteLength > 0, route);
   }
   assert.equal((await fetch(origin + '/website/README.md')).status, 404);
   assert.equal((await fetch(origin + '/website/', { method: 'POST' })).status, 405);
@@ -297,7 +305,7 @@ async function main() {
     origin = `http://127.0.0.1:${port}`;
     child = spawn(binary, [], {
       cwd: path.join(root, '代码', '项目代码', '后端', '后端代码'),
-      env: { ...process.env, WB_ADDR: `127.0.0.1:${port}`, WB_DATA_DIR: path.join(tempDir, 'data'), WB_KEY_FILE: path.join(tempDir, 'keys', 'storage.key'), WB_PROJECT_ROOT: root, WB_WEB_DIR: path.join(root, '代码', '项目代码', '前端', 'PC端', 'Web', '维修工作台'), WB_TIDB_DSN: '', WB_BACKUP_DIR: '' },
+      env: { ...process.env, WB_ADDR: `127.0.0.1:${port}`, WB_DATA_DIR: path.join(tempDir, 'data'), WB_KEY_FILE: path.join(tempDir, 'keys', 'storage.key'), WB_PROJECT_ROOT: root, WB_WEB_DIR: path.join(root, '代码', '项目代码', '前端', 'PC端', 'Web', '维修工作台'), WB_TIDB_DSN: '', WB_STORAGE_MODE: process.env.WB_TEST_POSTGRES_DSN_FILE ? 'postgres' : 'file', WB_POSTGRES_DSN_FILE: process.env.WB_TEST_POSTGRES_DSN_FILE || '', WB_BACKUP_DIR: '' },
       stdio: ['ignore', 'pipe', 'pipe']
     });
     child.stdout.on('data', value => { serverOutput += value; });

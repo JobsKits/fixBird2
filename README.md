@@ -1,6 +1,6 @@
 # 啄木鸟维修平台
 
-![Jobs出品，必属精品](./代码/项目代码/前端/PC端/Web/维修工作台/assets/RepairLogo.png)
+![啄木鸟维修平台](./代码/项目代码/前端/PC端/Web/维修工作台/assets/RepairLogo.png)
 
 <!-- jobs-toc:start -->
 <!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
@@ -8,13 +8,16 @@
 <summary>📚 目录（点击展开 / 收起）</summary>
 
 - [🔥 前言](#%E5%89%8D%E8%A8%80)
-- [一、最快开始](#startup)
-  - [1.1、本地部署＋内网穿透](#local-tunnel)
-- [二、目录与端侧入口](#directory)
-- [三、演示角色与功能](#demo-accounts)
-- [四、连接、离线与数据](#configuration)
-- [五、验证与范围](#verification)
-- [六、工程维护](#maintenance)
+- [一、前端架构](#directory)
+- [二、后端架构](#backend)
+- [三、技术栈与版本](#technology)
+- [四、各系统部署流程](#deployment)
+  - [4.1、MacOS](#jobs-toc-heading-6)
+  - [4.2、Windows](#jobs-toc-heading-7)
+  - [4.3、Ubuntu](#jobs-toc-heading-8)
+  - [4.4、Debian](#jobs-toc-heading-9)
+  - [4.5、Rocky Linux](#jobs-toc-heading-10)
+  - [4.6、Alibaba Cloud Linux](#jobs-toc-heading-11)
 
 </details>
 <!-- jobs-toc:end -->
@@ -23,114 +26,195 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-面向客户、调度、工程师、仓库、质检与财务的维修／配件工作平台。**先看 [零基础使用说明](./代码/项目代码/README.md#usage-guide)**，无需读源码即可熟悉演示流程。本项目处于开发验证阶段，使用合成账号及样例；真实支付未接入。
+- 客户、调度、工程师、仓库、质检和财务围绕同一工单协作。[产品需求](./需求/项目需求与开发评审/项目需求与开发评审.md)
+- 覆盖报修、派工、检测、报价签署、配件借还、维修、质检、交付、验收与返修。[业务说明](./代码/项目代码/README.md#usage-guide)
+- 网页、原生桌面、移动客户端和管理后台共用同一 Go API。业务状态使用 PostgreSQL 19 加密快照，流式原件独立加密存放。
+- [项目官网](./代码/项目官网/README.md)通过三维楼宇展示物业设备维修场景。拖动调整视角，点击通风设备、管线或维修车查看报修、维修与验收说明，也可以进入工作台、管理后台和[部署流程图](./代码/项目官网/diagrams.html)。[验证范围](./项目相关报告/README.md#website-3d)
 
-本仓维护 `/api/v38` 业务。管理后台分别使用 [**Flutter**](https://flutter.dev/) 与原生 Web 技术实现；用户／工程师端提供现有 [**Swift**](https://www.swift.org/) iOS、Flutter、[**Kotlin**](https://kotlinlang.org/) Android 与 [**ArkTS**](https://developer.huawei.com/consumer/cn/arkts/) 鸿蒙工程，以及[**微信小程序**](https://developers.weixin.qq.com/miniprogram/dev/framework/)官方原生独立工程。各端源码、构建与设备验收边界见 [交付清单](./需求/交付与运维清单/交付与运维清单.md)。项目规范入口为 [项目需求与开发评审](./需求/项目需求与开发评审/项目需求与开发评审.md)。
+## 一、<span id="directory">前端架构</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
 
-## 一、<span id="startup">最快开始</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
-
-- MacOS 双击 `部署/MacOS/【MacOS】双击部署（快捷入口）.command`，阅读终端提示后按回车，选择“本地部署 → 仅本机／模拟器”，保持终端打开。
-
-- 按部署说明确认浏览器信任本项目的本地调试 CA。部署完成后在终端使用方向键选择地址，按回车交给浏览器打开。默认端口 8098，`/` 是维修协同工作台，`/admin/` 是管理后台，`/website/` 是项目官网。[本地调试证书与浏览器信任](./部署/README.md#local-debug-tls)
-
-- Demo 后台自动以 `admin / 1234` 进入，从“新建工单”开始。其它合成角色仍使用 `Demo-Repair-2026!`。正式或无法识别的环境须先登录，不能因服务失联免登录。
-
-- 停止时回到终端按 `Ctrl+C`。演示数据和密钥默认留在本项目专属运行目录，迁移时须同时保留数据及匹配密钥。[运行目录](./部署/README.md#machine-paths)
-- 六个系统均有独立数据库数据归零入口。使用 fzf 方向键和回车选择归零方式及备份位置，默认备份到桌面。跳过备份后须输入全大写 `YES`。部署默认跳过归零，反部署默认进入归零菜单。旧版文件实例在确认后可用由当前源码编译的临时工具归零。[归零入口及恢复说明](./部署/README.md#database-reset)
-
-网页可独立演示：在本仓打开终端执行以下命令，再访问 [独立演示管理后台](http://127.0.0.1:8099/admin/)。只需已安装 [**Node.js**](https://nodejs.org/)；服务端 API 会明确返回未连接。
-
-```sh
-node './代码/项目代码/前端/PC端/Web/离线预览.mjs'
+```mermaid
+flowchart LR
+    Workbench["维修工作台 · HTML／CSS／JavaScript"]
+    Desktop["桌面端 · MacOS SwiftUI／Windows WPF"]
+    Mobile["移动端 · iOS／Android／鸿蒙／Flutter／微信小程序"]
+    AdminWeb["后台管理 · Web"]
+    AdminFlutter["后台管理 · Flutter"]
+    Contract["管理界面共享 JSON 契约"]
+    API["维修平台 Go API · /api/v38"]
+    Contract --> AdminWeb
+    Contract --> AdminFlutter
+    Workbench --> API
+    Desktop --> API
+    Mobile --> API
+    AdminWeb --> API
+    AdminFlutter --> API
 ```
 
-### 1.1、<span id="local-tunnel">本地部署＋内网穿透</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
-
-前期少量访问可复用现有电脑，无需先采购云主机。运行本系统部署入口，阅读说明并按回车后，通过 [**fzf**](https://github.com/junegunn/fzf) 选择“本地部署＋内网穿透”或“服务器部署”；方向键选择、回车确认，Esc 取消。脚本优先复用健康工具，只在缺失时准备当前模式所需工具。
-
-1、MacOS 可双击 `部署/MacOS/【MacOS】双击部署（快捷入口）.command`。Windows 和 Linux 从[系统快捷入口索引](./部署/README.md#deployment-shortcuts)进入本系统文件夹，双击标有“部署（快捷入口）”的文件。“本地部署＋内网穿透”会构建并启动 `https://127.0.0.1:8098`，通过证书校验及健康检查后再启动免费 [**Cloudflare Quick Tunnel**](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)，输出本次随机 HTTPS 地址。默认文件模式不要求安装 TiDB，后端和离线预览各自使用 8098 和 8099。
-
-2、维修项目保留演示账户，本地穿透默认使用邮箱门禁；需要原生客户端直连时，按脚本提示明确选择公开的合成数据演示。每个项目使用独立域名整站转发，网页、API 和文件保持同源。与陈泉羽项目同机时，另用一条隧道指向其 `127.0.0.1:8080`，数据目录分别保留。
-
-3、先用免费随机地址联调，需要固定地址时再按详解使用 [**cpolar**](https://www.cpolar.com/) 或命名隧道。cpolar 同机多隧道使用同一客户端进程，保留公网 Host，不默认改写为 localhost。用手机关闭 Wi-Fi 后验证登录、真实写入并刷新重读、上传及授权下载；页面的缓存或本地演示回退不能作为穿透成功证据。
-
-4、脚本管理的本地模式保持终端运行，按 Ctrl+C 退出时回收本次启动的隧道和服务，保留数据、匹配密钥与备份。“服务器部署”沿用服务器运行流程，不启动公网隧道。需要完整恢复原环境时，先看本系统反部署说明，再选择独立的“反部署（快捷入口）”；先确认恢复范围，再按提示进入归零菜单或保留业务数据及密钥。电脑睡眠、合盖、断网及重启期间无法持续对外服务；大陆网络可达性和双项目同机容量仍需实际验收。
-
-完整步骤、费用边界、固定域名与排查见[本地部署＋内网穿透详解](./部署/README.md#local-tunnel)；平台操作分别见 [MacOS](./部署/MacOS/README.md#local-tunnel)、[Windows](./部署/Windows/README.md#local-tunnel) 和[系统部署索引](./部署/README.md#local-tunnel)。
-
-## 二、<span id="directory">目录与端侧入口</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
-
-项目 Git 根下按 `代码/`、`测试/`、`需求/`、`部署/` 四个并列目录组织。`代码/` 下并列 `项目代码/` 与 `项目官网/`。业务代码按前后端及具体平台分工，各工程和操作系统部署单元就近维护代码地图。公共 SDK、依赖和缓存按具体机器／操作系统准备。[开发单元导航](./代码/项目代码/README.md#unit-code-maps) · [机器环境说明](./部署/README.md#machine-environment)
-
-| 位置 | 用途 |
+| 前端 | 实现 |
 | --- | --- |
-| [项目规范](./需求/项目需求与开发评审/项目需求与开发评审.md) | 需求、技术评审、三级验收、部署与交接总入口 |
-| [使用说明](./代码/项目代码/README.md#usage-guide) | 非开发人员的演示步骤、角色、故障处理 |
-| [项目官网](./代码/项目官网/README.md) | 公开项目介绍，链接到工作台和管理后台 |
-| [管理后台 Web](./代码/项目代码/前端/后台管理端/Web/README.md) | 浏览器管理端，适配手机和桌面 |
-| [管理后台 Flutter](./代码/项目代码/前端/后台管理端/Flutter/README.md) | 独立 Flutter 管理端，适配手机和桌面 |
-| [管理共享契约](./代码/项目代码/前端/后台管理端/共享契约/admin-ui.json) | 两套管理端共同的导航、视觉值、字段、43 类动作和合成数据 |
-| [前端 Flutter](./代码/项目代码/前端/移动端/Flutter/README.md) | 用户／工程师 Flutter 应用 |
-| [iOS 原生](./代码/项目代码/前端/移动端/iOS/README.md) | Swift 原生工程、JobsByPods 与独立 Podfile.deps |
-| [Android 原生](./代码/项目代码/前端/移动端/Android/README.md) | Kotlin 原生工程 |
-| [鸿蒙原生](./代码/项目代码/前端/移动端/鸿蒙/README.md) | ArkTS／ArkUI Stage 工程 |
-| [微信小程序](./代码/项目代码/前端/微信小程序/README.md) | 官方原生 JavaScript／WXML／WXSS／JSON；工单、合同表单、签名、附件与库存 |
-| [维修工作台 Web](./代码/项目代码/前端/PC端/Web/README.md) | 桌面与手机竖屏业务网页、离线预览入口 |
-| [MacOS 原生桌面](./代码/项目代码/前端/PC端/MacOS/README.md) | SwiftUI 桌面工程、构建入口及 App |
-| [WindowsOS 原生桌面](./代码/项目代码/前端/PC端/WindowsOS/README.md) | C#／WPF 桌面工程、构建入口及 EXE |
-| [Go 服务端](./代码/项目代码/后端/后端代码/README.md) | 单份通用业务代码、加密快照及 TiDB 适配 |
-| [验证](./测试/README.md) | HTTP 流程与各端回归入口 |
-| [部署](./部署/README.md) | 数据、备份、配置和操作系统边界 |
-| [开发单元导航](./代码/项目代码/README.md#unit-code-maps) | 分别进入各端、Go 后端和操作系统部署单元自己的地图 |
-| [需求](<./需求/物业设备维修服务平台PRD/物业设备维修服务平台 PRD V3.8（Jobs规范版）.md>) | 当前 V3.8 产品需求，需求目标不等于全部已验收 |
+| [维修工作台 Web](./代码/项目代码/前端/PC端/Web/README.md) | 桌面与手机浏览器。在线读取工单和可办动作，独立离线演示使用合成副本。 |
+| [MacOS](./代码/项目代码/前端/PC端/MacOS/README.md)／[Windows](./代码/项目代码/前端/PC端/WindowsOS/README.md) | SwiftUI 原生桌面与 C#／WPF，连接同一服务。 |
+| [移动端](./代码/项目代码/README.md#unit-code-maps) | Swift iOS、Kotlin Android、ArkTS 鸿蒙、Flutter 和官方原生微信小程序。 |
+| [管理后台 Web](./代码/项目代码/前端/后台管理端/Web/README.md)／[Flutter](./代码/项目代码/前端/后台管理端/Flutter/README.md) | 两套实现复用导航、字段与动作契约。 |
 
-前端与后端各用独立工程；所有客户端调用同一份 Go 服务端，不按平台复制业务服务。Flutter 两应用通过 `代码/项目代码/前端/共享组件/Flutter` 复用业务和原生组件；管理 Web 另用 JavaScript 实现并读取同一 JSON 契约。微信小程序是本期独立交付端，沿用同一 API 与合成资料隔离规则；MacOS、Windows 和四个 Linux 发行版具备交互部署入口，实际系统验收与卸载边界见 [部署索引](./部署/README.md)。
+## 二、<span id="backend">后端架构</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
 
-## 三、<span id="demo-accounts">演示角色与功能</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+```mermaid
+flowchart LR
+    Clients["各端与同源网页"]
+    Gateway["Go HTTP 服务 · /api/v38"]
+    Domain["业务校验、角色权限与审计"]
+    Store["快照版本校验与 AES-GCM"]
+    DB[("PostgreSQL 19.x · 加密聚合快照")]
+    Media["运行目录 · 加密流式原件"]
+    Backup["独立加密备份及摘要清单"]
+    Clients --> Gateway --> Domain --> Store --> DB
+    Domain --> Media
+    DB --> Backup
+    Media --> Backup
+```
 
-Demo 后台管理员为 `admin / 1234`，页面识别到服务端明确的 Demo 标识后自动进入；`1234` 仅在 Demo 状态且管理员有效时生效。其它合成账号密码为 `Demo-Repair-2026!`，仅作演示。
+工单、角色、库存、签署、审计和幂等记录在同一应用快照内提交。原件由独立分块加密存储保护，访问按工单权限核对。会话、版本冲突和跨企业隔离由服务端处理。[后端 API 约定](./代码/项目代码/后端/README.md#api-contract) · [PostgreSQL 配置与迁移](./部署/README.md#postgresql19)
 
-| 账号 | 职责 |
+## 三、<span id="technology">技术栈与版本</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
+
+<span id="databases">[官网 · 数据库与版本](./代码/项目官网/index.html#databases)</span> 列出常规部署的业务库及各端本地存储。各端通过 API 读写工单，本机保存偏好设置，无独立业务库。[客户端和服务端版本依据](./代码/项目官网/README.md#databases)
+
+| 层 | 声明或锁定基线 |
 | --- | --- |
-| `admin` | 公司负责人：管理、批准、账号状态及审计 |
-| `dispatcher` | 调度：受理、安排、交付协调 |
-| `engineer` | 工程师：检测、执行、本人任务 |
-| `warehouse` | 仓库：库存、借还、采购收货 |
-| `qc` | 质检：检查及客户说明 |
-| `finance` | 财务：款项核实、交接、发票及结算 |
-| `customer` | 海棠物业经办人：本人授权工单、报价签署、验收 |
-| `customer-b` | 青禾物业经办人：跨企业隔离检查 |
-| `customer-peer` | 同企业另一经办人：交接授权检查；在原工作台可输入账号 |
-| `outsource` / `supplier` | 一手外包／供应商的授权读取和办理 |
+| 服务端 | Go 最低 1.26.0，部署锁定基线 1.27.3，Go 1.27.4 已通过隔离构建。PostgreSQL 要求 19.x，隔离验收使用 19.0。驱动 pgx/v5 5.13.0，旧 TiDB 迁移驱动 go-sql-driver/mysql 1.8.1。[Go 模块](./代码/项目代码/后端/后端代码/go.mod) |
+| 部署工具 | fzf 0.74.5、Cloudflare cloudflared 2026.10.7 为仓库锁定基线，部署按官方稳定版自检。[工具校验清单](./部署/deploy-tools.lock.tsv) |
+| 原生桌面 | MacOS SwiftUI 最低 MacOS 13。Windows WPF 目标框架为 net10.0-windows。 |
+| 原生移动端 | iOS 最低 15.0，Swift 5 语言模式。Android 使用 Kotlin 2.2.20、AGP 8.9.1、Gradle 8.14、Android SDK 35、JVM 17。鸿蒙兼容和目标 SDK 均为 5.0.0、API 12。 |
+| Flutter 与图表 | Flutter 双端声明 Dart >=3.10.0、<4.0.0。官网图表由 [**Mermaid**](https://mermaid.js.org/) 12.4.1 生成。 |
+| 官网三维场景 | [**Three.js**](https://threejs.org/) 0.180.0 通过 [**esbuild**](https://esbuild.github.io/) 0.25.12 打包，由同源服务提供。[构建依赖](./代码/项目官网/package.json) · [锁文件](./代码/项目官网/package-lock.json) |
 
-业务包含工单受理、寄修／上门／销售、检测、版本化报价、客户手写签署、维修、质检、交付、验收、收退款、发票、资料、借还采购、异议与余项、完结重开、返修、权限与审计。各新端通过服务端 `allowedActions` 展示合法动作；原件和历史记录按职责过滤。各端有限离线动作范围见就近 README，不能把一个端可演示的动作视作所有端已完成联调。
+## 四、<span id="deployment">各系统部署流程</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
 
-维修只有报价明确 `startRequiresPrepayment=true` 时先核实约定预付款；字段缺省为 false。现款销售仍需按冻结报价核实全款。
+[交互流程图](./代码/项目官网/diagrams.html)支持缩放和平移。[部署说明](./部署/README.md)集中维护 HTTPS、备份、归零和停机边界。
 
-## 四、<span id="configuration">连接、离线与数据</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+### <span id="jobs-toc-heading-6" data-jobs-toc="v2">4.1、MacOS</span><!-- jobs-toc:heading-end -->
 
-页面读取和写入优先请求 API；短超时失败可进入独立合成演示。服务恢复后后续刷新重新采用真实响应。演示副本不会自动上传或合并进真实台账。401／403 等明确拒绝不能伪装成功；真实提交结果未知时保留表单与请求键供同键核对。
+[部署说明](./部署/MacOS/README.md#deployment-flow)
 
-双击部署的本地模式默认提供回环 `https://127.0.0.1:8098`。MacOS 同网真机联调使用独立的合成资料目录和本轮实际 Wi-Fi HTTPS 地址。模拟器、Android USB 端口转发及远程服务器按各自的网络位置填写连接地址，正式多机服务统一通过部署方配置的可信 HTTPS 访问。测试／线上地址分别保存，切换时清会话，线上地址不预填为某台开发机。[MacOS 真机联调](./部署/MacOS/README.md#lan-debug)
+部署结果集中显示已核验的入口和扫码方式。可从运行菜单打开网页，或返回部署结果继续查看并保持服务运行。[MacOS 浏览器菜单与本机演示登录](./部署/MacOS/README.md#runtime-result)
 
-本地测试和正式对外发布均通过 HTTPS 访问项目官网。部署机默认信任链验证通过时，官网会自动在默认浏览器打开。首次用调试 CA 可按指引配置浏览器信任。服务器模式只为正式代理提供本机上游。[证书与地址说明](./部署/README.md#local-debug-tls)
+<details>
+<summary>展开流程图</summary>
 
-使用已有原生客户端连接本地 HTTPS 时，在客户端设置改填终端显示的服务地址，再按设备的证书信任要求处理公开 CA。模拟器转发地址还须与证书覆盖的主机名或 IP 一致。[证书与地址说明](./部署/README.md#local-debug-tls)
+```mermaid
+flowchart LR
+    A["MacOS .command"] --> B{"选择部署范围"}
+    B -->|"本机或同一 Wi-Fi"| C["准备调试 HTTPS"]
+    B -->|"公开演示"| D["确认公网范围"]
+    B -->|"服务器"| E["准备正式 HTTPS 上游"]
+    C --> F["读 PostgreSQL 19 配置、核对依赖和构建"]
+    D --> F
+    E --> F
+    F --> G["检查 API 和网页"]
+    G --> H["发布已校验的入口与适用二维码"]
+```
 
-沿用本地打包 Logo；新增界面使用文字导航和原生控件，无运行时外链图片依赖。原生桌面登录／注册／忘记密码侧卡采用放大图标与标题，保留选中态和长译文换行；三张演示工单带设备图片／视频，列表支持状态与搜索联合过滤，过滤后同步清理旧详情。各系统构建与界面验收见[PC原生桌面资产盘点](./项目相关报告/PC原生桌面资产盘点.md)。离线预览不要求先部署服务器；动态列表提供完整空态和重载入口。
+</details>
 
-后端 `WB_DATA_DIR`、`WB_KEY_FILE`、`WB_WEB_DIR`、`WB_ADMIN_DIR`、`WB_ADMIN_FLUTTER_DIR`、`WB_CLIENT_FLUTTER_DIR`、`WB_ADMIN_CONTRACT_DIR`、`WB_TIDB_DSN`、`WB_BACKUP_DIR` 与 `WB_BACKUP_INTERVAL_MINUTES` 按需配置。部署入口按自身位置解析项目资料，按目标机器标准位置或显式参数发现环境和运行数据。Flutter 管理端 web 构建后由 `/admin-flutter/` 托管，构建时使用 `--base-href /admin-flutter/`。
+### <span id="jobs-toc-heading-7" data-jobs-toc="v2">4.2、Windows</span><!-- jobs-toc:heading-end -->
 
-## 五、<span id="verification">验证与范围</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+[部署说明](./部署/Windows/README.md#deployment-flow)
 
-验证范围、分级验收、环境指标与用例见 [测试与验收](./测试/测试与分级验收/测试与分级验收.md)，执行入口见 [验证说明](./测试/README.md)。源码、构建、设备业务与正式发布分别登记，不以离线演示代替真实业务验收。
+<details>
+<summary>展开流程图</summary>
 
-当前有 17 组 P2 问题，按后端、网页响应保护和独立演示列在 [当前问题清单](./需求/当前问题清单/当前问题清单.md)。生产身份、可信加密链路、完整灾备、关系明细、分批履约及实际渠道接入仍需按交付范围实施。
+```mermaid
+flowchart LR
+    A["Windows .cmd → PowerShell"] --> B{"选择部署范围"}
+    B -->|"本地／同一 Wi-Fi"| C["准备调试 HTTPS"]
+    B -->|"网页穿透"| D["邮箱门禁或确认公开演示"]
+    B -->|"服务器"| E["准备正式代理的回环上游"]
+    C --> F["核对私有 PostgreSQL 19 配置和部署原点"]
+    D --> F
+    E --> F
+    F --> G["构建服务并核对 HTTPS 入口"]
+```
 
-## 六、<span id="maintenance">工程维护</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+</details>
 
-产品名称、Web 竖屏和原生桌面的当前核对情况见[资产盘点](./项目相关报告/README.md)。修改本工程任意内容，须按[上级维护规约](../AGENTS.md)在同一任务中同步更新[产品工程总览](../README.md)。
+### <span id="jobs-toc-heading-8" data-jobs-toc="v2">4.3、Ubuntu</span><!-- jobs-toc:heading-end -->
 
-修改业务先看 [项目需求与开发评审](./需求/项目需求与开发评审/项目需求与开发评审.md)、接口合同和代码地图，源码修改后仅同步所属具体端／语言工程的 [**CodeGraph**](https://github.com/colbymchenry/codegraph) 索引。`.codegraph/` 与配置位于具体代码开发单元，项目根只通过[开发单元导航](./代码/项目代码/README.md#unit-code-maps)定位。第三方 Pods、供应商与生成代码遵守原有维护边界。工具链、构建产物和密钥不进入源码交付。文档维护当前版本的能力、操作和限制，不追加更新日志或过程报告。
+[部署说明](./部署/Ubuntu/README.md#deployment-flow)
 
-<a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>
+<details>
+<summary>展开流程图</summary>
+
+```mermaid
+flowchart LR
+    A["Ubuntu Bash 部署入口"] --> B["核对原点及 PostgreSQL 19 配置"]
+    B --> C["Go 依锁构建并启动"]
+    C --> D{"API 和网页健康通过"}
+    D -->|"局域网或本机"| E["输出调试 HTTPS"]
+    D -->|"穿透已确认"| F["验证临时公网 HTTPS"]
+    D -->|"服务器"| G["交付回环上游给正式代理"]
+```
+
+</details>
+
+### <span id="jobs-toc-heading-9" data-jobs-toc="v2">4.4、Debian</span><!-- jobs-toc:heading-end -->
+
+[部署说明](./部署/Debian/README.md#deployment-flow)
+
+<details>
+<summary>展开流程图</summary>
+
+```mermaid
+flowchart LR
+    A["Debian Bash 部署入口"] --> B{"选择本地调试或正式服务器"}
+    B --> C["核对 PostgreSQL 19 配置及 Go 依赖"]
+    C --> D["按源码锁构建"]
+    D --> E{"后端和网页均通过检查"}
+    E -->|"通过"| F["显示当前可用入口"]
+    E -->|"失败"| G["查看本轮诊断"]
+```
+
+</details>
+
+### <span id="jobs-toc-heading-10" data-jobs-toc="v2">4.5、Rocky Linux</span><!-- jobs-toc:heading-end -->
+
+[部署说明](./部署/RockyLinux/README.md#deployment-flow)
+
+<details>
+<summary>展开流程图</summary>
+
+```mermaid
+flowchart LR
+    A["Rocky Linux Bash 部署入口"] --> B["选择本地 HTTPS 或正式代理"]
+    B --> C["核对 PostgreSQL 19 和工具链"]
+    C --> D["构建并启动服务"]
+    D --> E{"连接与页面检查"}
+    E -->|"公开调试健康通过"| F["发布公网二维码"]
+    E -->|"本地模式"| G["显示本机或同网 HTTPS"]
+    E -->|"服务器模式"| H["使用正式 HTTPS 代理"]
+```
+
+</details>
+
+### <span id="jobs-toc-heading-11" data-jobs-toc="v2">4.6、Alibaba Cloud Linux</span><!-- jobs-toc:heading-end -->
+
+[部署说明](./部署/AlibabaCloudLinux/README.md#deployment-flow)
+
+<details>
+<summary>展开流程图</summary>
+
+```mermaid
+flowchart LR
+    A["Alibaba Cloud Linux Bash 部署入口"] --> B["选择运行范围"]
+    B --> C["核对 PostgreSQL 19 和 Go 工具链"]
+    C --> D["构建应用并检查访问入口"]
+    D --> E{"本轮访问方式"}
+    E -->|"服务器"| F["回环服务接入正式 HTTPS 代理"]
+    E -->|"本地"| G["提供调试 HTTPS"]
+    E -->|"确认穿透"| H["公网检查通过后公布地址"]
+```
+
+</details>
+
+<a id="🔚" href="#前言">回到前言</a>

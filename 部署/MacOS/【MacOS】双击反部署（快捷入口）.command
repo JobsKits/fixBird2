@@ -5,7 +5,7 @@ SCRIPT_ENTRY="$0"
 forward_undeployment() {
   local shortcut_dir shortcut_target
   shortcut_dir="$(CDPATH= cd -- "$(dirname -- "$SCRIPT_ENTRY")" && pwd -P)" || return 1
-  shortcut_target="$shortcut_dir/Undeployment/【MacOS】反部署维修工作台.command/【MacOS】反部署维修工作台.command"
+  shortcut_target="$shortcut_dir/反部署/【MacOS】反部署维修工作台.command/【MacOS】反部署维修工作台.command"
   if [ ! -f "$shortcut_target" ]; then
     printf '%s\n' "找不到反部署脚本：$shortcut_target；请保留快捷入口与同名脚本包的相对位置。" >&2
     return 1

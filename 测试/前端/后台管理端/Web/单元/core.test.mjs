@@ -1,16 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { AdminStore, fieldValue, sameActor, validOrder } from '../../../../../代码/项目代码/前端/后台管理端/Web/core.mjs';
+import { AdminStore, allowsDeploymentAdminPrefill, fieldValue, sameActor, validOrder } from '../../../../../代码/项目代码/前端/后台管理端/Web/core.mjs';
 const spec=JSON.parse(await readFile(new URL('../../../../../代码/项目代码/前端/后台管理端/共享契约/admin-ui.json',import.meta.url)));
 const offline=async(url)=>url.endsWith('/healthz')?new Response('{"mode":"synthetic_demo"}'):new Response(JSON.stringify({message:'未连接服务'}),{status:503});
 const login=async(fetcher=offline)=>{const s=new AdminStore(spec,fetcher);await s.login('admin','Demo-Repair-2026!');return s;};
-test('明确Demo免登录进入管理员合成工作台，使用admin/1234', async()=>{
+test('开启合成管理端先检查模式，等待用户主动登录', async()=>{
  const calls=[];
  const s=new AdminStore(spec,async(url,options)=>{calls.push([url,options]);return offline(url);});
  await s.openAdmin();
- assert.equal(s.actor.id,'admin');assert.equal(s.demo,true);
- assert.deepEqual(JSON.parse(calls.find(([url])=>url.endsWith('/login'))[1].body),{username:'admin',password:'1234'});
+ assert.equal(s.actor,null);assert.equal(s.demoAllowed,true);
+ assert.equal(calls.some(([url])=>url.endsWith('/login')),false);
+ await s.login('admin','1234');
+ assert.equal(s.actor.id,'admin');
+});
+test('仅从明确的回环 HTTPS 管理页使用本机部署预填',()=>{
+ const local = 'https://127.0.0.1:8098/admin/#repair-demo-admin';
+ assert.equal(allowsDeploymentAdminPrefill(new URL(local), ''), true);
+ assert.equal(allowsDeploymentAdminPrefill(new URL(local), 'https://127.0.0.1:8098'), true);
+ assert.equal(allowsDeploymentAdminPrefill(new URL(local), 'https://127.0.0.1:8099'), false);
+ assert.equal(allowsDeploymentAdminPrefill(new URL(local), 'https://example.invalid'), false);
+ for (const url of [local.replace('https:', 'http:'), local.replace('127.0.0.1','192.0.2.1'),
+   local.replace('127.0.0.1','public.trycloudflare.com'), local.replace('/admin/','/'), local.split('#')[0]]) {
+  assert.equal(allowsDeploymentAdminPrefill(new URL(url), ''), false);
+ }
 });
 test('正式环境或无法识别环境不能自动进入，也不能失联假登录',async()=>{
  for(const health of [new Response('{"mode":"production"}'),new Response('unavailable',{status:503})]) {

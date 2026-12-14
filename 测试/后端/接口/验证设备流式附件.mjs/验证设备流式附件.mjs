@@ -20,6 +20,7 @@ let passed = 0;
 const go = process.env.GO_BIN || 'go';
 const binary = process.env.WB_STREAM_TEST_BINARY || path.join(work, process.platform === 'win32' ? 'workbench.exe' : 'workbench');
 const runtime = path.join(work, 'runtime');
+const postgresConfig = process.env.WB_TEST_POSTGRES_DSN_FILE || '';
 function check(name) { passed++; console.log('PASS ' + name); }
 async function run(command, args, options = {}) {
   const task = spawn(command, args, { ...options, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -40,7 +41,7 @@ async function start() {
   origin = 'http://127.0.0.1:' + await freePort();
   serverLog = '';
   child = spawn(binary, [], {
-    env: { ...process.env, WB_ADDR: origin.slice(7), WB_RUNTIME_DIR: runtime, WB_DATA_DIR: path.join(runtime, 'data'), WB_KEY_FILE: path.join(runtime, 'keys', 'storage.key'), WB_PROJECT_ROOT: root, WB_TIDB_DSN: '', WB_BACKUP_DIR: '', WB_ORDER_MEDIA_DIR: '' },
+    env: { ...process.env, WB_ADDR: origin.slice(7), WB_RUNTIME_DIR: runtime, WB_DATA_DIR: path.join(runtime, 'data'), WB_KEY_FILE: path.join(runtime, 'keys', 'storage.key'), WB_PROJECT_ROOT: root, WB_TIDB_DSN: '', WB_STORAGE_MODE: postgresConfig ? 'postgres' : 'file', WB_POSTGRES_DSN_FILE: postgresConfig, WB_BACKUP_DIR: '', WB_ORDER_MEDIA_DIR: '' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   child.stdout.on('data', value => { serverLog += value; });

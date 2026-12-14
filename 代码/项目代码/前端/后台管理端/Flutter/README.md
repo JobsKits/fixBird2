@@ -16,7 +16,7 @@
 
 ## 一、<span id="section-1">不懂代码怎么开始</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-先运行 [MacOS 部署入口](../../../../../部署/MacOS/Deployment/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command)，再在浏览器打开显示地址的 `/admin-flutter/`。普通 Web 管理端入口为 `/admin/`。两套管理端使用同一份页面规范：概览、工单、库存借还、采购、设置；桌面侧栏，手机横向导航，页面字段与办理动作一致。首次需要维护者生成下面的网页包。
+先运行 [MacOS 部署入口](../../../../../部署/MacOS/部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command)，再在浏览器打开显示地址的 `/admin-flutter/`。普通 Web 管理端入口为 `/admin/`。两套管理端使用同一份页面规范：概览、工单、库存借还、采购、设置；桌面侧栏，手机横向导航，页面字段与办理动作一致。首次需要维护者生成下面的网页包。
 
 1、健康接口明确声明 Demo 时，后台自动以 `admin / 1234` 进入，无须手工登录；离线预览同样如此。其它角色仍可退出后使用原合成账号密码 `Demo-Repair-2026!`。正式环境和无法识别的服务必须先登录，连接失败不会绕过门禁；Demo 凭据只在服务端 Demo 状态且管理员有效时生效。
 

@@ -22,6 +22,17 @@ extension UIView {
     }
 
     @discardableResult
+    public func bySemanticContentAttribute(_ attribute: UISemanticContentAttribute) -> Self {
+        semanticContentAttribute = attribute
+        return self
+    }
+
+    @discardableResult
+    public func bySemanticContentAttribute(_ builder: () -> UISemanticContentAttribute) -> Self {
+        return bySemanticContentAttribute(builder())
+    }
+
+    @discardableResult
     public func byAlpha(_ a: CGFloat) -> Self {
         self.alpha = a
         return self

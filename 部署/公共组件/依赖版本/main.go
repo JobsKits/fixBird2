@@ -358,6 +358,10 @@ func run(args []string, out, errOut io.Writer, client *http.Client) int {
 	installed := flags.String("compare", "", "比较已安装正式版本")
 	latest := flags.String("at-least", "", "比较要求的正式版本")
 	moduleReport := flags.Bool("module-report", false, "只读检查临时模块副本的可用更新")
+	upgradeReport := flags.Bool("upgrade-module-report", false, "按报告更新和回归后端，发布源码模块锁")
+	updateReport := flags.String("update-report", "", "本轮模块更新 TSV")
+	tests := flags.String("external-tests", "", "后端外置 Go 回归目录")
+
 	goBin := flags.String("go-bin", "", "调用方已验证的Go SDK绝对路径")
 	moduleDir := flags.String("module-dir", "", "源码Go模块目录")
 	modfile := flags.String("modfile", "", "模块外运行目录中的临时.mod副本")
@@ -375,6 +379,20 @@ func run(args []string, out, errOut io.Writer, client *http.Client) int {
 	}
 	if flags.NArg() != 0 {
 		return failure(errors.New("不接受位置参数"))
+	}
+	if *upgradeReport {
+		if *moduleReport || *goBin == "" || *moduleDir == "" || *modfile == "" || *updateReport == "" || *tests == "" ||
+			*tool != "" || *platform != "" || *arch != "" || *minimum != "" || *lockPath != "" || *installed != "" || *latest != "" {
+			return failure(errors.New("模块更新参数不完整或互相冲突"))
+		}
+		if err := upgradeModuleReport(*goBin, *moduleDir, *modfile, *updateReport, *tests, out, errOut); err != nil {
+			return failure(err)
+		}
+		fmt.Fprintln(out, "后端依赖已写入源码 go.mod 与 go.sum。")
+		return 0
+	}
+	if *updateReport != "" || *tests != "" {
+		return failure(errors.New("更新报告和测试路径须与 upgrade-module-report 一起使用"))
 	}
 	if *moduleReport {
 		if *goBin == "" || *moduleDir == "" || *modfile == "" || *tool != "" || *platform != "" || *arch != "" || *minimum != "" || *lockPath != "" || *installed != "" || *latest != "" {

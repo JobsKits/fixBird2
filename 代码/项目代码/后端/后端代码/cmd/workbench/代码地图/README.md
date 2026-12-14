@@ -26,7 +26,8 @@
 | --- | --- | --- |
 | [启动入口](../main.go) | 选择存储、CLI 备份／恢复、回环 HTTP 或本机调试 HTTPS、显式局域网 HTTPS、定时任务与 `/securityz` | `run`、`serveWorkbench`、`backupMonitor.run` |
 | [调试证书](../lan_tls.go) | 签发短期回环／局域网服务证书，按部署配置复用专属调试 CA | `prepareLANTLS`、`debugRoot` |
-| [web.go](../web.go) | admin、admin-flutter、client-flutter、admin-contract静态路由；web_test.go检查路由隔离与未构建503 |
+| [web.go](../web.go) | admin、admin-flutter、client-flutter、admin-contract 静态路由 | `clientHandler`，外置测试核对路由隔离与未构建 503 |
+| [website.go](../website.go) | 同源官网、三维场景、交互图表和公开资源白名单 | `loadWebsite` 只发布明列文件，`scene.js` 与图表脚本受同源 CSP 限制。见[官网构建说明](../../../../../../项目官网/README.md) |
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、配置寻址 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 

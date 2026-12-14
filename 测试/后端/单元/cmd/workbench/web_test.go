@@ -16,7 +16,11 @@ func TestClientRoutes(t *testing.T) {
 		t.Fatal(err)
 	}
 	site := t.TempDir()
-	for _, name := range []string{"index.html", "styles.css", "technician.jpg", "README.md"} {
+	for _, name := range []string{
+		"index.html", "diagrams.html", "styles.css", "scene.js", "technician.jpg",
+		"diagram-architecture.js", "diagram-assets.js", "diagram-viewport.js", "diagrams.js",
+		"page-jump.css", "page-jump.js", "README.md", "生成图表.mjs", "build.mjs", "package.json",
+	} {
 		if err := os.WriteFile(filepath.Join(site, name), []byte(name), 0600); err != nil {
 			t.Fatal(err)
 		}
@@ -36,7 +40,11 @@ func TestClientRoutes(t *testing.T) {
 		{"/admin/secret.key", 404}, {"/admin-contract/storage.key", 404},
 		{"/admin-flutter/", 503}, {"/client-flutter/", 503},
 		{"/website/", 200}, {"/website/styles.css", 200}, {"/website/technician.jpg", 200},
-		{"/website/README.md", 404}, {"/website/%2e%2e/README.md", 404},
+		{"/website/index.html", 200}, {"/website/diagrams.html", 200},
+		{"/website/diagram-architecture.js", 200}, {"/website/diagram-assets.js", 200}, {"/website/diagram-viewport.js", 200}, {"/website/diagrams.js", 200},
+		{"/website/page-jump.css", 200}, {"/website/page-jump.js", 200},
+		{"/website/scene.js", 200}, {"/website/build.mjs", 404}, {"/website/package.json", 404},
+		{"/website/README.md", 404}, {"/website/%2e%2e/README.md", 404}, {"/website/生成图表.mjs", 404},
 	} {
 		r := httptest.NewRecorder()
 		h.ServeHTTP(r, httptest.NewRequest("GET", tc.path, nil))
@@ -45,6 +53,31 @@ func TestClientRoutes(t *testing.T) {
 		}
 		if r.Header().Get("X-Content-Type-Options") != "nosniff" {
 			t.Fatal("missing content protection")
+		}
+	}
+}
+
+func TestWebsiteHome(t *testing.T) {
+	// Overlay 测试的工作目录是 Go 包目录，直接核对实际发布页面和脚本。
+	website, err := loadWebsite(filepath.Join("..", "..", "..", "..", "..", "项目官网"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, contentType := range map[string]string{
+		"/website/":         "text/html; charset=utf-8",
+		"/website/scene.js": "text/javascript; charset=utf-8",
+	} {
+		response := httptest.NewRecorder()
+		website.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
+		if response.Code != http.StatusOK || response.Header().Get("Content-Type") != contentType || response.Body.Len() == 0 {
+			t.Fatalf("%s: status=%d type=%q bytes=%d", path, response.Code, response.Header().Get("Content-Type"), response.Body.Len())
+		}
+		if path == "/website/" {
+			for _, text := range []string{"从现场报修", "验收交付", "项目内部架构", `src="scene.js"`} {
+				if !bytes.Contains(response.Body.Bytes(), []byte(text)) {
+					t.Errorf("官网缺少 %q", text)
+				}
+			}
 		}
 	}
 }

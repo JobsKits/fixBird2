@@ -4,14 +4,15 @@
 
 function Read-ResetDatabaseLine {
     param([string]$Prompt)
-    Write-JobsEnterChoiceText $Prompt -NoNewline
-    return [Console]::ReadLine()
+    return (Read-JobsConfigChoice $Prompt -AllowBack)
 }
 
 function Confirm-ResetDatabaseClear {
     param([string]$Fzf)
     while ($true) {
-        $answer = Read-ResetDatabaseLine '跳过备份将永久清空当前调试业务数据。请输入全大写 YES（区分大小写）：'
+        $reply = Read-ResetDatabaseLine '跳过备份将永久清空当前调试业务数据。请输入全大写 YES（区分大小写）：'
+        if ($reply.Back) { return 'back' }
+        $answer = $reply.Answer
         if ($null -eq $answer) { return }
         if ($answer -ceq 'YES') { return 'clear' }
         $retry = Select-UndoChoice $Fzf @('cancel|取消归零（默认）', 'retry|重新输入确认词') '确认未通过 · ↑/↓ 选择 · 回车确认 · ← 返回上一层 · Esc 取消' -ResetMenu
@@ -51,9 +52,12 @@ function Get-ResetDatabaseBackupRoot {
 }
 
 function Read-ResetDatabasePlan {
-    param([string]$Fzf)
+    param([string]$Fzf, [switch]$AllowBack)
+    $header = if ($AllowBack) { '归零方式 · ↑/↓ 选择 · 回车确认 · ← 回到上一页配置 · Esc 取消' }
+        else { '归零方式 · ↑/↓ 选择 · 回车确认 · Esc 或 ← 取消' }
     while ($true) {
-        $action = Select-UndoChoice $Fzf @('backup|备份后归零（默认）', 'clear|不备份直接归零（不可恢复）', 'cancel|取消归零') '归零方式 · ↑/↓ 选择 · 回车确认 · Esc 或 ← 取消' -ResetMenu
+        $action = Select-UndoChoice $Fzf @('backup|备份后归零（默认）', 'clear|不备份直接归零（不可恢复）', 'cancel|取消归零') $header -ResetMenu
+        if ($action -eq 'back' -and $AllowBack) { return 'back' }
         if ($action -ceq 'clear') {
             $confirmed = Confirm-ResetDatabaseClear $Fzf
             if ($confirmed -ceq 'back') { continue }
@@ -72,7 +76,9 @@ function Read-ResetDatabasePlan {
                 }
                 $entered = $desktop
             } elseif ($location -ceq 'custom') {
-                $entered = Read-ResetDatabaseLine '输入或拖入自定义备份目录（回车返回备份位置）：'
+                $reply = Read-ResetDatabaseLine '输入或拖入自定义备份目录（回车返回备份位置）：'
+                if ($reply.Back) { continue }
+                $entered = $reply.Answer
                 if ($null -eq $entered) { return }
                 if ($entered -ceq '') { continue }
             } else { return }
@@ -83,17 +89,20 @@ function Read-ResetDatabasePlan {
 }
 
 function Assert-ResetDatabaseSelection {
-    param([string]$Configuration, [string]$Binary, [switch]$AllowRunning)
+    param([string]$Configuration, [string]$Binary, [switch]$AllowRunning, [string]$PostgresDsnDigest)
     if (-not $script:Receipt -or (-not $script:Receipt.finalized -and
         (-not $AllowRunning -or $script:Receipt.PSObject.Properties.Name -notcontains 'runner')) -or
         $script:Receipt.PSObject.Properties.Name -contains 'undo' -or
         $script:Receipt.binary -cne $Binary -or ($script:Receipt.config | ConvertTo-Json -Compress) -cne $Configuration) {
         throw '部署记录已变化或正在反部署，保留数据。'
     }
+    if ($script:Receipt.config.WB_STORAGE_MODE -ceq 'postgres' -and (Get-RecordedPostgresDsnDigest) -ine $PostgresDsnDigest) {
+        throw 'PostgreSQL 连接登记在确认期间变化，请重新选择。'
+    }
 }
 
 function Get-ResetDatabaseExecutionPlan {
-    param([string]$Fzf)
+    param([string]$Fzf, [switch]$AllowBack)
     if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected) { throw '数据库归零需要交互终端。' }
     if (-not $script:Receipt -or -not $script:Receipt.binary -or
         (-not $script:Receipt.finalized -and $script:Receipt.PSObject.Properties.Name -notcontains 'runner')) {
@@ -104,15 +113,19 @@ function Get-ResetDatabaseExecutionPlan {
     Write-Host '================ 维修平台数据库数据归零 ================'
     Write-Host ('运行目录：' + $script:RuntimeRoot)
     Write-Host ('数据目录：' + $script:Receipt.config.WB_DATA_DIR)
-    Write-Host ('存储模式：' + $(if ($script:Receipt.config.WB_TIDB_DSN) { 'tidb' } else { 'file' }))
+    Write-Host ('存储模式：' + $(if ($script:Receipt.config.WB_STORAGE_MODE -eq 'postgres') { 'PostgreSQL 19' } elseif ($script:Receipt.config.WB_TIDB_DSN) { 'tidb' } else { 'file' }))
     Write-Host '仅清零该实例的业务快照，保留部署和密钥。选定后停止对应服务，完成后重新部署可启动。Esc 或 Ctrl+C 取消。'
     $configuration = $script:Receipt.config | ConvertTo-Json -Compress
     $binary = $script:Receipt.binary
+    $digestProperty = $script:Receipt.PSObject.Properties['postgresDsnSHA256']
+    $postgresDsnDigest = if ($digestProperty) { [string]$digestProperty.Value } else { '' }
     if (-not $Fzf) { $Fzf = Find-UndoFzf }
-    $plan = Read-ResetDatabasePlan $fzf
+    $plan = Read-ResetDatabasePlan $fzf -AllowBack:$AllowBack
+    if ($plan -eq 'back') { return 'back' }
     if (-not $plan) { return }
     $plan.Configuration = $configuration
     $plan.Binary = $binary
+    $plan.PostgresDsnDigest = $postgresDsnDigest
     return $plan
 }
 
@@ -125,7 +138,8 @@ function Invoke-ResetDatabase {
     if (-not $plan) { return }
     try {
         Read-UndoReceipt
-        Assert-ResetDatabaseSelection $plan.Configuration $plan.Binary -AllowRunning
+        Assert-ResetDatabaseSelection $plan.Configuration $plan.Binary -AllowRunning -PostgresDsnDigest $plan['PostgresDsnDigest']
+        Assert-RecordedPostgresDsn
         Stop-RecordedProcesses
         Lock-UndoOperation
         Test-UndoArtifacts
@@ -308,14 +322,14 @@ function Build-ResetDatabaseExecutable {
 # 独立入口和反部署共用同一维护锁下的备份及归零实现。
 function Invoke-LockedResetDatabase {
     param([hashtable]$Plan)
-    Assert-ResetDatabaseSelection $Plan.Configuration $Plan.Binary
+    Assert-ResetDatabaseSelection $Plan.Configuration $Plan.Binary -PostgresDsnDigest $Plan['PostgresDsnDigest']
     $config = $script:Receipt.config
     Assert-NoActiveDataWriter $config.WB_DATA_DIR
     $temporary = $null
     $executable = $null
     try {
         $arguments = @('-clear-storage','-confirm-clear-storage')
-        if (-not $config.WB_TIDB_DSN) {
+        if (-not $config.WB_TIDB_DSN -and $config.WB_STORAGE_MODE -ne 'postgres') {
             $snapshot = Join-Path $config.WB_DATA_DIR 'snapshot.enc'
             if (-not (Test-Path -LiteralPath $snapshot)) { Write-Host '当前文件存储没有业务快照，无需归零。'; return }
             Assert-NoReparsePoint $snapshot

@@ -394,7 +394,7 @@ prepare_fixture() {
   local package_dir project_dir deployment temp_parent="${TMPDIR:-/tmp}"
   package_dir="$(cd -P "$(dirname "$SCRIPT_ENTRY")" && pwd)" || exit 1
   project_dir="$(cd "$package_dir/../../../.." && pwd)" || exit 1
-  deployment="$project_dir/部署/MacOS/Deployment/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command"
+  deployment="$project_dir/部署/MacOS/部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command"
   [[ -f "$deployment" ]] || { printf '找不到启动入口：%s\n' "$deployment" >&2; exit 1; }
   [[ "$(tail -n 1 "$deployment")" = 'main "$@"' ]] || { printf '%s\n' '入口结构变化，拒绝加载可能执行部署的脚本。' >&2; exit 1; }
   /bin/zsh -n "$deployment" || exit 1
@@ -405,7 +405,7 @@ prepare_fixture() {
   TEST_GO="$TEST_ROOT/fake-go"
   TEST_FZF="$TEST_ROOT/fake-fzf"
   TEST_OPEN="$TEST_ROOT/fake-open"
-  sed '$d' "$deployment" > "$TEST_SOURCE" || exit 1
+  sed -e '$d' -e 's@^  curl_bin=/usr/bin/curl$@  curl_bin=fixture_tunnel_curl@' "$deployment" > "$TEST_SOURCE" || exit 1
   cat > "$TEST_WORKER" <<'WORKER'
 source "$WB_TEST_SOURCE"
 PROJECT_DIR="$WB_TEST_CASE/中文 空格工程"
@@ -420,6 +420,21 @@ GOMODCACHE="$WB_TEST_CASE/modules"
 # 生命周期夹具保留真实原点与进程身份登记，退出清理不能退回裸PID。
 if [[ -n "${WB_TEST_BROWSER:-}" ]]; then
   # 选择器和打开请求用函数替身，避免临时脚本启动时序干扰真实进程回收断言。
+  fixture_tunnel_curl() {
+    local url="${argv[-1]}"
+    [[ -z "${CURL_CA_BUNDLE+x}${SSL_CERT_FILE+x}${SSL_CERT_DIR+x}" ]] || return 60
+    printf '%s\n' "$url" >> "$WB_TEST_CASE/tunnel-probes"
+    case "$url" in
+      https://fixture-repair.trycloudflare.com/|https://fixture-repair.trycloudflare.com/admin/|https://fixture-repair.trycloudflare.com/website/) printf '200';;
+      https://fixture-repair.trycloudflare.com/api/v38/healthz)
+        [[ "$WB_TEST_BROWSER" != tunnel-unhealthy ]] || return 60
+        printf '%s\n' '{"status":"ok","mode":"synthetic_demo"}' ;;
+      *) return 1;;
+    esac
+  }
+  open_deployment_website() {
+    [[ -z "${1:-}" ]] || printf '%s/website/\n' "$1" >> "$WB_TEST_CASE/auto-open-urls"
+  }
   fixture_fzf() {
     local count=0 action row
     zmodload zsh/system || return 42
@@ -464,6 +479,8 @@ if [[ -n "${WB_TEST_BROWSER:-}" ]]; then
     wait_session_child_ready tunnel "$TUNNEL_PID"
     printf '%s\n' "$TUNNEL_PID" > "$WB_TEST_CASE/tunnel-pid"
     printf '%s\n' 'https://fixture-repair.trycloudflare.com' > "$RUN_DIR/tunnel.log"
+    export CURL_CA_BUNDLE=fixture-only SSL_CERT_FILE=fixture-only SSL_CERT_DIR=fixture-only
+    [[ "$WB_TEST_BROWSER" != tunnel-unhealthy ]] || WB_TUNNEL_START_TIMEOUT=1
   fi
   printf '%s\n' "$RUN_DIR" > "$WB_TEST_CASE/session-path"
   monitor_processes
@@ -737,10 +754,11 @@ run_browser_case() {
       printf '%s\n' local pause > "$case_dir/menu-actions"
       expected_urls=('http://127.0.0.1:18098/')
       expected_menus=2;;
-    escape) printf '%s\n' esc > "$case_dir/menu-actions";;
+    escape|tunnel-unhealthy) printf '%s\n' esc > "$case_dir/menu-actions";;
     empty) printf '%s\n' empty > "$case_dir/menu-actions";;
     ctrl-c) printf '%s\n' ctrl-c > "$case_dir/menu-actions";;
-    backend-exit|tunnel-exit|parent-term) printf '%s\n' wait > "$case_dir/menu-actions";;
+    tunnel-exit) printf '%s\n' wait esc > "$case_dir/menu-actions";;
+    backend-exit|parent-term) printf '%s\n' wait > "$case_dir/menu-actions";;
     *) test_log "未知网页菜单测试：$mode"; exit 1;;
   esac
   env "PATH=$case_dir/bin:$PATH" "WB_TEST_SOURCE=$TEST_SOURCE" "WB_TEST_GO=$TEST_GO" \
@@ -778,6 +796,7 @@ run_browser_case() {
       if [[ "$mode" != parent-term && "$ready" = 1 ]]; then
         for target_file in "$case_dir/backend-pid" "$case_dir/tunnel-pid"; do
           [[ -f "$target_file" ]] || continue
+          [[ "$mode" != tunnel-unhealthy || "$target_file" != "$case_dir/tunnel-pid" ]] || continue
           child="$(cat "$target_file")"
           kill -0 "$child" 2>/dev/null || { test_log '  收起菜单意外停止了服务'; case_failed=1; }
         done
@@ -786,6 +805,20 @@ run_browser_case() {
       fi
       kill -TERM "$runner" 2>/dev/null || true;;
   esac
+  if [[ "$mode" = tunnel-exit && "$case_failed" = 0 ]]; then
+    count=0
+    while [[ ! -f "$case_dir/menu-input.2" && "$count" -lt 120 ]]; do
+      /bin/sleep 0.05
+      count=$((count + 1))
+    done
+    child="$(cat "$case_dir/backend-pid")"
+    if [[ ! -f "$case_dir/menu-input.2" ]] || ! kill -0 "$child" 2>/dev/null ||
+       grep -q '^public' "$case_dir/menu-input.2" || ! grep -Fq '本机服务继续运行' "$case_dir/console.log"; then
+      test_log '  隧道退出后本机服务或本机菜单未保留'
+      case_failed=1
+    fi
+    kill -TERM "$runner" 2>/dev/null || true
+  fi
   if [[ "$case_failed" != 0 ]]; then kill -TERM "$runner" 2>/dev/null || true; fi
   count=0
   while kill -0 "$runner" 2>/dev/null && [[ "$count" -lt 600 ]]; do
@@ -813,10 +846,16 @@ run_browser_case() {
     grep -Fq '未能打开网页' "$case_dir/console.log" || case_failed=1
     grep -Fq '已交给默认浏览器打开：https://127.0.0.1:18098/' "$case_dir/console.log" || case_failed=1
   fi
-  if [[ "$deploy_mode" = local ]]; then
+  if [[ "$mode" = tunnel-unhealthy ]]; then
+    printf '%s\n' local local-admin local-website trust pause > "$case_dir/expected-actions"
+    [[ ! -e "$case_dir/auto-open-urls" ]] || case_failed=1
+    grep -Fq '公网穿透不可用' "$case_dir/console.log" || case_failed=1
+  elif [[ "$deploy_mode" = local ]]; then
     printf '%s\n' public public-admin public-website local local-admin local-website trust pause > "$case_dir/expected-actions"
+    expect_line 'https://fixture-repair.trycloudflare.com/website/' "$case_dir/auto-open-urls" || case_failed=1
+    if [[ "$mode" != tunnel-exit ]] && grep -Fq '在钥匙串信任' "$case_dir/console.log"; then case_failed=1; fi
   else
-    printf '%s\n' local local-admin local-website pause > "$case_dir/expected-actions"
+    printf '%s\n' local local-admin pause > "$case_dir/expected-actions"
   fi
   if [[ -f "$case_dir/menu-input.1" ]]; then
     awk -F '\t' '{print $1}' "$case_dir/menu-input.1" > "$case_dir/actual-actions"
@@ -824,6 +863,10 @@ run_browser_case() {
   else
     test_log '  没有进入假网页选择器'
     case_failed=1
+  fi
+  if [[ "$deploy_mode" = local ]]; then
+    printf '%s\n' / /admin/ /website/ /api/v38/healthz | sed 's@^@https://fixture-repair.trycloudflare.com@' > "$case_dir/expected-probes"
+    head -n 4 "$case_dir/tunnel-probes" | cmp -s "$case_dir/expected-probes" - || case_failed=1
   fi
   local pid_file
   for pid_file in "$case_dir/backend-pid" "$case_dir/tunnel-pid" "$case_dir/menu-pids"; do
@@ -866,9 +909,10 @@ run_suite() {
   run_browser_case open-failure 143
   run_browser_case escape 143
   run_browser_case empty 143
+  run_browser_case tunnel-unhealthy 143
   run_browser_case server-local 143
   run_browser_case backend-exit 143
-  run_browser_case tunnel-exit 1
+  run_browser_case tunnel-exit 143
   run_browser_case ctrl-c 130
   run_browser_case parent-term 143
 }

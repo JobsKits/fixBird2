@@ -25,6 +25,12 @@ extension UIViewController {
     }
 
     @discardableResult
+    public func byRightBarButtonItem(_ item: UIBarButtonItem?) -> Self {
+        navigationItem.rightBarButtonItem = item
+        return self
+    }
+
+    @discardableResult
     public func byBackgroundColor(_ color: UIColor) -> Self {
         if viewIfLoaded == nil { loadViewIfNeeded() }
         view.byBackgroundColor(color)

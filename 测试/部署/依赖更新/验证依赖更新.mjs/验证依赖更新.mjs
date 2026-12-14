@@ -41,7 +41,7 @@ const fzfBody=version=>`#!/bin/sh
 case "$1" in --version) echo '${version} (fixture)';; --help) echo '--expect';; *) exit 90;; esac
 `;
 const cloudBody=version=>`#!/bin/sh
-case "$1" in --version) echo 'cloudflared version ${version}';; *) echo '--url --config --no-autoupdate --allowed-mail';; esac
+case "$1" in --version) echo 'cloudflared version ${version}';; *) echo '--url --config --no-autoupdate --origin-ca-pool --origin-server-name --allowed-mail';; esac
 `;
 const fakeResolver=`#!/bin/sh
 if [ "$1" = --compare ] || [ "$1" = --module-report ]; then exec "$WB_TEST_REAL_RESOLVER" "$@"; fi
@@ -73,7 +73,7 @@ printf 200
 const platforms=[['MacOS','darwin','MacOS','/bin/zsh'],['Ubuntu','linux','Linux','/bin/bash'],['Debian','linux','Linux','/bin/bash'],['RockyLinux','linux','Linux','/bin/bash'],['AlibabaCloudLinux','linux','Linux','/bin/bash']];
 function fixture(platform,label){
  const [system,goos,display,shell]=platform, base=path.join(scratch,system+'-'+label), source=path.join(base,'project'),run=path.join(base,'run'),envroot=path.join(base,'environment'),cache=path.join(envroot,'Projects','RepairWorkbench','fixture'),bin=path.join(base,'bin'),assets=path.join(base,'assets');
- const native=path.join(project,'部署',system,'Deployment',system==='MacOS'?'【MacOS】启动维修工作台.command':'【Linux】部署维修工作台.sh',system==='MacOS'?'【MacOS】启动维修工作台.command':'【Linux】部署维修工作台.sh');
+ const native=path.join(project,'部署',system,'部署',system==='MacOS'?'【MacOS】启动维修工作台.command':'【Linux】部署维修工作台.sh',system==='MacOS'?'【MacOS】启动维修工作台.command':'【Linux】部署维修工作台.sh');
  const content=fs.readFileSync(native,'utf8');assert.ok(content.trimEnd().endsWith('main "$@"'));
  write(path.join(base,'native-functions.sh'),content.replace(/main "\$@"\s*$/,''));
  fs.mkdirSync(run,{recursive:true});fs.mkdirSync(cache,{recursive:true});
@@ -104,12 +104,72 @@ try{
   for(const version of ['1.27.9','1.27.10'])write(path.join(f.envroot,'Go','go'+version,f.display+'-arm64','go/bin/go'),goBody(version),0o700);
   let r=f.exec('resolve_latest_tool go\nprintf "%s" "$GO_EXECUTABLE" > "$RUN_DIR/selected"');check(r,name+' chooses highest semantic cache over old PATH');assert.ok(fs.readFileSync(path.join(f.run,'selected'),'utf8').includes('go1.27.10'));
   f=fixture(platform,'explicit-old');write(path.join(f.bin,'go'),goBody('1.24.9'),0o700);const before=hash(path.join(f.bin,'go'));r=f.exec('resolve_latest_tool go\nprintf build > "$RUN_DIR/built"',{GO_BIN:path.join(f.bin,'go')});assert.notEqual(r.status,0);assert.equal(hash(path.join(f.bin,'go')),before);assert.ok(!fs.existsSync(path.join(f.run,'built')));total++;console.log('PASS '+name+' preserves and rejects explicit old SDK');
-  f=fixture(platform,'download');write(path.join(f.bin,'fzf'),fzfBody('0.74.5'),0o700);r=f.exec('dependency_retry_wait() { printf retry >> "$RUN_DIR/retries"; }\nresolve_latest_tool fzf\nprintf "%s" "$FZF_EXECUTABLE" > "$RUN_DIR/selected"',{WB_TEST_META_MODE:'once',WB_TEST_CURL_MODE:'once'});check(r,name+' retries transient metadata/download and adopts verified latest');assert.ok(fs.readFileSync(path.join(f.run,'selected'),'utf8').includes('/Tools/Fzf/0.75.0/'));assert.equal(fs.readFileSync(f.environment.WB_TEST_CURL_CALLS,'utf8').trim().split('\n').length,2);
-  f=fixture(platform,'digest');write(path.join(f.bin,'fzf'),fzfBody('0.74.5'),0o700);r=f.exec('resolve_latest_tool fzf\nprintf build > "$RUN_DIR/built"',{WB_TEST_CURL_MODE:'bad'});assert.notEqual(r.status,0);assert.ok(!fs.existsSync(path.join(f.run,'built')));assert.equal(fs.readFileSync(f.environment.WB_TEST_CURL_CALLS,'utf8').trim().split('\n').length,1);total++;console.log('PASS '+name+' rejects digest error without retry or stale build');
+  f=fixture(platform,'download');if(name==='MacOS')fs.unlinkSync(path.join(f.bin,'fzf'));else write(path.join(f.bin,'fzf'),fzfBody('0.74.5'),0o700);r=f.exec('dependency_retry_wait() { printf retry >> "$RUN_DIR/retries"; }\nresolve_latest_tool fzf\nprintf "%s" "$FZF_EXECUTABLE" > "$RUN_DIR/selected"',{WB_TEST_META_MODE:'once',WB_TEST_CURL_MODE:'once'});check(r,name+' retries transient metadata/download and adopts verified latest');assert.ok(fs.readFileSync(path.join(f.run,'selected'),'utf8').includes('/Tools/Fzf/0.75.0/'));assert.equal(fs.readFileSync(f.environment.WB_TEST_CURL_CALLS,'utf8').trim().split('\n').length,2);
+  f=fixture(platform,'digest');if(name==='MacOS')fs.unlinkSync(path.join(f.bin,'fzf'));else write(path.join(f.bin,'fzf'),fzfBody('0.74.5'),0o700);r=f.exec('resolve_latest_tool fzf\nprintf build > "$RUN_DIR/built"',{WB_TEST_CURL_MODE:'bad'});assert.notEqual(r.status,0);assert.ok(!fs.existsSync(path.join(f.run,'built')));assert.equal(fs.readFileSync(f.environment.WB_TEST_CURL_CALLS,'utf8').trim().split('\n').length,1);total++;console.log('PASS '+name+' rejects digest error without retry or stale build');
   f=fixture(platform,'unsupported');r=f.exec('resolve_latest_tool go\nprintf build > "$RUN_DIR/built"',{WB_TEST_META_MODE:'unsupported'});assert.notEqual(r.status,0);assert.ok(!fs.existsSync(path.join(f.run,'built')));r=f.exec('resolve_latest_tool go',{WB_TEST_META_MODE:'unsupported',GO_BIN:path.join(f.bin,'go')});check(r,name+' unsupported asset requires matching explicit healthy tool');
   f=fixture(platform,'modes');r=f.exec('prepare_latest_tools');check(r,name+' queries only selected-mode tools');assert.deepEqual(fs.readFileSync(f.environment.WB_TEST_META_CALLS,'utf8').trim().split('\n'),['go','fzf']);
-  f=fixture(platform,'local-mode');r=f.exec('DEPLOY_MODE=local\nprepare_latest_tools');check(r,name+' local mode also checks cloudflared stable target');assert.deepEqual(fs.readFileSync(f.environment.WB_TEST_META_CALLS,'utf8').trim().split('\n'),['go','fzf','cloudflared']);
-  f=fixture(platform,'cloud-capability');write(path.join(f.bin,'cloudflared'),cloudBody('2026.11.0').replace(' --allowed-mail',''),0o700);if(name!=='MacOS'){r=f.exec('PUBLIC_TUNNEL=0\nresolve_latest_tool cloudflared\nprintf build > "$RUN_DIR/built"',{WB_CLOUDFLARED_BIN:path.join(f.bin,'cloudflared')});assert.notEqual(r.status,0);assert.ok(!fs.existsSync(path.join(f.run,'built')));total++;console.log('PASS '+name+' private tunnel requires allowed-mail capability before build')}r=f.exec('PUBLIC_TUNNEL=1\nresolve_latest_tool cloudflared',{WB_CLOUDFLARED_BIN:path.join(f.bin,'cloudflared')});check(r,name+' public tunnel retains its existing capability scope');
+  f=fixture(platform,'local-mode');
+  r=f.exec('DEPLOY_MODE=local\nprepare_latest_tools\nprepare_tunnel_tool && printf "%s" "$CLOUDFLARED_EXECUTABLE" > "$RUN_DIR/selected"');
+  check(r,name+' prepares and hands off the healthy stable tunnel tool in the optional phase');
+  assert.deepEqual(fs.readFileSync(f.environment.WB_TEST_META_CALLS,'utf8').trim().split('\n'),['go','fzf','cloudflared']);
+  assert.equal(fs.readFileSync(path.join(f.run,'selected'),'utf8'),path.join(f.bin,'cloudflared'));
+
+  f=fixture(platform,'cloud-install');
+  fs.unlinkSync(path.join(f.bin,'cloudflared'));
+  r=f.exec('prepare_tunnel_tool && printf "%s" "$CLOUDFLARED_EXECUTABLE" > "$RUN_DIR/selected"');
+  check(r,name+' installs a missing verified cloudflared');
+  assert.ok(fs.readFileSync(path.join(f.run,'selected'),'utf8').includes('/Tools/Cloudflared/2026.11.0/'));
+
+  if(name==='MacOS') {
+    f=fixture(platform,'healthy-old-no-consent');
+    const oldGo=path.join(f.bin,'go');
+    const oldFzf=path.join(f.bin,'fzf');
+    write(oldGo,goBody('1.26.9'),0o700);
+    write(oldFzf,fzfBody('0.74.5'),0o700);
+    r=f.exec('prepare_latest_tools\nprintf "%s\\n%s\\n" "$GO_EXECUTABLE" "$FZF_EXECUTABLE" > "$RUN_DIR/selected"',{GO_BIN:oldGo,WB_FZF_BIN:oldFzf});
+    check(r,name+' retains explicit healthy old Go and fzf without interactive authorization');
+    assert.deepEqual(fs.readFileSync(path.join(f.run,'selected'),'utf8').trim().split('\n'),[oldGo,oldFzf]);
+    assert.ok(!fs.existsSync(f.environment.WB_TEST_CURL_CALLS));
+    r=f.exec('offer_tool_upgrade() { return 0; }\nprepare_latest_tools\nprintf "%s\\n%s\\n" "$GO_EXECUTABLE" "$FZF_EXECUTABLE" > "$RUN_DIR/selected"',{GO_BIN:oldGo,WB_FZF_BIN:oldFzf});
+    check(r,name+' deliberate Go and fzf updates use verified cache destinations');
+    const selected=fs.readFileSync(path.join(f.run,'selected'),'utf8').trim().split('\n');
+    assert.ok(selected[0].includes('/Tools/Go/go1.27.4/'));
+    assert.ok(selected[1].includes('/Tools/Fzf/0.75.0/'));
+    assert.ok(fs.existsSync(oldGo)&&fs.existsSync(oldFzf));
+  }
+
+  f=fixture(platform,'cloud-upgrade');
+  const oldCloud=path.join(f.bin,'cloudflared');
+  write(oldCloud,cloudBody('2026.10.0'),0o700);
+  const oldCloudDigest=hash(oldCloud);
+  const consent = name==='MacOS' ? 'offer_tool_upgrade() { return 0; }\n' : '';
+  r=f.exec(consent+'prepare_tunnel_tool && printf "%s" "$CLOUDFLARED_EXECUTABLE" > "$RUN_DIR/selected"',{WB_CLOUDFLARED_BIN:oldCloud});
+  check(r,name+' adopts verified update without modifying the explicitly selected old copy');
+  assert.ok(fs.readFileSync(path.join(f.run,'selected'),'utf8').includes('/Tools/Cloudflared/2026.11.0/'));
+  assert.equal(hash(oldCloud),oldCloudDigest);
+
+  f=fixture(platform,'cloud-fallback');
+  if(name==='MacOS')fs.unlinkSync(path.join(f.bin,'cloudflared'));
+  r=f.exec([
+    'DEPLOY_MODE=local',
+    `printf '%s\\n' '{"mode":"synthetic_demo"}' > "$RUN_DIR/health.json"`,
+    'disable_failed_tunnel() { printf "fallback\\n" > "$RUN_DIR/fallback"; }',
+    'start_tunnel',
+    '[ -z "$TUNNEL_PID" ] && [ -f "$RUN_DIR/fallback" ]',
+  ].join('\n'),{WB_TEST_META_MODE:'forever'});
+  check(r,name+' retries no failed optional networking call and retains the local path');
+  assert.equal(fs.readFileSync(f.environment.WB_TEST_META_CALLS,'utf8').trim(),'cloudflared');
+  f=fixture(platform,'cloud-capability');
+  const explicitCloud=path.join(f.bin,'cloudflared');
+  write(explicitCloud,cloudBody('2026.11.0').replace(' --allowed-mail',''),0o700);
+  if(name!=='MacOS'){
+    r=f.exec('PUBLIC_TUNNEL=0\nresolve_latest_tool cloudflared\nprintf "%s" "$CLOUDFLARED_EXECUTABLE" > "$RUN_DIR/selected"',{WB_CLOUDFLARED_BIN:explicitCloud});
+    check(r,name+' private tunnel adopts a verified tool with allowed-mail support');
+    assert.ok(fs.readFileSync(path.join(f.run,'selected'),'utf8').includes('/Tools/Cloudflared/2026.11.0/'));
+  }
+  r=f.exec('PUBLIC_TUNNEL=1\nresolve_latest_tool cloudflared\nprintf "%s" "$CLOUDFLARED_EXECUTABLE" > "$RUN_DIR/selected"',{WB_CLOUDFLARED_BIN:explicitCloud});
+  check(r,name+' public tunnel retains its existing capability scope');
+  assert.equal(fs.readFileSync(path.join(f.run,'selected'),'utf8'),explicitCloud);
   f=fixture(platform,'invalid-metadata');r=f.exec('resolve_latest_tool go\nprintf build > "$RUN_DIR/built"',{WB_TEST_META_MODE:'invalid'});assert.notEqual(r.status,0);assert.ok(!fs.existsSync(path.join(f.run,'built')));assert.equal(fs.readFileSync(f.environment.WB_TEST_META_CALLS,'utf8').trim().split('\n').length,1);total++;console.log('PASS '+name+' metadata validation failure stops without stale fallback');
   f=fixture(platform,'locked-build');const buildSource=path.join(f.source,'代码/项目代码/后端/后端代码');write(path.join(buildSource,'go.mod'),'module fixture\n\ngo 1.24.0\n');write(path.join(buildSource,'go.sum'),'fixture v1.0.0 h1:fixture\n');const buildMod=hash(path.join(buildSource,'go.mod')),buildSum=hash(path.join(buildSource,'go.sum'));r=f.exec('WORKBENCH_BINARY="$RUNTIME_ROOT/workbench"\nmkdir -p "$RUNTIME_ROOT"\nbuild_workbench');check(r,name+' build uses readonly external module copy with workspace off');assert.equal(hash(path.join(buildSource,'go.mod')),buildMod);assert.equal(hash(path.join(buildSource,'go.sum')),buildSum);
   f=fixture(platform,'report');const sourceMod=hash(path.join(f.source,'backend/go.mod')),sourceSum=hash(path.join(f.source,'backend/go.sum'));r=f.exec('DEPENDENCY_RESOLVER="$WB_TEST_REAL_RESOLVER"\ncheck_module_updates backend "$PROJECT_DIR/backend"\nprintf build > "$RUN_DIR/built"');check(r,name+' real helper reports current module updates using external copy');assert.ok(r.stdout.includes('example.test/library v1.0.0 -> v1.1.0'));assert.equal(hash(path.join(f.source,'backend/go.mod')),sourceMod);assert.equal(hash(path.join(f.source,'backend/go.sum')),sourceSum);
@@ -117,7 +177,7 @@ try{
   r=f.exec('DEPENDENCY_RESOLVER="$WB_TEST_REAL_RESOLVER"\ncheck_module_updates backend "$PROJECT_DIR/backend"\nprintf build > "$RUN_DIR/after-timeout"',{WB_TEST_MODULE_MODE:'hang',WB_DEPENDENCY_CHECK_TIMEOUT_SECONDS:'1'});check(r,name+' real helper bounds optional query and reaps child tree');assert.ok(r.stdout.includes('超时'));const hanging=fs.readFileSync(f.environment.WB_TEST_HANG_PID,'utf8').trim();assert.equal(spawnSync('/bin/ps',['-p',hanging,'-o','pid='],{encoding:'utf8'}).stdout.trim(),'');
   r=f.exec('DEPENDENCY_RESOLVER="$WB_TEST_REAL_RESOLVER"\ncheck_module_updates backend "$PROJECT_DIR/backend"\nprintf build > "$RUN_DIR/after-drift"',{WB_TEST_MODULE_MODE:'drift'});assert.notEqual(r.status,0);assert.ok(!fs.existsSync(path.join(f.run,'after-drift')));total++;console.log('PASS '+name+' source drift blocks next build');
   f=fixture(platform,'cancel-metadata');await cancelCase(f,'resolve_latest_tool go\nprintf build > "$RUN_DIR/built"',f.environment.WB_TEST_META_CALLS,{WB_TEST_META_MODE:'forever'});assert.ok(!fs.existsSync(path.join(f.run,'built')));
-  f=fixture(platform,'cancel-download');write(path.join(f.bin,'fzf'),fzfBody('0.74.5'),0o700);await cancelCase(f,'resolve_latest_tool fzf\nprintf build > "$RUN_DIR/built"',f.environment.WB_TEST_CURL_PID,{WB_TEST_CURL_MODE:'hang'});assert.ok(!fs.existsSync(path.join(f.run,'built')));
+  f=fixture(platform,'cancel-download');if(name==='MacOS')fs.unlinkSync(path.join(f.bin,'fzf'));else write(path.join(f.bin,'fzf'),fzfBody('0.74.5'),0o700);await cancelCase(f,'resolve_latest_tool fzf\nprintf build > "$RUN_DIR/built"',f.environment.WB_TEST_CURL_PID,{WB_TEST_CURL_MODE:'hang'});assert.ok(!fs.existsSync(path.join(f.run,'built')));
   f=fixture(platform,'readonly');for(const option of ['--check','--plan']){const environment={...f.environment,WB_ENV_ROOT:path.join(f.base,'read-environment'),WB_RUNTIME_DIR:path.join(f.base,'read-runtime')};r=f.exec('PROJECT_DIR='+quote(project)+'\nSCRIPT_PATH='+quote(f.native)+'\nCHECK_MODE='+(option==='--check'?'1':'0')+'\nPLAN_MODE='+(option==='--plan'?'1':'0')+'\ndetect_platform() { PLATFORM_OS='+platform[1]+'; PLATFORM_ARCH=arm64; }\nhandle_readonly_modes');check(r,name+' simulated target '+option+' has no resolver/download/write');assert.ok(!fs.existsSync(path.join(f.run,'module-manifests')));r=spawnSync(f.shell,f.shell.endsWith('zsh')?['-f',f.native,option]:['--noprofile','--norc',f.native,option],{env:environment,encoding:'utf8',timeout:10000});assert.ok(r.status===0||(r.status===1&&/当前平台不匹配|发行版不匹配/.test(r.stdout+r.stderr)),r.stdout+r.stderr);assert.ok(!fs.existsSync(environment.WB_ENV_ROOT));assert.ok(!fs.existsSync(environment.WB_RUNTIME_DIR));assert.ok(!fs.existsSync(f.environment.WB_TEST_META_CALLS))}
  }
  fs.writeFileSync(path.join(scratch,'result.json'),JSON.stringify({passed:total,failed:0},null,2));console.log(JSON.stringify({passed:total,failed:0,scratch}));

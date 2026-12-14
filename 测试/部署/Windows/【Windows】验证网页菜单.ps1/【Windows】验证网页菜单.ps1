@@ -319,7 +319,7 @@ function Read-JobsEnterChoiceHost {
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
-$testEntry = Join-Path $PSScriptRoot '..\..\..\..\部署\Windows\Deployment\【Windows】部署.ps1\【Windows】部署.ps1'
+$testEntry = Join-Path $PSScriptRoot '..\..\..\..\部署\Windows\部署\【Windows】部署.ps1\【Windows】部署.ps1'
 $testRoot = $null
 $passed = $false
 $total = 0
@@ -507,6 +507,9 @@ function Invoke-BrowserSuite {
     Pass-Test 'server-only-local'
     Invoke-WebsiteTrustCases
 
+    # 入口探针另有实际函数夹具，这里只跟踪已通过探针的隧道退出。
+    function Test-QuickTunnelEntry { param([string]$Address) return ($Address -ceq $public) }
+    function Open-DeploymentWebsite { param([string]$Address) if ($Address) { Start-Process ($Address + '/website/') } }
     foreach ($death in @('backend', 'tunnel')) {
         Reset-BrowserFixture
         $script:Session.MenuWait = $true

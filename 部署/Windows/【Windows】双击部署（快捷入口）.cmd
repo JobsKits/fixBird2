@@ -3,10 +3,12 @@ rem Deployment shortcut: forward to the unique packaged PowerShell implementatio
 setlocal DisableDelayedExpansion
 set "shortcut_target="
 set "shortcut_count=0"
-for /d %%D in ("%~dp0Deployment\*.ps1") do (
-  if exist "%%~fD\%%~nxD" if not exist "%%~fD\%%~nxD\" (
-    set /a shortcut_count+=1 >nul
-    set "shortcut_target=%%~fD\%%~nxD"
+for /d %%B in ("%~dp0*") do (
+  for /d %%D in ("%%~fB\*.ps1") do (
+    if exist "%%~fD\deployment.entry" if not exist "%%~fD\deployment.entry\" if exist "%%~fD\%%~nxD" if not exist "%%~fD\%%~nxD\" (
+      set /a shortcut_count+=1 >nul
+      set "shortcut_target=%%~fD\%%~nxD"
+    )
   )
 )
 if not "%shortcut_count%"=="1" goto shortcut_missing

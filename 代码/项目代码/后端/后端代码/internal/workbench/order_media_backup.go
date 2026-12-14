@@ -160,6 +160,10 @@ func restoreOrderMedia(raw []byte, manifest BackupManifest, backupFile, target s
 }
 
 func verifyBackupOrderMedia(raw []byte, manifest BackupManifest, backupFile string, key []byte) error {
+	return verifyOrderMediaDirectory(raw, manifest, backupFile+".media", key)
+}
+
+func verifyOrderMediaDirectory(raw []byte, manifest BackupManifest, dir string, key []byte) error {
 	refs, err := snapshotMedia(raw)
 	if err != nil {
 		return err
@@ -171,7 +175,7 @@ func verifyBackupOrderMedia(raw []byte, manifest BackupManifest, backupFile stri
 		}
 		listed[entry.ID] = entry
 	}
-	store := &orderMediaStore{dir: backupFile + ".media", key: key}
+	store := &orderMediaStore{dir: dir, key: key}
 	for id, ref := range refs {
 		entry, exists := listed[id]
 		if !exists {

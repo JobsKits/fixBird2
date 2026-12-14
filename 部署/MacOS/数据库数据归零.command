@@ -8,7 +8,7 @@ SCRIPT_ENTRY="$0"
 main() {
   local script_dir
   script_dir="$(cd -P "$(dirname "$SCRIPT_ENTRY")" && pwd)" || return 1
-  exec /bin/zsh "$script_dir/Undeployment/【MacOS】反部署维修工作台.command/【MacOS】反部署维修工作台.command" --reset-database "$@"
+  exec /bin/zsh "$script_dir/反部署/【MacOS】反部署维修工作台.command/【MacOS】反部署维修工作台.command" --reset-database "$@"
 }
 
 main "$@"

@@ -24,6 +24,15 @@ type TiDBPersistence struct {
 }
 
 func NewTiDBPersistence(dsn, keyFile string, requireTLS bool) (*TiDBPersistence, error) {
+	return openTiDBPersistence(dsn, keyFile, requireTLS, true)
+}
+
+// A migration must find the existing encrypted row and its original key.
+func OpenTiDBMigrationSource(dsn, keyFile string, requireTLS bool) (*TiDBPersistence, error) {
+	return openTiDBPersistence(dsn, keyFile, requireTLS, false)
+}
+
+func openTiDBPersistence(dsn, keyFile string, requireTLS, create bool) (*TiDBPersistence, error) {
 	config, err := mysql.ParseDSN(dsn)
 	if err != nil {
 		return nil, errors.New("TiDB DSN格式错误")
@@ -50,10 +59,12 @@ func NewTiDBPersistence(dsn, keyFile string, requireTLS bool) (*TiDBPersistence,
 		_ = db.Close()
 		return nil, errors.New("TiDB连接失败，请检查数据库配置")
 	}
-	_, err = db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS v38_workbench_snapshot (id BIGINT PRIMARY KEY, revision BIGINT NOT NULL, payload LONGBLOB NOT NULL, updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6))`)
-	if err != nil {
-		_ = db.Close()
-		return nil, err
+	if create {
+		_, err = db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS v38_workbench_snapshot (id BIGINT PRIMARY KEY, revision BIGINT NOT NULL, payload LONGBLOB NOT NULL, updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6))`)
+		if err != nil {
+			_ = db.Close()
+			return nil, err
+		}
 	}
 	var count int
 	err = db.QueryRowContext(ctx, "SELECT COUNT(*) FROM v38_workbench_snapshot WHERE id=1").Scan(&count)
@@ -61,7 +72,7 @@ func NewTiDBPersistence(dsn, keyFile string, requireTLS bool) (*TiDBPersistence,
 		_ = db.Close()
 		return nil, err
 	}
-	key, err := loadKey(keyFile, count == 0)
+	key, err := loadKey(keyFile, create && count == 0)
 	if err != nil {
 		_ = db.Close()
 		return nil, err

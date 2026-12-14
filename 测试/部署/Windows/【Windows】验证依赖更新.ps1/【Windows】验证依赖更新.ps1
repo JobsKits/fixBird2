@@ -96,7 +96,7 @@ function Invoke-MetadataSuite {
         $script:CapturedArguments.Add($Arguments.Clone())
         return $script:Replies.Dequeue()
     }
-    foreach ($tool in @('go','fzf','cloudflared')) {
+    foreach ($tool in @('go','fzf')) {
         $script:CapturedArguments.Clear(); $script:Delays.Clear()
         $asset = Get-AssetFixture $tool
         $script:Replies = New-Object 'Collections.Generic.Queue[object]'
@@ -110,6 +110,12 @@ function Invoke-MetadataSuite {
         }
     }
     Pass-Test 'metadata-75-retry-and-native-arguments'
+    $script:CapturedArguments.Clear(); $script:Delays.Clear()
+    $script:Replies.Enqueue([pscustomobject]@{code=75;text='network unavailable'})
+    Assert-Throws { Get-OfficialDependencyAsset 'cloudflared' } '保留本机入口'
+    Assert-Test ($script:Replies.Count -eq 0 -and $script:Delays.Count -eq 0 -and
+        $script:CapturedArguments[0] -contains 'cloudflared' -and $script:CapturedArguments[0] -notcontains '--minimum-go') '穿透元数据失败没有及时交还本机入口。'
+    Pass-Test 'optional-tunnel-metadata-network-failure'
     foreach ($reply in @([pscustomobject]@{code=2;text='invalid metadata'}, [pscustomobject]@{code=0;text=((Get-AssetRow (Get-AssetFixture)) -replace ('a' * 64),'bad-sha')})) {
         $script:Replies.Enqueue($reply); $script:Delays.Clear()
         Assert-Throws { Get-OfficialDependencyAsset 'fzf' } '无法确认|摘要'
@@ -154,6 +160,14 @@ function Invoke-SelectionSuite {
     Assert-Test ((Resolve-LatestDeploymentTool @() 'fzf') -eq $bestShared) '原生显式达标工具无法用于无官方资产的平台。'
     Remove-Item Env:WB_FZF_BIN
     Pass-Test 'unsupported-requires-explicit-compatible-native-tool'
+    $script:SelectionAsset = Get-AssetFixture 'cloudflared' '2026.11.0'
+    $oldCloud = New-ToolFixture (Join-Path $script:FixtureRoot 'explicit-old/cloudflared.exe') '2026.10.0'
+    $newCloud = New-ToolFixture (Join-Path $script:ProjectCacheRoot 'Tools/Cloudflared/2026.11.0/Windows-amd64/cloudflared.exe') '2026.11.0' -Stamp
+    $env:WB_CLOUDFLARED_BIN = $oldCloud
+    Assert-Test ((Resolve-LatestDeploymentTool @() 'cloudflared') -eq $newCloud -and
+        [IO.File]::ReadAllText($oldCloud) -ceq 'fixture-2026.10.0') '显式旧 cloudflared 未选用受管稳定版，或原文件被修改。'
+    Remove-Item Env:WB_CLOUDFLARED_BIN
+    Pass-Test 'explicit-old-tunnel-uses-verified-managed-version'
     foreach ($name in @('Get-OfficialDependencyAsset','Get-Command','Get-DeploymentToolVersion','Ensure-DeploymentTool')) { Restore-TestFunction $name }
 }
 
@@ -210,20 +224,59 @@ function Invoke-TunnelHealthSuite {
         [IO.File]::WriteAllText((Join-Path $script:RunDirectory $LogName),$text)
         return $script:HealthProcess
     }
-    $script:TunnelHelp='--url --no-autoupdate --config --origin-ca-pool'
+    $script:TunnelHelp='--url --no-autoupdate --config --origin-ca-pool --origin-server-name'
     $script:PublicDemo=$false
     Assert-Test (-not (Test-ToolHealth $path 'cloudflared')) '私有模式漏检邮箱验证能力。'
     $script:TunnelHelp+=' --allowed-mail'
     Assert-Test (Test-ToolHealth $path 'cloudflared') '私有模式拒绝完整的隧道能力。'
-    $script:TunnelHelp='--url --no-autoupdate --config --origin-ca-pool'
+    $script:TunnelHelp='--url --no-autoupdate --config --origin-ca-pool --origin-server-name'
     $script:PublicDemo=$true
     Assert-Test (Test-ToolHealth $path 'cloudflared') '公开模式错误地要求邮箱验证能力。'
     $script:TunnelHelp='--url --no-autoupdate --config'
     Assert-Test (-not (Test-ToolHealth $path 'cloudflared')) '公开模式漏检 HTTPS 源站 CA 能力。'
-    $script:TunnelHelp='--no-autoupdate --config --origin-ca-pool'
+    $script:TunnelHelp='--url --no-autoupdate --config --origin-ca-pool'
+    Assert-Test (-not (Test-ToolHealth $path 'cloudflared')) '公开模式漏检 HTTPS 回源主机名参数能力。'
+    $script:TunnelHelp='--no-autoupdate --config --origin-ca-pool --origin-server-name'
     Assert-Test (-not (Test-ToolHealth $path 'cloudflared')) '公开模式漏检必要的URL能力。'
     $script:PublicDemo=$false
     Pass-Test 'public-and-private-tunnel-capability-gates'
+}
+
+function Invoke-TunnelEntrySuite {
+    $address = 'https://fixture-repair.trycloudflare.com'
+    $systemRoot = $env:SystemRoot
+    try {
+        $env:SystemRoot = $script:FixtureRoot
+        $script:PublicDemo = $true
+        $script:Routes = New-Object 'Collections.Generic.List[string]'
+        $script:TunnelHealthExit = 0
+        Set-TestFunction 'Invoke-DependencyCapture' {
+            param($File,$Arguments,$Environment,$TimeoutSeconds)
+            Assert-Test ($Arguments -contains '--disable' -and $Arguments -notcontains '--insecure' -and
+                $Arguments -notcontains '--cacert' -and $Environment.Count -eq 3 -and
+                $null -eq $Environment.CURL_CA_BUNDLE -and $null -eq $Environment.SSL_CERT_FILE -and
+                $null -eq $Environment.SSL_CERT_DIR) '公网页面探测没有使用默认可信证书。'
+            $url = $Arguments[-1]
+            $script:Routes.Add($url)
+            if ($url.EndsWith('/api/v38/healthz')) {
+                return [pscustomobject]@{code=$script:TunnelHealthExit;text='{"status":"ok","mode":"synthetic_demo"}'}
+            }
+            if ($script:PublicDemo) { return [pscustomobject]@{code=0;text='200'} }
+            return [pscustomobject]@{code=0;text='302'}
+        }
+        Assert-Test (Test-QuickTunnelEntry $address) '公信 Tunnel 入口未通过匹配的业务探测。'
+        Assert-Test (($script:Routes -join ',') -ceq "$address/,$address/admin/,$address/website/,$address/api/v38/healthz") '未按实际路由检查工作台、后台、官网及健康 API。'
+        $script:TunnelHealthExit = 60
+        Assert-Test (-not (Test-QuickTunnelEntry $address)) 'TLS 错误后仍发布 Tunnel 地址。'
+        $script:Routes.Clear()
+        $script:PublicDemo = $false
+        Assert-Test ((Test-QuickTunnelEntry $address) -and $script:Routes.Count -eq 1 -and
+            $script:Routes[0] -ceq "$address/website/") '邮箱模式误把登录前的入口检查当成业务探测。'
+    } finally {
+        $env:SystemRoot = $systemRoot
+        Restore-TestFunction 'Invoke-DependencyCapture'
+    }
+    Pass-Test 'public-tunnel-trust-pages-health-and-email-entry'
 }
 
 function Invoke-ModuleSuite {
@@ -279,7 +332,7 @@ function Invoke-TestMain {
     Confirm-TestIntroduction
     if (-not $Resolver -or -not $Go -or -not [IO.Path]::IsPathRooted($Resolver) -or -not [IO.Path]::IsPathRooted($Go) -or -not (Test-Path -LiteralPath $Resolver -PathType Leaf) -or -not (Test-Path -LiteralPath $Go -PathType Leaf)) { throw '请通过-Resolver与-Go指定已有的本机原生解析器与Go绝对路径；测试不会下载。' }
     $script:NativeResolver=$Resolver; $script:NativeGo=$Go
-    $entry=Join-Path $PSScriptRoot '../../../../部署/Windows/Deployment/【Windows】部署.ps1/【Windows】部署.ps1'
+    $entry=Join-Path $PSScriptRoot '../../../../部署/Windows/部署/【Windows】部署.ps1/【Windows】部署.ps1'
     $tokens=$null; $errors=$null
     $null=[Management.Automation.Language.Parser]::ParseFile($entry,[ref]$tokens,[ref]$errors)
     Assert-Test ($errors.Count -eq 0) 'Windows部署脚本语法错误。'
@@ -317,6 +370,7 @@ function Invoke-TestMain {
         Invoke-SelectionSuite
         Invoke-DownloadSuite
         Invoke-TunnelHealthSuite
+        Invoke-TunnelEntrySuite
         Invoke-CaptureSuite
         Invoke-ModuleSuite
         $complete=$true

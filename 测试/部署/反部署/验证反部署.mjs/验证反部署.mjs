@@ -24,7 +24,16 @@ if [ "$PRIOR" = 1 ]; then
   mkdir -p "$ENV_ROOT/Projects/RepairWorkbench/$id"
   printf prior-cache > "$ENV_ROOT/Projects/RepairWorkbench/$id/prior"
 fi
+WB_POSTGRES_DSN_FILE="$RUNTIME_ROOT/postgres.dsn"
 deploy_state_initialize existing
+if [ "$FIXTURE_POSTGRES" = 1 ]; then
+  (umask 077; printf 'private PostgreSQL fixture\\n' > "$WB_POSTGRES_DSN_FILE")
+  printf 'db_dsn_sha256\\t%s\\n' "$(hash_file "$WB_POSTGRES_DSN_FILE")" >> "$DEPLOY_STATE_DIR/settings.tsv"
+else
+  awk -F '\\t' 'BEGIN {OFS=FS} $1=="storage" {$2="file"} $1=="db_dsn" || $1=="db_tls" {$2=""} {print}' \
+    "$DEPLOY_STATE_DIR/settings.tsv" > "$DEPLOY_STATE_DIR/settings.fixture"
+  mv -- "$DEPLOY_STATE_DIR/settings.fixture" "$DEPLOY_STATE_DIR/settings.tsv"
+fi
 mkdir -p "$PROJECT_ENV_DIR/Tools" "$RUNTIME_ROOT/data" "$RUNTIME_ROOT/keys"
 printf new-sdk > "$PROJECT_ENV_DIR/Tools/sdk"
 cat > "$RUNTIME_ROOT/workbench" <<'BACKEND'
@@ -108,6 +117,7 @@ function lanRuntimeChecks(deployModule, undeployEntrypoint) {
   const resetTarget = path.join(project, '部署/公共组件/数据库数据归零/reset-database.sh');
   fs.mkdirSync(path.dirname(resetTarget), { recursive: true });
   fs.copyFileSync(resetModule, resetTarget);
+  fs.copyFileSync(path.join(path.dirname(resetModule), 'postgres-profile.sh'), path.join(path.dirname(resetTarget), 'postgres-profile.sh'));
 
   const env = {
     HOME: home, TMPDIR: dir, CASE_ROOT: dir, DEPLOY_SOURCE: deployModule, FIXTURE_UNDEPLOY: undeploy,
@@ -116,6 +126,8 @@ function lanRuntimeChecks(deployModule, undeployEntrypoint) {
   const id = spawnSync('/usr/bin/cksum', [], {input: project, encoding: 'utf8'}).stdout.split(' ')[0];
   const lanRuntime = `${oldRuntime}-LAN-${id}`;
   const lanSettings = path.join(lanRuntime, 'deploy-state/settings.tsv');
+  const lanConfig = path.join(lanRuntime, 'postgres.dsn');
+
   const oldStateUnchanged = () => fs.readFileSync(path.join(oldState, 'settings.tsv'), 'utf8') === oldSettings &&
     fs.readFileSync(oldSnapshot, 'utf8') === 'original-snapshot' && fs.readFileSync(oldKey, 'utf8') === 'original-key' &&
     fs.readdirSync(oldRuntime).sort().join(',') === 'data,deploy-state,keys';
@@ -128,7 +140,7 @@ fixture_fzf() {
   if [ "$FIXTURE_CANCEL" = 1 ]; then return 1; fi
   case "$*" in
     *--expect=left*) printf '\\nlan\\t局域网真机联调\\n';;
-    *) printf 'local\\t本地部署\\n';;
+    *) printf 'local\\t调试模式\\n';;
   esac
 }
 configure_lan_access() { [ "$DEPLOY_MODE" = lan ] || fail '未选中局域网。'; }
@@ -138,13 +150,15 @@ main
   const cancelled = run('/bin/zsh', deploy, {...env, FIXTURE_CANCEL: '1'});
   check(cancelled.status === 0 && !fs.existsSync(lanRuntime) && oldStateUnchanged(),
     'MacOS取消局域网选择不写入旧运行目录', cancelled.stdout + cancelled.stderr);
+  fs.mkdirSync(lanRuntime, {mode: 0o700});
+  fs.writeFileSync(lanConfig, 'private PostgreSQL fixture\n', {mode: 0o600});
   const started = run('/bin/zsh', deploy, env, '\n');
   const settings = fs.existsSync(lanSettings) ? fs.readFileSync(lanSettings, 'utf8').trimEnd().split('\n') : [];
   check(started.status === 0 && started.stdout.includes('handoff-ready') && oldStateUnchanged() &&
     settings.includes(`project_root\t${project}`) && settings.includes(`runtime_root\t${lanRuntime}`) &&
     settings.includes(`project_env\t${path.join(environments, 'Projects/RepairWorkbench', `${id}-lan`)}`) &&
     settings.includes(`data_dir\t${path.join(lanRuntime, 'data')}`) && settings.includes(`key_file\t${path.join(lanRuntime, 'keys/storage.key')}`) &&
-    settings.includes('storage\tfile') && settings.includes('db_dsn\t'),
+    settings.includes('storage\tpostgres') && settings.includes('db_dsn\t' + lanConfig),
     'MacOS局域网独立接管且不继承旧业务存储', started.stdout + started.stderr);
   const foreign = run('/bin/zsh', deploy, {...env, WB_RUNTIME_DIR: oldRuntime}, '\n');
   check(foreign.status !== 0 && !foreign.stdout.includes('handoff-ready') && oldStateUnchanged(),
@@ -156,6 +170,44 @@ main
     check(inspected.status === 0 && inspected.stdout.includes(`运行资料：${lanRuntime}\n`) &&
       inspected.stdout.includes(`配对程序：${path.join(lanRuntime, 'workbench')}\n`) && oldStateUnchanged(),
       `MacOS配对反部署 ${option} --lan 只读核对独立原点`, inspected.stdout + inspected.stderr);
+  }
+}
+function migratedRuntimeRoutingChecks(deployModule, undeployEntrypoint) {
+  const dir = path.join(temp, 'MacOS-PG19-routing');
+  const home = path.join(dir, 'Home');
+  const project = path.join(dir, '中文 空格工程');
+  const module = path.join(project, '代码/项目代码/后端/后端代码/go.mod');
+  const runtime = path.join(home, 'Library/Application Support/JobsSoftwareProjects/RepairWorkbench/Runtime');
+  const profile = path.join(project, '部署/公共组件/数据库数据归零/postgres-profile.sh');
+  const undeploy = path.join(project, path.basename(undeployEntrypoint));
+  fs.mkdirSync(path.dirname(module), { recursive: true });
+  fs.writeFileSync(module, 'module fixture.invalid/workbench\n');
+  fs.mkdirSync(path.dirname(profile), { recursive: true });
+  fs.copyFileSync(path.join(path.dirname(resetModule), 'postgres-profile.sh'), profile);
+  fs.copyFileSync(undeployEntrypoint, undeploy);
+  fs.mkdirSync(runtime, { recursive: true });
+  const id = spawnSync('/usr/bin/cksum', [], { input: project, encoding: 'utf8' }).stdout.split(' ')[0];
+  const migrated = `${runtime}-PG19-${id}`;
+  fs.mkdirSync(migrated, { mode: 0o700 });
+  fs.writeFileSync(`${runtime}.postgres-${id}.ref`, `JobsRepairWorkbench-postgres-v1\n${project}\n`, { mode: 0o600 });
+  const env = { HOME: home, DEPLOY_SOURCE: deployModule, FIXTURE_UNDEPLOY: undeploy, FIXTURE_PROJECT: project, FIXTURE_RUNTIME: runtime };
+  const route = `source "$DEPLOY_SOURCE"
+PROJECT_DIR="$FIXTURE_PROJECT"
+RUNTIME_ROOT="$FIXTURE_RUNTIME"
+PLATFORM_LABEL=MacOS
+DEPLOY_MODE="$FIXTURE_MODE"
+configure_lan_runtime
+printf '%s\\n' "$RUNTIME_ROOT"`;
+  for (const [mode, target] of [['private', migrated], ['lan', migrated], ['local', runtime], ['server', runtime]]) {
+    const selected = run('/bin/zsh', route, { ...env, FIXTURE_MODE: mode });
+    check(selected.status === 0 && selected.stdout.trimEnd() === target,
+      'MacOS部署模式定位 PostgreSQL 原点 ' + mode, selected.stdout + selected.stderr);
+  }
+  for (const [option, target] of [['', runtime], ['--lan', migrated]]) {
+    const selected = run('/bin/zsh', 'args=(); [ -z "$FIXTURE_OPTION" ] || args+=("$FIXTURE_OPTION"); exec /bin/zsh -f "$FIXTURE_UNDEPLOY" --plan "${args[@]}"',
+      { ...env, FIXTURE_OPTION: option });
+    check(selected.status === 0 && selected.stdout.includes(`运行资料：${target}\n`),
+      'MacOS反部署和归零共用 PostgreSQL 原点 ' + (option || '默认'), selected.stdout + selected.stderr);
   }
 }
 function resetLifecycleChecks(system, shell, deployModule, undeployModule) {
@@ -273,7 +325,7 @@ esac
 `;
   const compiler = `#!/bin/sh
 case "$1" in
-  version) printf 'go version go1.24.0 %s\n' "$FIXTURE_PLATFORM"; exit 0;;
+  version) printf 'go version go1.26.0 %s\n' "$FIXTURE_PLATFORM"; exit 0;;
   build)
     printf '%s\n' "$PWD" "$@" > "$CASE_ROOT/build-arguments"
     while [ "$#" -gt 1 ] && [ "$1" != -o ]; do shift; done
@@ -311,7 +363,7 @@ esac
       continue;
     }
     fs.mkdirSync(path.join(source, 'cmd/workbench'), { recursive: true });
-    fs.writeFileSync(path.join(source, 'go.mod'), 'module fixture.invalid/workbench\n\ngo 1.24.0\n');
+    fs.writeFileSync(path.join(source, 'go.mod'), 'module fixture.invalid/workbench\n\ngo 1.26.0\n');
     fs.writeFileSync(path.join(source, 'go.sum'), '# fixture\n');
     fs.writeFileSync(path.join(source, 'cmd/workbench/main.go'), 'package main\nfunc main() {}\n');
     fs.writeFileSync(go, compiler, { mode: 0o700 });
@@ -322,7 +374,7 @@ esac
     if (bootstraps) {
       const fixture = path.join(dir, 'SDK Archive');
       const archiveGo = path.join(fixture, 'go/bin/go');
-      const filename = `go1.24.0.${platform}-${arch}.tar.gz`;
+      const filename = `go1.26.0.${platform}-${arch}.tar.gz`;
       const archive = path.join(dir, filename);
       const url = `https://go.dev/dl/${filename}`;
       fs.mkdirSync(path.dirname(archiveGo), { recursive: true });
@@ -335,7 +387,7 @@ esac
       const digest = scenario === 'bootstrap' ? createHash('sha256').update(fs.readFileSync(archive)).digest('hex') : '0'.repeat(64);
       fs.mkdirSync(path.join(project, '部署'));
       fs.writeFileSync(path.join(project, '部署/deploy-tools.lock.tsv'),
-        ['go', platform, arch, '1.24.0', filename, digest, url, 'tar.gz'].join('\t') + '\n');
+        ['go', platform, arch, '1.26.0', filename, digest, url, 'tar.gz'].join('\t') + '\n');
       Object.assign(env, { GO_BIN: '', FIXTURE_GO_ARCHIVE: archive, FIXTURE_GO_URL: url });
     }
 
@@ -365,11 +417,14 @@ esac
     `${system}旧后端文件归零 ${scenario}`, output);
   }
 }
-for(const sys of systems){const mac=sys==='MacOS',shell=mac?'/bin/zsh':'/bin/bash';const deploy=mac?'【MacOS】启动维修工作台.command':'【Linux】部署维修工作台.sh';const remove=mac?'【MacOS】反部署维修工作台.command':'【Linux】反部署维修工作台.sh';const ds=path.join(root,'部署',sys,'Deployment',deploy,deploy);const us=path.join(root,'部署',sys,'Undeployment',remove,remove);const dmod=path.join(temp,sys+'-deploy.sh'),umod=path.join(temp,sys+'-undeploy.sh');for(const [src,dst] of [[ds,dmod],[us,umod]]){const text=fs.readFileSync(src,'utf8');if(!text.endsWith('main "$@"\n'))throw Error('入口结构异常');fs.writeFileSync(dst,text.slice(0,-'main "$@"\n'.length));check(spawnSync(shell,['-n',src]).status===0,sys+'语法 '+path.basename(src));}
+for(const sys of systems){const mac=sys==='MacOS',shell=mac?'/bin/zsh':'/bin/bash';const deploy=mac?'【MacOS】启动维修工作台.command':'【Linux】部署维修工作台.sh';const remove=mac?'【MacOS】反部署维修工作台.command':'【Linux】反部署维修工作台.sh';const ds=path.join(root,'部署',sys,'部署',deploy,deploy);const us=path.join(root,'部署',sys,'反部署',remove,remove);const dmod=path.join(temp,sys+'-deploy.sh'),umod=path.join(temp,sys+'-undeploy.sh');for(const [src,dst] of [[ds,dmod],[us,umod]]){const text=fs.readFileSync(src,'utf8');if(!text.endsWith('main "$@"\n'))throw Error('入口结构异常');fs.writeFileSync(dst,text.slice(0,-'main "$@"\n'.length));check(spawnSync(shell,['-n',src]).status===0,sys+'语法 '+path.basename(src));}
  resetLifecycleChecks(sys,shell,dmod,umod);
  legacyFileResetChecks(sys,shell,dmod,umod);
  if(mac){
-  if(process.platform==='darwin')lanRuntimeChecks(dmod,us);
+  if(process.platform==='darwin') {
+    lanRuntimeChecks(dmod,us);
+    migratedRuntimeRoutingChecks(dmod,us);
+  }
   // 只运行真实选择与读取分支，使用替身菜单；确认前不调用停机或数据处理。
   const confirmation=`source "$UNDEPLOY_SOURCE"
 choose() {
@@ -379,7 +434,7 @@ choose() {
   esac
 }
 state_value() { printf fixture; }
-select_data_action
+select_data_action || exit $?
 printf '\\nconfirmation-accepted\\n'
 `;
   for(const [name,input,action,execute,menuFailure,accepted] of [
@@ -393,11 +448,11 @@ printf '\\nconfirmation-accepted\\n'
     ['选择器失败取消','\n','clear','execute','1',false]
   ]){
     const result=run(shell,confirmation,{UNDEPLOY_SOURCE:umod,MENU_ACTION:action,EXECUTE_ACTION:execute,MENU_FAILURE:menuFailure},input);
-    check(result.status===0&&result.stdout.includes('confirmation-accepted')===accepted,'MacOS '+name,result.stdout+result.stderr);
+    check(result.status===(accepted?0:130)&&result.stdout.includes('confirmation-accepted')===accepted,'MacOS '+name,result.stdout+result.stderr);
   }
  }
- for(const scenario of ['backup-prior','clear-new','artifact-conflict','backup-failure','pid-reused','state-symlink','cancel','concurrent','decrypt-failure','source-change','session-change','restore-retry','external-backup-nested','external-backup-parent','tidb-backup-reference']){
-  const dir=path.join(temp,sys+'-'+scenario);fs.mkdirSync(dir);const env={CASE_ROOT:dir,DEPLOY_SOURCE:dmod,UNDEPLOY_SOURCE:umod,PRIOR:['backup-prior','restore-retry'].includes(scenario)?'1':'0',ACTION:scenario==='clear-new'?'clear':'backup',WB_UNDEPLOY_BACKUP_DIR:path.join(dir,'Backups')};const created=run(shell,setup,env);check(created.status===0,sys+'准备 '+scenario,created.stderr);if(created.status!==0)continue;
+ for(const scenario of ['backup-prior','clear-new','artifact-conflict','backup-failure','pid-reused','state-symlink','cancel','concurrent','decrypt-failure','source-change','session-change','restore-retry','external-backup-nested','external-backup-parent','tidb-backup-reference','postgres-backup-reference']){
+  const dir=path.join(temp,sys+'-'+scenario);fs.mkdirSync(dir);const env={CASE_ROOT:dir,DEPLOY_SOURCE:dmod,UNDEPLOY_SOURCE:umod,PRIOR:['backup-prior','restore-retry'].includes(scenario)?'1':'0',ACTION:scenario==='clear-new'?'clear':'backup',FIXTURE_POSTGRES:scenario==='postgres-backup-reference'?'1':'0',WB_UNDEPLOY_BACKUP_DIR:path.join(dir,'Backups')};const created=run(shell,setup,env);check(created.status===0,sys+'准备 '+scenario,created.stderr);if(created.status!==0)continue;
   let data=path.join(dir,'Runtime/data/snapshot.enc');
   const binary=path.join(dir,'Runtime/workbench');
   if(scenario==='tidb-backup-reference'){
@@ -424,7 +479,7 @@ printf '\\nconfirmation-accepted\\n'
   if(scenario==='restore-retry')env.FAIL_RESTORE='1';
   if(scenario==='cancel'){
     const fake=path.join(dir,'fake-fzf');fs.writeFileSync(fake,'#!/bin/sh\nprintf "cancel\\t取消\\n"\n',{mode:0o755});env.FAKE_FZF=fake;
-    work=undo.slice(0,undo.indexOf('validate_state'))+'FZF_EXECUTABLE="$FAKE_FZF"\nselect_data_action\nprintf should-not-execute\n';
+    work=undo.slice(0,undo.indexOf('validate_state'))+'FZF_EXECUTABLE="$FAKE_FZF"\nselect_data_action || exit 0\nprintf should-not-execute\n';
   }
   if(scenario==='concurrent'){fs.mkdirSync(path.join(dir,'Runtime/.deployment-operation.lock'));work=undo.slice(0,undo.indexOf('stop_recorded_processes'))+'acquire_operation_lock\n';}
   let result=run(shell,work,env);
@@ -442,6 +497,7 @@ printf '\\nconfirmation-accepted\\n'
     const backupDirs=fs.existsSync(path.join(dir,'Backups'))?fs.readdirSync(path.join(dir,'Backups')):[];
     check(backupDirs.length===1&&fs.readFileSync(path.join(dir,'Backups',backupDirs[0],'storage.key'),'utf8').length===32&&fs.existsSync(path.join(dir,'Backups',backupDirs[0],'BACKUP_VERIFIED')),sys+'数据密钥备份验证');
   }else if(scenario==='tidb-backup-reference')check(result.status===0&&fs.readFileSync(path.join(dir,'clear-arguments'),'utf8').includes('-clear-storage-backup\n')&&!fs.existsSync(data),sys+'TiDB备份清零绑定已验证备份',result.stdout+result.stderr);
+  else if(scenario==='postgres-backup-reference')check(result.status===0&&fs.readFileSync(path.join(dir,'clear-arguments'),'utf8').includes('-clear-storage-backup\n')&&fs.existsSync(path.join(dir,'Runtime/postgres.dsn')),sys+'PostgreSQL备份清零引用已验证备份并保留连接配置',result.stdout+result.stderr);
   else if(scenario==='clear-new')check(result.status===0&&!fs.existsSync(binary)&&!fs.existsSync(data),sys+'清零与新增资源撤回',result.stdout+result.stderr);
   else if(scenario==='cancel')check(result.status===0&&!result.stdout.includes('should-not-execute')&&fs.existsSync(data),sys+'取消零删除',result.stdout+result.stderr);
   else check(result.status!==0&&fs.existsSync(data)&&fs.existsSync(binary),sys+'拒绝危险边界 '+scenario,result.stdout+result.stderr);

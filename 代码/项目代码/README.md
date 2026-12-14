@@ -70,6 +70,8 @@
 
 当前 CodeGraph 不解析部署入口使用的 Shell／PowerShell；这些脚本按上方操作系统地图和局部搜索定位，不创建空索引。
 
+<a id="demo-accounts"></a>
+
 ## 三、<span id="usage-guide">零基础使用说明</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 这份说明先教你体验流程，不要求你理解代码。第一次请只填写虚构资料；Demo 后台管理员为 `admin / 1234`，其它合成角色密码为 `Demo-Repair-2026!`。
@@ -82,7 +84,7 @@
 
 - 在 Mac 打开 [部署快捷入口](../../部署/MacOS/【MacOS】双击部署（快捷入口）.command) 并运行，阅读影响后回车，再选“本地部署 → 仅本机／模拟器”。缺失工具按锁定来源准备到当前机器的公共工具目录，保持终端运行。[各平台部署方式](../../部署/README.md#routes)
 
-- 按终端给出的公开 CA 设置浏览器信任，再打开本轮管理工作台地址，默认是 `https://127.0.0.1:8098/admin/`。服务端明确声明 Demo 时自动以管理员进入，正式或无法识别的环境必须先登录。[本地调试证书](../../部署/README.md#local-debug-tls)
+- 按终端给出的公开 CA 设置浏览器信任，再打开本轮管理工作台地址，默认是 `https://127.0.0.1:8098/admin/`。浏览器须提交登录表单。MacOS 部署机菜单打开回环 HTTPS 的合成演示管理端时可预填演示账号。[本地调试证书](../../部署/README.md#local-debug-tls) · [管理端登录](../../部署/MacOS/README.md#runtime-result)
 
 - 左边是功能入口：概览看当前数量，工单办理维修，库存借还登记配件，采购登记和分批收货，设置连接服务及寄送信息。手机窄屏导航位于页面顶部，可以横向滑动。
 
@@ -151,12 +153,12 @@
 
 | 本机平台 | 正常入口（先在终端进入项目根） | 详细步骤 |
 | --- | --- | --- |
-| MacOS | `/bin/zsh './部署/MacOS/Deployment/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command'` | [本平台教程](../../部署/MacOS/README.md#local-tunnel) |
-| Windows | `& './部署/Windows/Deployment/【Windows】部署.ps1/【Windows】部署.ps1'` | [本平台教程](../../部署/Windows/README.md#local-tunnel) |
-| Ubuntu | `/bin/bash './部署/Ubuntu/Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](../../部署/Ubuntu/README.md#local-tunnel) |
-| Debian | `/bin/bash './部署/Debian/Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](../../部署/Debian/README.md#local-tunnel) |
-| RockyLinux | `/bin/bash './部署/RockyLinux/Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](../../部署/RockyLinux/README.md#local-tunnel) |
-| AlibabaCloudLinux | `/bin/bash './部署/AlibabaCloudLinux/Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](../../部署/AlibabaCloudLinux/README.md#local-tunnel) |
+| MacOS | `/bin/zsh './部署/MacOS/部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command'` | [本平台教程](../../部署/MacOS/README.md#local-tunnel) |
+| Windows | `& './部署/Windows/部署/【Windows】部署.ps1/【Windows】部署.ps1'` | [本平台教程](../../部署/Windows/README.md#local-tunnel) |
+| Ubuntu | `/bin/bash './部署/Ubuntu/部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](../../部署/Ubuntu/README.md#local-tunnel) |
+| Debian | `/bin/bash './部署/Debian/部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](../../部署/Debian/README.md#local-tunnel) |
+| RockyLinux | `/bin/bash './部署/RockyLinux/部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](../../部署/RockyLinux/README.md#local-tunnel) |
+| AlibabaCloudLinux | `/bin/bash './部署/AlibabaCloudLinux/部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](../../部署/AlibabaCloudLinux/README.md#local-tunnel) |
 
 - 选择“本地部署＋内网穿透”：缺失或不兼容的Go、fzf、cloudflared按需从官方锁定来源准备到当前机器 `WB_ENV_ROOT` 管理的公共工具目录，先验证SHA256；健康已有工具复用，不升级已有系统工具。构建成功且本次子进程通过本机health后才连接免费Cloudflare Quick Tunnel，无需注册账号、购买域名或云主机。Quick只为本次子进程使用会话内空配置{}并清除继承的TUNNEL_*，不会改动本人已有cloudflared配置或父进程环境。首次下载和Go依赖需要网络；国内网络无法下载时会停止并给出日志，不跳过校验。系统还需自带基础下载／解压／校验工具（Shell需要curl、tar与shasum或sha256sum）；不会自动执行sudo、brew、apt、dnf或全局安装。来源清单见[锁定文件](../../部署/deploy-tools.lock.tsv)。
 
@@ -164,7 +166,7 @@
 
 - 选择“服务器部署”：仅准备Go／fzf、构建并前台运行，保留 `127.0.0.1:8098` 和原有数据／密钥语义，不建立隧道，不购买机器，不自动配置反向代理、TLS、服务注册或防火墙。需要固定cpolar地址时先用该模式运行本机服务，再按本文可选cpolar步骤配置，避免同时建立两套公网入口。
 
-- Esc／空选取消，访问范围子菜单按←返回部署模式；选择阶段取消不会构建或启动业务，已经校验好的fzf缓存和本次诊断日志可保留。初始说明前没有写入；确认后才向公共工具缓存和机器运行目录写入工具、构建产物与日志。Go路径可用 `GO_BIN` 指定，fzf／cloudflared可用 `WB_FZF_BIN`／`WB_CLOUDFLARED_BIN` 指向本人已核验工具；不需要修改全局PATH。默认文件模式须确保未误设 `WB_TIDB_DSN`；既有数据库用户保留自己的已核验配置，不把切换为空值当作数据迁移。
+- Esc／空选取消，访问范围子菜单按←返回部署模式；选择阶段取消不会构建或启动业务，已经校验好的fzf缓存和本次诊断日志可保留。初始说明前没有写入；确认后才向公共工具缓存和机器运行目录写入工具、构建产物与日志。Go路径可用 `GO_BIN` 指定，fzf／cloudflared可用 `WB_FZF_BIN`／`WB_CLOUDFLARED_BIN` 指向本人已核验工具；不需要修改全局PATH。在部署前按[运行资料指南](../../部署/README.md#postgresql19)准备 PostgreSQL 19。旧业务资料通过迁移命令保留。
 
 `--check`／`--plan`（PowerShell为 `-Check`／`-Plan`）是结构和计划检查，不能代替实机部署验收；模式参数只供计划审阅，正常入口不能用它跳过fzf。
 
@@ -172,7 +174,7 @@
 
 - Ctrl+C停止本次后端和本次隧道；任一子进程异常或隧道没有及时取得地址时也会回收另一方，保留数据。脚本先检查目标TCP端口，不复用或停止已有服务；只记录并终止本次PID，不使用killall／按名字批量结束。Shell取得地址默认限45秒，可在本次进程设置 `WB_TUNNEL_START_TIMEOUT=90`（1..600）；应用构建耗时不计入此地址等待。日志位置在终端显示：Shell主日志位于系统临时目录，本次后端日志写入其中，隧道日志位于机器专属 `WB_RUNTIME_DIR` 的本次会话目录；Windows路径以其入口提示为准。日志可能含公网地址，分享前脱敏；不把邮箱、令牌、数据密钥写进README或提交仓库。
 
-两项目均可默认文件存储，维修使用独立数据和密钥，学术使用自己的文件目录；网页、API和文件下载各自整站同源，保留公网Host，不加Host rewrite，不把API填成手机自己的127.0.0.1。两个项目的API失败会回退本地演示，必须在移动网络验证公网health、登录、新建合成记录→刷新重读、附件上传／权限拒绝，页面打开或假数据能操作不能算成功。
+两项目分别使用专用 PostgreSQL 19 数据库和运行资料；网页、API和文件下载各自整站同源，保留公网Host，不加Host rewrite，不把API填成手机自己的127.0.0.1。两个项目的API失败会回退本地演示，必须在移动网络验证公网health、登录、新建合成记录→刷新重读、附件上传／权限拒绝，页面打开或假数据能操作不能算成功。
 
 需要国内固定地址时可选[**cpolar**](https://www.cpolar.com/pricing)：当前公开免费档1Mbps／随机地址，基础99元年2Mbps／3个保留子域名，专业149元年3Mbps且支持自有域名；实际资格和价格以官网为准。一个客户端进程可显式启动repair和academic两条HTTP隧道，先读[详细平台教程](../../部署/README.md#local-tunnel)中的完整YAML、固定子域名／地区和Host要求，再执行；不使用启动全部SSH／远程桌面样例的命令，已有GUI／服务不再重复开一个客户端。
 

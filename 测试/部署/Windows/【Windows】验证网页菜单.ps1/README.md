@@ -20,7 +20,7 @@
 & '.\【Windows】验证网页菜单.ps1' -Run
 ```
 
-入口从自身位置定位[真实部署脚本](../../../../部署/Windows/Deployment/【Windows】部署.ps1/【Windows】部署.ps1)。支持 Windows PowerShell 5.1；也可用现有 PowerShell 7 在其他系统进行隔离检查。先解析并编译进程管理器类型，再点载真实函数；点载不会执行部署入口。
+入口从自身位置定位[真实部署脚本](../../../../部署/Windows/部署/【Windows】部署.ps1/【Windows】部署.ps1)。支持 Windows PowerShell 5.1；也可用现有 PowerShell 7 在其他系统进行隔离检查。先解析并编译进程管理器类型，再点载真实函数；点载不会执行部署入口。
 
 ## 二、验证范围 <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
 

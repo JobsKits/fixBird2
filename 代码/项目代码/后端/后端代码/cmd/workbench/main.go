@@ -43,28 +43,30 @@ func run() error {
 	backup := flag.String("backup", "", "写入新的独立加密备份文件，不包括密钥")
 	restore := flag.String("restore", "", "读取加密备份，必须同时提供 -restore-target 新目录")
 	restoreTarget := flag.String("restore-target", "", "全新的隔离恢复目录，禁止覆盖现有目录")
-	clearStorage := flag.Bool("clear-storage", false, "停止服务后清零本应用TiDB聚合快照，不删除数据库或其它表")
+	clearStorage := flag.Bool("clear-storage", false, "停止服务后清零当前数据库中的本应用快照")
 	resetFileStorage := flag.Bool("reset-file-storage", false, "停止服务后清零本应用的本地加密快照")
 	confirmClear := flag.Bool("confirm-clear-storage", false, "明确确认已停止写入且同意清零本应用数据")
 	clearBackup := flag.String("clear-storage-backup", "", "备份后清零时引用已验证备份，拒绝删除备份之后的新写入")
 	lanCertificateDir := flag.String("prepare-lan-tls", "", "在新的会话目录生成本地调试证书")
 	lanCertificateIP := flag.String("lan-ip", "", "额外纳入证书的局域网私有IPv4")
 	localCADir := flag.String("local-ca-dir", "", "保存并复用本地调试CA的绝对目录")
+	migratePostgres := flag.String("migrate-postgres-from", "", "将已停止的 file 或 tidb 实例迁移到独立 PostgreSQL 19 目标")
+	migrationBackup := flag.String("migration-backup", "", "迁移前写入的加密备份绝对路径；中断后使用原路径重试")
+	verifyPostgresDSN := flag.Bool("verify-postgres-dsn", false, "用本次私有部署登记核对 PostgreSQL 连接配置")
 	flag.Parse()
+	migrating := *migratePostgres != "" || *migrationBackup != ""
 	if *lanCertificateDir != "" || *lanCertificateIP != "" || *localCADir != "" {
-		if *clearStorage || *resetFileStorage || *confirmClear || *clearBackup != "" || *backup != "" || *restore != "" || *restoreTarget != "" {
+		if migrating || *clearStorage || *resetFileStorage || *confirmClear || *clearBackup != "" || *backup != "" || *restore != "" || *restoreTarget != "" || *verifyPostgresDSN {
 			return errors.New("生成调试证书不能与存储操作混用")
 		}
 		return prepareLANTLS(*lanCertificateDir, *lanCertificateIP, *localCADir)
 	}
-	if *clearStorage || *resetFileStorage || *confirmClear || *clearBackup != "" {
-		if *clearStorage == *resetFileStorage || !*confirmClear || *backup != "" || *restore != "" || *restoreTarget != "" {
-			return errors.New("清零须选择一种存储并提供-confirm-clear-storage，不能与备份或恢复参数混用")
-		}
-		tidbConfigured := env("WB_TIDB_DSN", "") != ""
-		if *clearStorage != tidbConfigured {
-			return errors.New("清零命令与实际存储模式不一致")
-		}
+	if *verifyPostgresDSN && (migrating || *restore != "" || *restoreTarget != "") {
+		return errors.New("部署连接摘要不能与迁移或隔离恢复参数混用")
+	}
+	clearing := *clearStorage || *resetFileStorage || *confirmClear || *clearBackup != ""
+	if clearing && (migrating || *clearStorage == *resetFileStorage || !*confirmClear || *backup != "" || *restore != "" || *restoreTarget != "") {
+		return errors.New("清零须选择一种存储并提供-confirm-clear-storage，不能与备份或恢复参数混用")
 	}
 	runtimeDir, pathErr := configuredRuntimeDir()
 	if pathErr != nil {
@@ -72,54 +74,53 @@ func run() error {
 	}
 	dataDir := env("WB_DATA_DIR", filepath.Join(runtimeDir, "data"))
 	keyFile := env("WB_KEY_FILE", filepath.Join(filepath.Dir(dataDir), "keys", "storage.key"))
-	if *restore != "" {
-		if env("WB_TIDB_DSN", "") != "" {
-			return errors.New("TiDB恢复需独立数据库演练；此命令只支持本地加密快照隔离恢复")
+	if migrating {
+		if *backup != "" || *restore != "" || *restoreTarget != "" {
+			return errors.New("PostgreSQL 迁移不能与其它存储操作混用")
 		}
-		if err := workbench.RestoreBackup(*restore, keyFile, dataDir, *restoreTarget); err != nil {
+		if err := migrateToPostgres(*migratePostgres, runtimeDir, dataDir, keyFile, *migrationBackup); err != nil {
+			return err
+		}
+		log.Print("已向独立 PostgreSQL 19 目标写入并保留源快照、原件和加密备份")
+		return nil
+	}
+	storageMode := env("WB_STORAGE_MODE", "postgres")
+	if *resetFileStorage {
+		if os.Getenv("WB_TIDB_DSN") != "" || env("WB_STORAGE_MODE", "file") != "file" {
+			return errors.New("文件清零与实际存储模式不一致")
+		}
+		storageMode = "file"
+	}
+	if *clearStorage && storageMode == "file" {
+		return errors.New("数据库清零与实际存储模式不一致")
+	}
+	if *restore != "" {
+		if err := restoreWorkbenchStorage(storageMode, runtimeDir, dataDir, keyFile, *restore, *restoreTarget); err != nil {
 			return err
 		}
 		log.Print("隔离恢复完成；已合并最新账号及工单授权、证据删除与审计记录，旧会话不会复用")
 		return nil
 	}
-	var p interface {
-		workbench.Persistence
-		Close() error
+	if *verifyPostgresDSN && storageMode != "postgres" {
+		return errors.New("部署连接摘要只能用于 PostgreSQL")
 	}
-	var err error
-	if dsn := env("WB_TIDB_DSN", ""); dsn != "" {
-		p, err = workbench.NewTiDBPersistence(dsn, keyFile, env("WB_REQUIRE_DB_TLS", "false") == "true")
-	} else if *resetFileStorage {
-		p, err = workbench.OpenFilePersistenceForReset(dataDir, keyFile)
-	} else {
-		p, err = workbench.NewFilePersistence(dataDir, keyFile)
+	expectedPostgresDSNSHA256 := ""
+	if *verifyPostgresDSN {
+		expectedPostgresDSNSHA256 = os.Getenv("WB_EXPECTED_POSTGRES_DSN_SHA256")
+		if len(expectedPostgresDSNSHA256) != 64 {
+			return errors.New("缺少有效的 PostgreSQL 连接登记摘要")
+		}
 	}
+	p, err := openWorkbenchStore(storageMode, runtimeDir, dataDir, keyFile, expectedPostgresDSNSHA256, !clearing && *backup == "")
 	if err != nil {
 		return err
 	}
 	defer p.Close()
-	if *resetFileStorage {
-		if err := p.(*workbench.FilePersistence).ClearApplicationSnapshot(*clearBackup); err != nil {
+	if clearing {
+		if err := clearWorkbenchStorage(p, *clearBackup); err != nil {
 			return err
 		}
-		log.Print("本地业务快照已清零")
-		return nil
-	}
-	if *clearStorage {
-		database, ok := p.(*workbench.TiDBPersistence)
-		if !ok {
-			return errors.New("清零目标不是TiDB应用存储")
-		}
-		var clearErr error
-		if *clearBackup != "" {
-			clearErr = database.ClearApplicationSnapshotFromBackup(*clearBackup)
-		} else {
-			clearErr = database.ClearApplicationSnapshot()
-		}
-		if clearErr != nil {
-			return clearErr
-		}
-		log.Print("本应用TiDB聚合快照已清零；数据库、表结构、权限及其它记录保留")
+		log.Print("本应用聚合快照已清零。数据库、权限及其它记录保留")
 		return nil
 	}
 	if *backup != "" {
@@ -186,7 +187,7 @@ func run() error {
 			w.Header().Set("Cache-Control", "no-store")
 			monitor.mu.Lock()
 			defer monitor.mu.Unlock()
-			_ = json.NewEncoder(w).Encode(map[string]any{"demoOnly": true, "configured": monitor.Configured, "lastAttempt": monitor.LastAttempt, "lastSuccess": monitor.LastSuccess, "error": monitor.Error, "storage": map[bool]string{true: "TiDB encrypted snapshot", false: "local encrypted snapshot"}[env("WB_TIDB_DSN", "") != ""]})
+			_ = json.NewEncoder(w).Encode(map[string]any{"demoOnly": true, "configured": monitor.Configured, "lastAttempt": monitor.LastAttempt, "lastSuccess": monitor.LastSuccess, "error": monitor.Error, "storage": map[string]string{"postgres": "PostgreSQL 19 encrypted snapshot", "file": "local encrypted snapshot"}[storageMode]})
 			return
 		}
 		business.ServeHTTP(w, r)

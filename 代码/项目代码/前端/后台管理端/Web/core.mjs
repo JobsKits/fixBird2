@@ -37,6 +37,18 @@ export function validOrder(o) {
 export class ApiError extends Error {
   constructor(message, status = 0) { super(message); this.status = status; }
 }
+export const deploymentAdminPrefillHash = '#repair-demo-admin';
+
+export function allowsDeploymentAdminPrefill(page, base) {
+  if (page.protocol !== 'https:' || page.pathname !== '/admin/' || page.hash !== deploymentAdminPrefillHash ||
+      !['127.0.0.1', 'localhost', '[::1]'].includes(page.hostname)) return false;
+  try {
+    return new URL(base || page.origin).origin === page.origin;
+  } catch {
+    return false;
+  }
+}
+
 export class AdminStore {
   constructor(spec, fetcher = globalThis.fetch.bind(globalThis)) {
     this.spec = spec; this.fetcher = fetcher; this.base = ''; this.token = ''; this.actor = null;
@@ -56,7 +68,7 @@ export class AdminStore {
     return this.demoAllowed;
   }
   async openAdmin() {
-    if (await this.checkEnvironment()) await this.login('admin', '1234');
+    await this.checkEnvironment();
   }
   resetDemo() {
     this.local = clone(this.spec.seed);

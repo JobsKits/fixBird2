@@ -1,4 +1,4 @@
-import { AdminStore, fieldValue, money } from './core.mjs';
+import { AdminStore, allowsDeploymentAdminPrefill, deploymentAdminPrefillHash, fieldValue, money } from './core.mjs';
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button = (text, action, primary = false) => `<button type="button" class="${primary?'primary':''}" data-action="${escape(action)}">${escape(text)}</button>`;
@@ -46,8 +46,14 @@ function render() {
 function orderCards(orders) {
   return orders.length ? orders.map(o=>`<button class="card order" data-order="${escape(o.id)}"><div class="row"><small data-no-translate>${escape(o.number)}</small><span class="badge">${escape(labelStatus(o.status))}</span></div><strong>${escape(o.device)}</strong><p>${escape(o.customer)} · ${escape(o.project)}</p><div class="row"><small data-no-translate>${escape(o.description)}</small><b>${money(o.quote?.amountCents)}</b></div></button>`).join('') : empty();
 }
+const deploymentPage = new URL(location.href);
+let prefillRequested = deploymentPage.hash === deploymentAdminPrefillHash;
+if (prefillRequested) history.replaceState(history.state, '', deploymentPage.pathname + deploymentPage.search);
+
 function loginScreen() {
-  $('#app').innerHTML = `<main class="login card"><div class="brand">${spec.brand}<small>${spec.adminTitle}</small></div><h1>登录工作台</h1><p class="muted">${store.demoAllowed?'Demo 管理员：admin / 1234':'请使用已授权账号登录。'}</p><form id="login">${store.demoAllowed?`<label>服务地址<input name="base" type="url" placeholder="留空使用当前服务" value="${escape(store.base)}"></label>`:''}<label>账号<input name="username" autocomplete="username" value="${store.demoAllowed?'admin':''}" required></label><label>密码<input name="password" type="password" value="${store.demoAllowed?'1234':''}" autocomplete="current-password" required></label><p id="loginError" class="error" role="alert"></p><button class="primary" style="width:100%">进入工作台</button></form><p class="hint">${store.demoAllowed?'Demo 仅使用合成资料；服务恢复后自动读取服务端。':'后台须先登录；服务不可用时请稍后重试。'}</p><a href="/">进入维修协同工作台</a></main>`;
+  const prefill = prefillRequested && store.demoAllowed && allowsDeploymentAdminPrefill(deploymentPage, store.base);
+  prefillRequested = false;
+  $('#app').innerHTML = `<main class="login card"><div class="brand">${spec.brand}<small>${spec.adminTitle}</small></div><h1>登录工作台</h1><p class="muted">${prefill?'已为本次本机调试填写演示账号，请确认后登录。':'请使用已授权账号登录。'}</p><form id="login">${store.demoAllowed&&!prefill?`<label>服务地址<input name="base" type="url" placeholder="留空使用当前服务" value="${escape(store.base)}"></label>`:''}<label>账号<input name="username" autocomplete="username" value="${prefill?'admin':''}" required></label><label>密码<input name="password" type="password" value="${prefill?'1234':''}" autocomplete="current-password" required></label><p id="loginError" class="error" role="alert"></p><button class="primary" style="width:100%">进入工作台</button></form><p class="hint">${store.demoAllowed?'Demo 仅使用合成资料；服务恢复后自动读取服务端。':'后台须先登录；服务不可用时请稍后重试。'}</p><a href="/">进入维修协同工作台</a></main>`;
   $('#login').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{if(e.target.base){store.base=normalizeBase(e.target.base.value);await store.checkEnvironment();}await store.login(e.target.username.value,e.target.password.value);render();}catch(error){$('#loginError').textContent=error.message;}finally{b.disabled=false;}};
 }
 function normalizeBase(value) { if(!value.trim())return '';const u=new URL(value);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.search||u.hash)throw Error('请填写不含账号、参数的 HTTP(S) 服务根地址');return u.href.replace(/\/$/,''); }

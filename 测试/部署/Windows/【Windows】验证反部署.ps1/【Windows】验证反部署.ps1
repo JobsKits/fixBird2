@@ -856,8 +856,8 @@ function Test-DeploymentLockRelease {
 # 建立隔离宿主，替换平台ACL与存储CLI，不调用真实服务。
 function Invoke-UndeploymentRegression {
     $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
-    $script:DeployScript = Join-Path $root '部署/Windows/Deployment/【Windows】部署.ps1/【Windows】部署.ps1'
-    $undoScript = Join-Path $root '部署/Windows/Undeployment/【Windows】反部署.ps1/【Windows】反部署.ps1'
+    $script:DeployScript = Join-Path $root '部署/Windows/部署/【Windows】部署.ps1/【Windows】部署.ps1'
+    $undoScript = Join-Path $root '部署/Windows/反部署/【Windows】反部署.ps1/【Windows】反部署.ps1'
     $saved = @{}
     foreach ($name in @('WB_RUNTIME_DIR','WB_ENV_ROOT','WB_UNDEPLOY_BACKUP_DIR','WB_DATA_DIR','WB_KEY_FILE','WB_TIDB_DSN','WB_REQUIRE_DB_TLS','LOCALAPPDATA','GOPATH','FZF_DEFAULT_OPTS','REPAIR_TEST_FZF','TMPDIR')) { $saved[$name]=[Environment]::GetEnvironmentVariable($name) }
     $temporary = [IO.Path]::GetTempPath()

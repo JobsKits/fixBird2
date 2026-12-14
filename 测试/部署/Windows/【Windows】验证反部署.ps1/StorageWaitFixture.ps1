@@ -31,7 +31,7 @@ function Test-UndoStorageWait {
     param([switch]$LongWait)
     $ErrorActionPreference='Stop'
     $script:StorageWaitAssertionCount=0
-    $source=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../../部署/Windows/Undeployment/【Windows】反部署.ps1/【Windows】反部署.ps1'))
+    $source=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../../部署/Windows/反部署/【Windows】反部署.ps1/【Windows】反部署.ps1'))
     $tokens=$null;$parseErrors=$null
     $ast=[Management.Automation.Language.Parser]::ParseFile($source,[ref]$tokens,[ref]$parseErrors)
     Assert-StorageWait (@($parseErrors).Count -eq 0) '存储被测脚本语法错误。'

@@ -82,7 +82,7 @@ for (const platform of ['MacOS', 'Ubuntu', 'Debian', 'RockyLinux', 'AlibabaCloud
   const mac = platform === 'MacOS';
   const shell = mac ? '/bin/zsh' : '/bin/bash';
   const name = mac ? '【MacOS】反部署维修工作台.command' : '【Linux】反部署维修工作台.sh';
-  const source = fs.readFileSync(path.join(root, '部署', platform, 'Undeployment', name, name), 'utf8');
+  const source = fs.readFileSync(path.join(root, '部署', platform, '反部署', name, name), 'utf8');
   assert.ok(source.endsWith('main "$@"\n'));
   common.push(source.slice(source.indexOf('# 只提取顶层字符串摘要'), source.indexOf('# 按资源原点及恢复检查点')));
   const module = path.join(temporary, platform + '.sh');

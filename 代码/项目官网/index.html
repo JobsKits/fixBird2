@@ -6,36 +6,64 @@
   <meta name="description" content="啄木鸟维修平台连接报修方、调度、工程师和管理人员，协同办理物业设备工单、现场记录和验收。">
   <title>啄木鸟维修平台 · 物业设备维修协同</title>
   <link rel="stylesheet" href="styles.css">
+  <script defer src="diagram-architecture.js"></script>
+  <script defer src="diagram-viewport.js"></script>
+  <script defer src="diagrams.js"></script>
+  <link rel="stylesheet" href="./page-jump.css">
+  <script defer src="./page-jump.js"></script>
 </head>
-<body>
+<body id="page-top">
   <a class="skip" href="#main">跳至内容</a>
   <header class="site-header">
     <div class="shell top">
-      <a class="brand" href="./" aria-label="啄木鸟维修平台官网">啄木鸟<span>维修平台</span></a>
-      <nav aria-label="网站导航">
+      <a class="brand" href="#page-top" aria-label="啄木鸟维修平台官网"><svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true" fill="currentColor">
+          <path d="M6 37 12 15 25 9 37 18 30 22 19 35l-4 10 1-13Z"/>
+          <path fill="#ff641d" d="m4 9 14 1-7-8c12 0 20 3 25 14L24 11 12 16ZM33 17l14 5-17-1Z"/>
+          <path fill="white" d="M15 16 28 12l5 5-7 2-4 7-4 6 2-12Z"/>
+          <circle cx="26" cy="16.6" r="2.1"/>
+        </svg>啄木鸟<span>维修平台</span></a>
+      <button class="menu" type="button" hidden aria-expanded="false" aria-controls="sections" aria-label="网站导航">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <nav id="sections" aria-label="网站导航">
         <a href="#workflow">维修流程</a>
         <a href="#roles">使用角色</a>
+        <a href="#databases">数据库与版本</a>
+        <a href="#architecture">内部架构</a>
+        <a href="diagrams.html">部署流程</a>
         <a class="admin-link" href="/admin/">管理后台 <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
   </header>
-  <main class="shell" id="main">
+  <main id="main">
     <section class="hero" aria-labelledby="hero-title">
+      <div class="shell hero-layout">
       <div class="hero-copy">
         <p class="eyebrow">物业设备维修协同</p>
-        <h1 id="hero-title">从现场报修<br>到验收交付</h1>
+        <h1 id="hero-title">从现场报修<br>到<em>验收交付</em></h1>
         <p class="intro">让报修方、调度和工程师围绕同一份工单工作。故障资料、报价、配件、维修记录和验收进度有据可查。</p>
         <div class="actions">
           <a class="button" href="/">进入维修工作台 <span aria-hidden="true">↗</span></a>
           <a class="text-link" href="#workflow">了解维修流程 <span aria-hidden="true">↓</span></a>
         </div>
       </div>
-      <figure class="hero-photo">
+      <figure class="building" aria-label="可旋转的物业设备楼宇">
+        <canvas tabindex="0" aria-label="楼宇模型，拖动或用方向键旋转，Home 键复位"></canvas>
+        <button type="button" class="marker" aria-expanded="false" aria-controls="equipment" aria-label="屋顶通风设备" data-detail="报修时写明设备位置和异常现象，附上风机照片或异响视频，方便调度判断故障。"></button>
+        <button type="button" class="marker" aria-expanded="false" aria-controls="equipment" aria-label="楼宇管线" data-detail="工程师按工单检查管线，登记维修报价、配件借还和现场处理记录。"></button>
+        <button type="button" class="marker" aria-expanded="false" aria-controls="equipment" aria-label="现场维修车" data-detail="完工后，报修方根据现场记录核对维修结果，完成验收签署，交付资料随工单留存。"></button>
+        <div class="equipment" id="equipment" aria-live="polite" hidden>
+          <strong></strong><p></p>
+          <button type="button" aria-label="关闭设备说明">×</button>
+        </div>
+        <div class="hero-photo">
         <img src="technician.jpg" width="1280" height="853" alt="维修工程师检查楼宇设备间的压力表">
-        <figcaption>维修场景示意</figcaption>
+        </div>
       </figure>
+      </div>
     </section>
-    <section class="section workflow" id="workflow" aria-labelledby="workflow-title">
+    <script defer src="scene.js"></script>
+    <section class="section shell workflow" id="workflow" aria-labelledby="workflow-title">
       <h2 id="workflow-title">一张工单，贯穿维修全过程</h2>
       <ol class="steps">
         <li><h3>提交报修</h3><p>记录设备、故障情况和现场资料，便于调度了解问题。</p></li>
@@ -43,7 +71,7 @@
         <li><h3>验收与交付</h3><p>按工单核对验收、签署和交付资料，回查处理经过。</p></li>
       </ol>
     </section>
-    <section class="section roles" id="roles" aria-labelledby="roles-title">
+    <section class="section shell roles" id="roles" aria-labelledby="roles-title">
       <h2 id="roles-title">按角色进入</h2>
       <div class="role-links">
         <article>
@@ -58,7 +86,50 @@
         </article>
       </div>
     </section>
+    <section class="section shell databases" id="databases" aria-labelledby="databases-title">
+      <h2 id="databases-title">数据库与版本</h2>
+      <div class="storage-layout">
+        <div>
+          <h3>服务端业务库</h3>
+          <p class="database-engine">PostgreSQL 19.x</p>
+          <p>常规部署要求 19.x，服务启动时校验主版本。Go 服务通过 pgx/v5 5.13.0 驱动连接数据库，将工单、库存、签署和审计记录保存为加密快照。</p>
+          <p>照片、视频等原件分块加密，单独存放在服务器上。旧版 TiDB 仅用于数据迁移和离线维护。</p>
+        </div>
+        <div>
+          <h3>客户端本地存储</h3>
+          <p>各端通过 API 读写工单，未建立独立的本地业务库。语言、外观或连接设置保存在本机。</p>
+          <dl class="storage-list">
+            <div><dt>Web / H5 工作台及管理后台</dt><dd>localStorage</dd></div>
+            <div><dt>iOS、MacOS</dt><dd>UserDefaults</dd></div>
+            <div><dt>Android</dt><dd>SharedPreferences</dd></div>
+            <div><dt>鸿蒙</dt><dd>ArkData Preferences</dd></div>
+            <div><dt>微信小程序</dt><dd>wx 本地缓存</dd></div>
+            <div><dt>Windows</dt><dd>preferences.json 文件</dd></div>
+            <div><dt>Flutter 移动端及管理端</dt><dd>shared_preferences 2.5.6</dd></div>
+          </dl>
+          <p class="storage-note">系统、浏览器和微信提供的存储接口随宿主更新。JSON 文件无数据库版本。Flutter 标注的是两个工程锁定的插件版本。</p>
+        </div>
+      </div>
+    </section>
+    <section class="section shell architecture" id="architecture" aria-labelledby="architecture-title">
+      <h2 id="architecture-title">项目内部架构</h2>
+      <p class="diagram-hint" id="architecture-hint">双指捏合或滚轮缩放，拖动平移。聚焦图表后可按 +、− 缩放，按 0 复位。</p>
+      <div class="project-diagram" data-diagram="architecture" aria-label="啄木鸟维修平台内部架构图" aria-describedby="architecture-hint">
+        <noscript>工作台、移动端和管理端共用 Go API。PostgreSQL 19 保存加密业务快照，私有运行目录保留加密原件。</noscript>
+      </div>
+      <a class="text-link" href="diagrams.html">查看各系统部署流程 <span aria-hidden="true">↗</span></a>
+    </section>
+    <dialog id="local-info">
+      <h2>当前为离线预览</h2>
+      <p>请在已部署的啄木鸟维修平台打开工作台或管理后台。这里可以预览维修流程与项目架构。</p>
+      <form method="dialog"><button class="button">知道了</button></form>
+    </dialog>
   </main>
   <footer class="shell site-footer">啄木鸟维修平台</footer>
+  <div id="page-bottom"></div>
+  <nav class="page-jump" aria-label="页面跳转" hidden>
+    <a href="#page-top"><span aria-hidden="true">↑</span><span>回到顶部</span></a>
+    <a href="#page-bottom"><span aria-hidden="true">↓</span><span>到底部</span></a>
+  </nav>
 </body>
 </html>

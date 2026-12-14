@@ -28,32 +28,31 @@
 - [五、配置、路径与持久化](#configuration)
   - [5.1、读取权限、审计与容量](#reading-audit-capacity)
   - [5.2、先款、验收原件与质保日期](#payment-acceptance-calendar)
-- [六、可选 TiDB 本机演示](#tidb)
-  - [6.1、准备专用演示数据库](#tidb-container)
-  - [6.2、创建数据库并连接](#tidb-connect)
-  - [6.3、数据库加密连接边界](#database-tls)
+- [六、PostgreSQL 19 配置与旧数据迁移](#postgresql19)
+  - [6.1、准备专用 PostgreSQL 数据库](#tidb-container)
+  - [6.2、迁移原加密文件或 TiDB](#postgresql-migration)
 - [七、Windows、Linux 与离线预览](#other-platforms)
   - [7.1、Linux 前台运行](#linux)
   - [7.2、Windows PowerShell 前台运行](#windows)
   - [7.3、纯界面离线预览与数据回退](#offline)
 - [八、备份与隔离恢复](#backup)
   - [8.1、定时备份](#scheduled-backup)
-  - [8.2、文件模式人工备份](#manual-backup)
-  - [8.3、文件模式隔离恢复](#isolated-restore)
+  - [8.2、PostgreSQL 人工备份](#manual-backup)
+  - [8.3、PostgreSQL 来源的隔离恢复](#isolated-restore)
 - [九、升级、停止与项目移动](#maintenance)
 - [十、日志与故障排查](#troubleshooting)
 - [十一、验收入口与正式部署条件](#verification)
 - [十二、多端静态客户端](#new-clients)
 - [十三、本地部署＋内网穿透](#local-tunnel)
-  - [13.1、运行结构、资源和费用](#jobs-toc-heading-39)
-  - [13.2、按平台准备工具](#jobs-toc-heading-40)
-  - [13.3、先启动本机应用并检查](#jobs-toc-heading-41)
-  - [13.4、可选cpolar：用一个客户端映射两个项目](#jobs-toc-heading-42)
-  - [13.5、保留固定HTTPS地址与同源设置](#jobs-toc-heading-43)
-  - [13.6、Cloudflare手工诊断与固定域名](#jobs-toc-heading-44)
-  - [13.7、从手机外网验收真实请求](#jobs-toc-heading-45)
-  - [13.8、日志、在线时间与停止](#jobs-toc-heading-46)
-  - [13.9、常见故障与验证边界](#jobs-toc-heading-47)
+  - [13.1、运行结构、资源和费用](#jobs-toc-heading-38)
+  - [13.2、按平台准备工具](#jobs-toc-heading-39)
+  - [13.3、先启动本机应用并检查](#jobs-toc-heading-40)
+  - [13.4、可选cpolar：用一个客户端映射两个项目](#jobs-toc-heading-41)
+  - [13.5、保留固定HTTPS地址与同源设置](#jobs-toc-heading-42)
+  - [13.6、Cloudflare手工诊断与固定域名](#jobs-toc-heading-43)
+  - [13.7、从手机外网验收真实请求](#jobs-toc-heading-44)
+  - [13.8、日志、在线时间与停止](#jobs-toc-heading-45)
+  - [13.9、常见故障与验证边界](#jobs-toc-heading-46)
 
 </details>
 <!-- jobs-toc:end -->
@@ -62,7 +61,7 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-本指南对应 `代码/项目代码/后端/后端代码/cmd/workbench` 和各客户端，适用于第一阶段本机合成演示。后端使用 [**Go**](https://go.dev/)，默认加密文件快照，可选 [**TiDB**](https://docs.pingcap.com/tidb/stable/) 适配。完整目录见 [根说明](../README.md#directory)，平台入口见 [系统部署索引](#systems)。
+本指南对应 `代码/项目代码/后端/后端代码/cmd/workbench` 和各客户端，适用于第一阶段本机合成演示。后端使用 [**Go**](https://go.dev/)，常规部署使用 [**PostgreSQL 19.x**](https://www.postgresql.org/docs/19/) 保存加密业务快照。完整目录见 [根说明](../README.md#directory)，平台入口见 [系统部署索引](#systems)。
 
 部署前核对 [实现范围](../需求/技术方案与实现范围/技术方案与实现范围.md)、[交付清单](../需求/交付与运维清单/交付与运维清单.md) 和 [当前问题清单](../需求/当前问题清单/当前问题清单.md)。各端及目标系统的构建、设备业务和正式发布分别验收，见 [测试与验收](../测试/测试与分级验收/测试与分级验收.md)。普通使用者先看 [零基础说明](../代码/项目代码/README.md#usage-guide)。
 
@@ -70,48 +69,52 @@
 
 本文档的文件链接以当前 `部署/` 目录为基准；下文命令除另有说明外，均从项目根目录执行。在本文件所在目录打开终端时，先执行 `cd ..`；路径包含中文或空格时保留引号。
 
-[选择路线](#routes) · [MacOS 启动](#macos) · [配置与数据](#configuration) · [TiDB](#tidb) · [Windows／Linux](#other-platforms) · [备份恢复](#backup) · [升级与停止](#maintenance) · [排查](#troubleshooting) · [验证与正式部署](#verification)
+[选择路线](#routes) · [MacOS 启动](#macos) · [配置与数据](#configuration) · [PostgreSQL 19 配置与迁移](#postgresql19) · [Windows／Linux](#other-platforms) · [备份恢复](#backup) · [升级与停止](#maintenance) · [排查](#troubleshooting) · [验证与正式部署](#verification)
 
 ## 一、<span id="systems">系统入口与目录职责</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-每个系统以自身的 `README.md` 作为完整部署说明，`Deployment/` 管理部署脚本，`Undeployment/` 管理停止与反部署边界。跨系统复用的辅助模块统一放在[公共组件](./公共组件/README.md)，不与操作系统目录混放；根目录保留总导航及共用锁清单。
+选择部署范围后，后续局域网地址、穿透及部署前数据库归零提示可按提示用 `←` 返回上一页。回退期间可以调整现有计划，确认后才接管本项目的旧服务。反部署阶段，清理配置、最终确认和可选归零按实际提示用 `←` 返回，重新选择后须再次确认。
+
+每个系统以自身的 `README.md` 作为完整部署说明，`部署/` 管理部署脚本，`反部署/` 管理停止与反部署边界。跨系统复用的辅助模块统一放在[公共组件](./公共组件/README.md)，不与操作系统目录混放；根目录保留总导航及共用锁清单。
 
 | 系统 | 资料 | 当前脚本状态 |
 | --- | --- | --- |
-| MacOS | [部署文档](./MacOS/README.md) | zsh 部署与配对反部署，支持[同一 Wi-Fi 真机 HTTPS 联调](./MacOS/README.md#lan-debug) |
-| Ubuntu | [部署文档](./Ubuntu/README.md) | Bash 双模式部署与配对反部署 |
-| Debian | [部署文档](./Debian/README.md) | Bash 双模式部署与配对反部署 |
-| Rocky Linux | [部署文档](./RockyLinux/README.md) | Bash 双模式部署与配对反部署 |
-| Alibaba Cloud Linux | [部署文档](./AlibabaCloudLinux/README.md) | Bash 双模式部署与配对反部署 |
-| Windows | [部署文档](./Windows/README.md) | 原生 [**PowerShell**](https://learn.microsoft.com/powershell/) 双模式部署与配对反部署 |
+| MacOS | [部署文档](./MacOS/README.md) · [部署图](./MacOS/部署/README.md#deployment-flow) · [反部署图](./MacOS/反部署/README.md#undeployment-flow) | zsh 部署与配对反部署，支持[同一 Wi-Fi 真机 HTTPS 联调](./MacOS/README.md#lan-debug) |
+| Ubuntu | [部署文档](./Ubuntu/README.md) · [部署图](./Ubuntu/部署/README.md#deployment-flow) · [反部署图](./Ubuntu/反部署/README.md#undeployment-flow) | Bash 双模式部署与配对反部署 |
+| Debian | [部署文档](./Debian/README.md) · [部署图](./Debian/部署/README.md#deployment-flow) · [反部署图](./Debian/反部署/README.md#undeployment-flow) | Bash 双模式部署与配对反部署 |
+| Rocky Linux | [部署文档](./RockyLinux/README.md) · [部署图](./RockyLinux/部署/README.md#deployment-flow) · [反部署图](./RockyLinux/反部署/README.md#undeployment-flow) | Bash 双模式部署与配对反部署 |
+| Alibaba Cloud Linux | [部署文档](./AlibabaCloudLinux/README.md) · [部署图](./AlibabaCloudLinux/部署/README.md#deployment-flow) · [反部署图](./AlibabaCloudLinux/反部署/README.md#undeployment-flow) | Bash 双模式部署与配对反部署 |
+| Windows | [部署文档](./Windows/README.md) · [部署图](./Windows/部署/README.md#deployment-flow) · [反部署图](./Windows/反部署/README.md#undeployment-flow) | 原生 [**PowerShell**](https://learn.microsoft.com/powershell/) 双模式部署与配对反部署 |
 
 **<span id="deployment-shortcuts">各系统部署／反部署快捷入口与唯一实现</span>**
 
-部署通过服务及网页检查后，终端打印维修工作台 `/`、Web 管理后台 `/admin/` 和可用的 HTTPS 官网 `/website/` 地址。部署机有图形会话且默认信任链验证通过时，系统默认浏览器自动打开本机官网一次。首次使用调试 CA 时，按下文配置浏览器信任，再从菜单打开。正式模式使用部署方配置的 HTTPS 代理地址访问官网。方向键选择，回车打开入口，Esc 收起菜单。局域网及穿透模式的扫码页包含对应入口。官网与 Go 服务一同启停。[证书信任](#local-debug-tls) · [官网目录](../代码/项目官网/README.md)
+部署通过服务及网页检查后，终端打印维修工作台 `/`、Web 管理后台 `/admin/` 和可用的 HTTPS 官网 `/website/` 地址。部署机有图形会话时，优先自动打开已通过公信 HTTPS 验证的 Tunnel 官网。本机或局域网地址使用项目调试 CA，可按下文配置浏览器信任。正式模式使用部署方配置的 HTTPS 代理地址访问官网。方向键选择，回车打开入口，Esc 收起菜单。局域网及穿透模式的扫码页包含对应入口。官网与 Go 服务一同启停。[证书信任](#local-debug-tls) · [官网目录](../代码/项目官网/README.md)
 
-在本系统文件夹中按用途选择“部署”或“反部署”快捷入口；下表路径以各自系统目录为基准。两组快捷文件分别定位并调用 `Deployment/`、`Undeployment/` 中各自唯一的规范实现，复用原有自述、确认和完整流程，不保存另一套业务逻辑。
+[交互部署流程图](../代码/项目官网/diagrams.html)覆盖 MacOS、Windows 和四个 Linux 发行版，可直接在本地浏览器打开，也可从部署后的官网架构区进入。各系统 README 保留静态 [**Mermaid**](https://mermaid.js.org/) 图与对应深链接。上表的部署图和反部署图分别说明两个入口的操作顺序，图上方可跳到同名脚本包查看执行细节。
+
+在本系统文件夹中按用途选择“部署”或“反部署”快捷入口；下表路径以各自系统目录为基准。两组快捷文件分别定位并调用 `部署/`、`反部署/` 中各自唯一的规范实现，复用原有自述、确认和完整流程，不保存另一套业务逻辑。
 
 | 系统目录 | 部署快捷入口 | 唯一部署实现 |
 | --- | --- | --- |
-| `MacOS/` | [【MacOS】双击部署（快捷入口）.command](./MacOS/【MacOS】双击部署（快捷入口）.command) | [Deployment/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command](./MacOS/Deployment/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command) |
-| `Windows/` | [【Windows】双击部署（快捷入口）.cmd](./Windows/【Windows】双击部署（快捷入口）.cmd) | [Deployment/【Windows】部署.ps1/【Windows】部署.ps1](./Windows/Deployment/【Windows】部署.ps1/【Windows】部署.ps1) |
-| `Ubuntu/` | [双击部署（快捷入口）.desktop](./Ubuntu/双击部署（快捷入口）.desktop) | [Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh](./Ubuntu/Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh) |
-| `Debian/` | [双击部署（快捷入口）.desktop](./Debian/双击部署（快捷入口）.desktop) | [Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh](./Debian/Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh) |
-| `RockyLinux/` | [双击部署（快捷入口）.desktop](./RockyLinux/双击部署（快捷入口）.desktop) | [Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh](./RockyLinux/Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh) |
-| `AlibabaCloudLinux/` | [双击部署（快捷入口）.desktop](./AlibabaCloudLinux/双击部署（快捷入口）.desktop) | [Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh](./AlibabaCloudLinux/Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh) |
+| `MacOS/` | [【MacOS】双击部署（快捷入口）.command](./MacOS/【MacOS】双击部署（快捷入口）.command) | [部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command](./MacOS/部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command) |
+| `Windows/` | [【Windows】双击部署（快捷入口）.cmd](./Windows/【Windows】双击部署（快捷入口）.cmd) | [部署/【Windows】部署.ps1/【Windows】部署.ps1](./Windows/部署/【Windows】部署.ps1/【Windows】部署.ps1) |
+| `Ubuntu/` | [双击部署（快捷入口）.desktop](./Ubuntu/双击部署（快捷入口）.desktop) | [部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh](./Ubuntu/部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh) |
+| `Debian/` | [双击部署（快捷入口）.desktop](./Debian/双击部署（快捷入口）.desktop) | [部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh](./Debian/部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh) |
+| `RockyLinux/` | [双击部署（快捷入口）.desktop](./RockyLinux/双击部署（快捷入口）.desktop) | [部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh](./RockyLinux/部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh) |
+| `AlibabaCloudLinux/` | [双击部署（快捷入口）.desktop](./AlibabaCloudLinux/双击部署（快捷入口）.desktop) | [部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh](./AlibabaCloudLinux/部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh) |
 
 | 系统目录 | 反部署快捷入口 | 唯一反部署实现 |
 | --- | --- | --- |
-| `MacOS/` | [【MacOS】双击反部署（快捷入口）.command](./MacOS/【MacOS】双击反部署（快捷入口）.command) | [Undeployment/【MacOS】反部署维修工作台.command/【MacOS】反部署维修工作台.command](./MacOS/Undeployment/【MacOS】反部署维修工作台.command/【MacOS】反部署维修工作台.command) |
-| `Windows/` | [【Windows】双击反部署（快捷入口）.cmd](./Windows/【Windows】双击反部署（快捷入口）.cmd) | [Undeployment/【Windows】反部署.ps1/【Windows】反部署.ps1](./Windows/Undeployment/【Windows】反部署.ps1/【Windows】反部署.ps1) |
-| `Ubuntu/` | [双击反部署（快捷入口）.desktop](./Ubuntu/双击反部署（快捷入口）.desktop) | [Undeployment/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh](./Ubuntu/Undeployment/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh) |
-| `Debian/` | [双击反部署（快捷入口）.desktop](./Debian/双击反部署（快捷入口）.desktop) | [Undeployment/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh](./Debian/Undeployment/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh) |
-| `RockyLinux/` | [双击反部署（快捷入口）.desktop](./RockyLinux/双击反部署（快捷入口）.desktop) | [Undeployment/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh](./RockyLinux/Undeployment/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh) |
-| `AlibabaCloudLinux/` | [双击反部署（快捷入口）.desktop](./AlibabaCloudLinux/双击反部署（快捷入口）.desktop) | [Undeployment/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh](./AlibabaCloudLinux/Undeployment/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh) |
+| `MacOS/` | [【MacOS】双击反部署（快捷入口）.command](./MacOS/【MacOS】双击反部署（快捷入口）.command) | [反部署/【MacOS】反部署维修工作台.command/【MacOS】反部署维修工作台.command](./MacOS/反部署/【MacOS】反部署维修工作台.command/【MacOS】反部署维修工作台.command) |
+| `Windows/` | [【Windows】双击反部署（快捷入口）.cmd](./Windows/【Windows】双击反部署（快捷入口）.cmd) | [反部署/【Windows】反部署.ps1/【Windows】反部署.ps1](./Windows/反部署/【Windows】反部署.ps1/【Windows】反部署.ps1) |
+| `Ubuntu/` | [双击反部署（快捷入口）.desktop](./Ubuntu/双击反部署（快捷入口）.desktop) | [反部署/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh](./Ubuntu/反部署/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh) |
+| `Debian/` | [双击反部署（快捷入口）.desktop](./Debian/双击反部署（快捷入口）.desktop) | [反部署/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh](./Debian/反部署/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh) |
+| `RockyLinux/` | [双击反部署（快捷入口）.desktop](./RockyLinux/双击反部署（快捷入口）.desktop) | [反部署/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh](./RockyLinux/反部署/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh) |
+| `AlibabaCloudLinux/` | [双击反部署（快捷入口）.desktop](./AlibabaCloudLinux/双击反部署（快捷入口）.desktop) | [反部署/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh](./AlibabaCloudLinux/反部署/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh) |
 
-MacOS 快捷文件按自身位置转交对应 zsh 脚本；Windows 快捷 CMD 在对应的 `Deployment/` 或 `Undeployment/` 中查找唯一同名 PowerShell 脚本包，保留参数与退出码，缺失或多候选即停止。包内 CMD 继续调用同一 PowerShell 实现。Linux 桌面快捷方式用 Bash 调用对应目录中唯一同名脚本包；需要图形桌面与终端模拟器，文件管理器可能要求操作者信任或允许启动。快捷入口不默认修改信任、安装桌面依赖或更改全局环境。文件管理器须传入本地绝对路径；`file://` 等 URI 或相对路径会停止，此时从本地文件夹启动或用 SSH／终端运行规范脚本。
+MacOS 快捷文件按自身位置转交对应 zsh 脚本；Windows 快捷 CMD 在对应的 `部署/` 或 `反部署/` 中查找唯一同名 PowerShell 脚本包，保留参数与退出码，缺失或多候选即停止。包内 CMD 继续调用同一 PowerShell 实现。Linux 桌面快捷方式用 Bash 调用对应目录中唯一同名脚本包；需要图形桌面与终端模拟器，文件管理器可能要求操作者信任或允许启动。快捷入口不默认修改信任、安装桌面依赖或更改全局环境。文件管理器须传入本地绝对路径；`file://` 等 URI 或相对路径会停止，此时从本地文件夹启动或用 SSH／终端运行规范脚本。
 
-**部署与反部署分开操作：** 两组快捷入口按名称独立选择，部署只进入 `Deployment/`，反部署只进入 `Undeployment/`。停止当前服务用运行终端的 `Ctrl+C`；需要恢复原环境或处理数据时，先阅读本系统 `Undeployment/README.md`，再打开反部署快捷入口或运行配对脚本，原有备份默认／清零选择及危险确认继续保留。
+**部署与反部署分开操作：** 两组快捷入口按名称独立选择，部署只进入 `部署/`，反部署只进入 `反部署/`。停止当前服务用运行终端的 `Ctrl+C`；需要恢复原环境或处理数据时，先阅读本系统 `反部署/README.md`，再打开反部署快捷入口或运行配对脚本，原有备份默认／清零选择及危险确认继续保留。
 
 **<span id="database-reset">调试数据库数据归零</span>**
 
@@ -130,8 +133,8 @@ MacOS 快捷文件按自身位置转交对应 zsh 脚本；Windows 快捷 CMD �
 - 备份写入独立的 `repair-database-backup.*`（Shell）或日期加 GUID（Windows）目录。先核对加密快照、摘要、密钥与恢复所需媒体，再清空相同的快照。保存好备份路径，恢复见[隔离恢复](#backup)。
 - 本地文件模式的备份同时保留原数据目录和匹配密钥。归零后尚无新业务数据时，可将备份内的 `Data/`（Windows 为 `data/`）作为隔离恢复的约束来源。已有后续撤权、删除或其他状态的实例，应使用最新约束来源，恢复目标使用新的目录。
 - 选择「不备份直接归零」后，必须精确输入全大写 `YES`。确认未通过时，再用 fzf 选择重新输入或取消，默认取消。Ctrl+C 或输入结束可退出。归零时停止对应部署进程，保留原密钥、证书、部署资料和数据库结构。归零后重新走系统部署入口启动，服务按现有初始化逻辑生成初始数据。
-- 默认按当前项目的运行目录定位实例。MacOS 添加 `--lan`、Windows 添加 `-Lan` 可定位独立的局域网调试实例。曾通过 `WB_RUNTIME_DIR` 自定义运行目录的实例，运行归零前传入原值。
-- 对仍有加密快照且后端不支持归零的文件实例，确认后从当前源码在系统临时目录编译归零工具。优先复用可用的 Go，也可通过 `GO_BIN` 指定。找不到可用版本时按 `deploy-tools.lock.tsv` 下载官方 Go 发行包并核验 SHA-256。临时工具执行备份和清零，处理结束后回收。下载、编译或能力检查失败时保留业务快照。TiDB 继续使用登记后端处理应用聚合快照。
+- 默认定位当前项目的常规运行目录。MacOS 添加 `--lan` 可定位独立的局域网调试实例及已登记的仅本机 PostgreSQL 调试实例。Windows 添加 `-Lan` 可定位独立的局域网调试实例。曾通过 `WB_RUNTIME_DIR` 自定义运行目录的实例，运行归零前传入原值。
+- 对仍有加密快照且后端不支持归零的文件实例，确认后从当前源码在系统临时目录编译归零工具。优先复用可用的 Go，也可通过 `GO_BIN` 指定。找不到可用版本时按 `deploy-tools.lock.tsv` 下载官方 Go 发行包并核验 SHA-256。临时工具执行备份和清零，处理结束后回收。下载、编译或能力检查失败时保留业务快照。PostgreSQL 使用成功部署时登记的私有连接配置摘要处理应用聚合快照。归零前连接文件须与摘要一致。旧原点缺少摘要时跳过归零，使用原配置成功部署一次；只读检查、保留数据的反部署和文件存储不受影响。
 
 最低资源预算及系统兼容边界见[最低支持的机器配置](#minimum-machine)，公共工具与运行数据目录见[机器环境说明](#machine-environment)。
 
@@ -153,18 +156,18 @@ MacOS 快捷文件按自身位置转交对应 zsh 脚本；Windows 快捷 CMD �
 
 | 系统 | 正常反部署命令 | 本系统说明 |
 | --- | --- | --- |
-| MacOS | `/bin/zsh './MacOS/Undeployment/【MacOS】反部署维修工作台.command/【MacOS】反部署维修工作台.command'` | [MacOS 反部署](./MacOS/Undeployment/README.md) |
-| Windows | `& './Windows/Undeployment/【Windows】反部署.ps1/【Windows】反部署.ps1'` | [Windows 反部署](./Windows/Undeployment/README.md) |
-| Ubuntu | `/bin/bash './Ubuntu/Undeployment/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh'` | [Ubuntu 反部署](./Ubuntu/Undeployment/README.md) |
-| Debian | `/bin/bash './Debian/Undeployment/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh'` | [Debian 反部署](./Debian/Undeployment/README.md) |
-| Rocky Linux | `/bin/bash './RockyLinux/Undeployment/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh'` | [Rocky Linux 反部署](./RockyLinux/Undeployment/README.md) |
-| Alibaba Cloud Linux | `/bin/bash './AlibabaCloudLinux/Undeployment/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh'` | [Alibaba Cloud Linux 反部署](./AlibabaCloudLinux/Undeployment/README.md) |
+| MacOS | `/bin/zsh './MacOS/反部署/【MacOS】反部署维修工作台.command/【MacOS】反部署维修工作台.command'` | [MacOS 反部署](./MacOS/反部署/README.md) |
+| Windows | `& './Windows/反部署/【Windows】反部署.ps1/【Windows】反部署.ps1'` | [Windows 反部署](./Windows/反部署/README.md) |
+| Ubuntu | `/bin/bash './Ubuntu/反部署/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh'` | [Ubuntu 反部署](./Ubuntu/反部署/README.md) |
+| Debian | `/bin/bash './Debian/反部署/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh'` | [Debian 反部署](./Debian/反部署/README.md) |
+| Rocky Linux | `/bin/bash './RockyLinux/反部署/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh'` | [Rocky Linux 反部署](./RockyLinux/反部署/README.md) |
+| Alibaba Cloud Linux | `/bin/bash './AlibabaCloudLinux/反部署/【Linux】反部署维修工作台.sh/【Linux】反部署维修工作台.sh'` | [Alibaba Cloud Linux 反部署](./AlibabaCloudLinux/反部署/README.md) |
 
 Shell 命令追加 `--check` 或 `--plan`；PowerShell 追加 `-Check` 或 `-Plan`，只读解析目录和原点记录，不下载工具、创建缓存、停止服务或处理数据。反部署复用已有 fzf，缺失时指定已核验工具路径，不为卸载重新安装依赖。
 
 部署前记录位于项目独立 Runtime 的 `deploy-state/`（Shell）或 `deploy-state-Windows/`（Windows），由目标系统权限限制当前账户。记录首次原点，不用重复部署覆盖原有恢复依据；配置与当前记录不一致、指纹改变、原件副本损坏、进程身份不符或部署仍占用操作锁时保留现场并停止。此前缺少原点记录的旧部署不能推测安装前状态，脚本会保留未知资源并报告，不能据此宣称已恢复原点。
 
-反部署审计默认放在 Runtime 外、同级的 `UndeploymentBackups/`。Shell 可用 `WB_UNDEPLOY_BACKUP_DIR` 指定不与运行资料重叠的位置。数据库归零的业务备份默认写入系统桌面，也可在菜单指定独立目录。备份和审计须作私有资料保管。可选 TiDB 仅处理当前应用的 `v38_workbench_snapshot` 中 `id=1` 聚合记录，默认备份策略在清零时引用已验证备份，与最新业务内容和读取版本核对；备份失败、备份后出现新写入或版本冲突时保留数据并停止。不删除数据库、表结构、账号权限、其它记录或数据库服务，应用备份也不等于数据库完整灾备。
+反部署审计默认放在 Runtime 外、同级的 `UndeploymentBackups/`。Shell 可用 `WB_UNDEPLOY_BACKUP_DIR` 指定不与运行资料重叠的位置。数据库归零的业务备份默认写入系统桌面，也可在菜单指定独立目录。备份和审计须作私有资料保管。PostgreSQL 19 仅处理当前应用的 `v38_workbench_snapshot` 中 `id=1` 聚合记录，默认备份策略在清零时引用已验证备份，与最新业务内容和读取版本核对；备份失败、备份后出现新写入或版本冲突时保留数据并停止。不删除数据库、表结构、账号权限、其它记录或数据库服务，应用备份也不等于数据库完整灾备。
 
 MacOS 与四个 Linux 发行版的数据库归零将聚合备份写入独立 `database-attempt.*` 候选目录，主文件、摘要清单与 `.media/` 原件旁件一起保留；只读取唯一顶层 `sha256`，成功引用保存在 `database-backup.path`。失败后重试另建目标，保留旧候选及未知旁件，不通过删除目录腾位置；已开始的旧反部署按原检查点与既定数据策略续跑，以免重新选择或重复处理。具体位置及保管范围见各系统反部署说明，隔离验证入口见[媒体备份专项](../测试/部署/反部署/验证反部署.mjs/README.md)。
 
@@ -185,7 +188,7 @@ MacOS 与四个 Linux 发行版的数据库归零将聚合备份写入独立 `da
 | 路线 | 用途 | 依赖与持久化 |
 | --- | --- | --- |
 | 本机默认运行 | 录入合成工单、演示业务、验证重启读取 | Go；加密文件快照与独立密钥文件 |
-| 本机 TiDB 演示 | 验证数据库适配、事务与重启读取 | Go、已运行的专用 TiDB；数据库加密聚合快照与原密钥 |
+| 本机与同网调试 | 真机演示、备份及重启验证 | Go、已运行的专用 PostgreSQL 19 库、独立运行目录、私有连接配置和原密钥 |
 | 纯界面离线预览 | 无后端时查看界面与操作独立样例 | [**Node.js**](https://nodejs.org/)；不连接业务数据库、不保存服务端业务 |
 | 正式云部署／真实资料内测 | 后续阶段 | 当前尚未交付；必须先完成本指南末节列出的实施与验收工作 |
 
@@ -193,7 +196,7 @@ MacOS 与四个 Linux 发行版的数据库归零将聚合备份写入独立 `da
 
 | 模式 | 回环访问 | 手机及外部访问 |
 | --- | --- | --- |
-| 本地部署 → 仅本机／模拟器 | HTTPS，默认选项 | 使用浏览器或模拟器连接回环入口 |
+| 本地部署 → 仅本机／模拟器 | HTTPS，可单独选择 | 使用浏览器或模拟器连接回环入口 |
 | 本地部署 → 局域网真机联调 | HTTPS | 同一可信 Wi-Fi 通过所选私有 IP 的 HTTPS 访问 |
 | 本地部署 → 公网穿透 | HTTPS，隧道严格验证回环 HTTPS 源站 | 使用终端显示的临时公网 HTTPS 地址 |
 | 服务器部署 | HTTP | 部署方配置正式 TLS 入口 |
@@ -212,10 +215,10 @@ MacOS 与四个 Linux 发行版的数据库归零将聚合备份写入独立 `da
 | --- | --- | --- | --- | --- |
 | 仅运行已构建服务＋文件存储 | 2 核 | 2 GiB | 10 GiB | 单个回环 API 服务及已构建静态网页；不含本机数据库、客户端 SDK 或构建工具 |
 | 本机从源码构建并运行服务 | 2 核 | 4 GiB | 20 GiB | 包含 Go 工具链、模块与编译缓存；本指南的启动脚本和手工构建命令必须按此档准备 |
-| 同机运行服务＋TiDB unistore 演示 | 4 核 | 8 GiB | 40 GiB | 仅下文单容器合成功能演示；容器虚拟机还须给宿主系统留足资源，不适用 TiDB 集群 |
+| 同机运行 PostgreSQL 19 与工作台 | 另计 | 另计 | 另计 | 除表中应用预算外，为数据库缓冲区、WAL、原件和独立备份预留容量 |
 | 仅预览已构建网页 | 2 核 | 2 GiB | 5 GiB | 已有 Node.js 与浏览器，不含 Flutter／原生客户端编译及模拟器 |
 
-整机预算另计系统开销：MacOS／Windows 至少 8 GiB RAM，且仍须满足表中的项目可用内存；无桌面的 Linux 文件演示至少 4 GiB 整机 RAM，源码构建按至少 8 GiB 整机 RAM 准备。同机 TiDB 演示按至少 16 GiB 整机 RAM 准备，并确保项目仍可分配 8 GiB。其它程序占用较多时继续增加内存；交换空间不能替代上述内存预算。无需独立显卡。
+整机预算另计系统开销：MacOS／Windows 至少 8 GiB RAM，且仍须满足表中的项目可用内存；无桌面 Linux 应用演示按至少 4 GiB 整机 RAM 估算，源码构建按至少 8 GiB 整机 RAM 准备。数据库资源另计。其它程序占用较多时继续增加内存；交换空间不能替代上述内存预算。无需独立显卡。
 
 | 系统与架构 | 工具链最低兼容边界 | 本项目验证边界 |
 | --- | --- | --- |
@@ -223,13 +226,15 @@ MacOS 与四个 Linux 发行版的数据库归零将聚合备份写入独立 `da
 | [**Windows**](https://www.microsoft.com/windows)／x86_64 | Go 官方范围为 Windows 10 或 Windows Server 2016 及以上；须另备 windows-amd64 工具链，不能运行其它系统的 Mac 工具 | 已有 AMD64 交叉构建；Windows 原生运行、ACL 与 ARM64 路线仍须单独验证 |
 | [**Linux**](https://www.kernel.org/)／x86_64，ARM64 另验 | Ubuntu、Debian、Rocky Linux、Alibaba Cloud Linux 使用 64 位版本；内核及系统库须满足所选 Go，Go 1.24 及以上要求内核 3.2 或以上 | 已有 Linux AMD64 交叉构建；四个发行版与 ARM64 均未完成实机部署验收 |
 
-系统边界依据 [Go 官方最低要求](https://go.dev/wiki/MinimumRequirements)，不代表项目已在最低系统版本实测。选择仍获系统厂商维护的版本；更换工具链后重新核对其要求。连接 TiDB 时还须满足 [TiDB 官方软硬件与镜像架构要求](https://docs.pingcap.com/tidb/v8.5/hardware-and-software-requirements/)；上表 4 核／8 GiB 的 unistore 演示预算不能代替其集群配置。MacOS 使用 [**Docker Desktop**](https://docs.docker.com/desktop/setup/install/mac-install/) 时，还须满足所用版本的系统与虚拟化要求，不能仅凭 Go 可运行就认定 Docker 可运行。
+系统边界依据 [Go 官方最低要求](https://go.dev/wiki/MinimumRequirements)，不代表项目已在最低系统版本实测。选择仍获系统厂商维护的版本；更换工具链后重新核对其要求。同时核对数据库发行包的系统与架构要求。[PostgreSQL 下载](https://www.postgresql.org/download/)
 
-网络：默认服务只监听本机回环端口 8098，TiDB 容器示例仅映射回环端口 14038；本机演示没有公网带宽下限，也不能按此配置直接开放公网。首次下载工具、模块或容器镜像需要能访问对应来源；准备完整依赖缓存、已构建网页与二进制后，文件模式可在断网环境演示。远端数据库还须单独验证连接、TLS 与网络稳定性。
+网络：默认服务只监听本机回环端口 8098，本机数据库仅绑定回环或 Unix socket；本机演示没有公网带宽下限，也不能按此配置直接开放公网。首次下载工具、模块或容器镜像需要能访问对应来源；预备全部依赖、构建产物和本机 PostgreSQL 后可断开外网演示。远端数据库还须单独验证连接、TLS 与网络稳定性。
 
 容量：业务、附件、签名、审计与请求记录共用聚合快照，数据增长会增加内存和整份加密写入开销；磁盘须在表中初始空间之外另留附件、日志、各份备份及隔离恢复副本空间，并保留至少 20% 空闲。当前没有自动清理备份保留期，不能把 10 GiB 当成长期容量上限或并发人数保证。正式生产／真实资料内测尚无已验收的最低机器配置，须先完成[正式部署条件](#verification)与目标负载验收。
 
 ### 2.2、<span id="local-debug-tls">本地调试证书与浏览器信任</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+六个平台在本地部署菜单中优先提供 **Web 调试（Tunnel，直接使用可信 HTTPS）**。确认外部访问范围后才启动映射，浏览器直接打开脚本核验后公布的 `https://…trycloudflare.com`，无需导入项目 CA。cloudflared 通过源站公开 CA 和 `localhost` SAN 验证回环 HTTPS。公开模式用系统信任验证工作台、管理端、官网与真实健康 API，邮箱门禁模式先验证公信 HTTPS 和入口，业务验收由授权用户登录后完成。Tunnel 失效时撤回地址及二维码，已经通过健康检查的回环服务继续运行。
 
 本地部署启动后，终端显示实际 HTTPS 基址及公开 CA 文件。运行目录内的 `local-https-ca/` 保存该实例的 CA，签发时有效期为一年，在有效期足以签发本轮服务证书时复用。每次启动签发有效期一天的服务证书，涵盖 `localhost`、`127.0.0.1`、`::1`，同网模式额外涵盖所选私有 IPv4。服务实际绑定地址按 `WB_ADDR` 和本轮网卡选择确定。
 
@@ -292,13 +297,13 @@ Flutter 发布网页默认位于各端 `Dist/Web/`；它是已构建发布副本
 
 ### 3.5、<span id="tool-updates">工具更新与业务依赖检查</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-六个系统的正常部署在确认用途并选择模式后，每次查询Go、fzf的官方最新稳定版；仅本地穿透模式查询cloudflared。Go使用官方发行目录，fzf／cloudflared使用对应官方GitHub Release，排除预发布。菜单所需fzf及编译标准库[版本解析器](./公共组件/依赖版本/README.md)的Go可先复用健康工具，缺失时依静态锁校验引导；最终构建会再次按官方目标核验，静态锁不冒充当次最新版。
+六个系统的正常部署在确认用途并选择模式后，每次查询Go、fzf的官方最新稳定版；仅 Web 调试 Tunnel 模式在本机源站健康后查询 cloudflared。Go使用官方发行目录，fzf／cloudflared使用对应官方GitHub Release，排除预发布。菜单所需fzf及编译标准库[版本解析器](./公共组件/依赖版本/README.md)的Go可先复用健康工具，缺失时依静态锁校验引导；最终构建会再次按官方目标核验，静态锁不冒充当次最新版。
 
-日志显示当前版本、官方稳定目标及实际采用路径／版本。显式 `GO_BIN`、`WB_FZF_BIN`、`WB_CLOUDFLARED_BIN` 过旧或功能不兼容时停止，由操作者修正配置；不覆盖显式文件或悄悄改用其它来源。未显式指定时，从PATH、既有公共缓存及本项目全部版本缓存中按实际语义版本择新，只有不低于官方目标且功能健康才复用。新工具下载到机器环境的项目专属版本目录，校验官方SHA256后切换；保留原点与旧对象，反部署按原清单恢复专属资源，原有共享工具及后续修改不被误删。若官方没有本平台／架构成品，只有明确提供且满足目标的原生工具可用，否则停止，不混用架构。
+日志显示当前版本、官方稳定目标及实际采用路径。MacOS 的 Go、fzf 和 cloudflared 已可用但低于官方稳定目标时，直接回车沿用当前版本，输入任意字符后回车才尝试升级。MacOS 的显式 Go 或 fzf 未满足项目最低版本或功能要求时停止，由操作者修正配置。Windows 和 Linux 的显式路径继续核对官方稳定目标。缺少可用版本时按官方摘要准备受管版本。升级失败时复检并复用仍健康的旧版本，缺少健康版本时保留本机 HTTPS。其他系统继续按各平台说明检查并采用目标版。新工具进入项目专属机器缓存，反部署按原清单恢复专属资源，保留原有工具和之后的修改。
 
 SDK元数据或归档获取的临时网络错误、限流及服务端故障采用有界单次等待与退避持续重试，Ctrl+C可取消本轮短作业；来源、摘要、参数、平台错误立即停止，不跳过校验或回旧锁假称最新版。cloudflared运行仍带 `--no-autoupdate`，由下一次部署检查更新，不在服务运行中自行替换。只读 `--check/--plan`、`-Check/-Plan` 不查询网络、不构建解析器、不下载或创建缓存。
 
-后端与二维码业务库只通过 `go list -m -u` 查询当前模块路径的可更新项，列出版本后由维护者单独升级并回归；不会自动执行 `go get`、`go mod tidy` 或改写源码锁，也不发现换路径的新主版本。查询与readonly构建使用Runtime内的 `module.mod/module.sum` 副本，禁用外部workspace，原 `go.mod/go.sum` 字节保留。检查默认每模块30秒，可用 `WB_DEPENDENCY_CHECK_TIMEOUT_SECONDS` 设置1—300秒；超时或查询失败明确显示“检查未完成”后可按已有锁构建，参数／路径／源码变化校验失败则停止核对。
+后端与二维码业务库按当前模块路径报告可更新的稳定版本。MacOS 后端有候选时，回车确认升级，输入任意字符后回车或结束输入则跳过。入口先在临时 `module.mod/module.sum` 采用已显示的精确版本，核对依赖并运行后端外置 Go 单元回归，通过后才发布源码 `go.mod/go.sum`。回归失败按旧锁构建，发布遇到并发变化或残留事务记录时停止核对。二维码和其他平台的业务库仍只报告候选。检查默认每模块 30 秒，可用 `WB_DEPENDENCY_CHECK_TIMEOUT_SECONDS` 设置 1—300 秒。超时或查询失败显示检查未完成，后续可按现有锁构建。
 
 本入口不暗中升级Flutter、Pods、Gradle／Android或其它客户端依赖；它只托管已存在的Web及Flutter发布资源。客户端依赖更新须在各自工程单独回归；不会批量升级系统基础包或执行sudo、Homebrew、APT、DNF全局安装。隔离边界与命令见[依赖更新验证](../测试/部署/依赖更新/README.md)。
 
@@ -308,7 +313,7 @@ SDK元数据或归档获取的临时网络错误、限流及服务端故障采�
 
 本机已准备的公共工具为官方 Go 1.27.2 `darwin-arm64`，适用于 [**MacOS**](https://www.apple.com/macos/) 的 Apple Silicon。来源、归档校验值与许可位置见 [SDK 来源记录](#sdk-provenance)。Intel Mac、Windows、Linux必须使用匹配平台工具；双模式入口可按锁定清单自动准备机器公共环境中的工具，也可按[Go官方说明](https://go.dev/doc/install)复用本人健康环境。
 
-`./代码/项目代码/后端/后端代码/go.mod` 声明最低 Go 1.24.0；已经实测的编译基线为已核验工具版本。默认启动脚本先找 `GO_BIN`，再找 `PATH`，再找机器环境中的已有 SDK，缺失时按锁清单准备。PATH 中版本过旧时，用 `GO_BIN` 明确选择可用工具。
+`./代码/项目代码/后端/后端代码/go.mod` 声明最低 Go 1.26.0；已经实测的编译基线为已核验工具版本。默认启动脚本先找 `GO_BIN`，再找 `PATH`，再找机器环境中的已有 SDK，缺失时按锁清单准备。PATH 中版本过旧时，用 `GO_BIN` 明确选择可用工具。
 
 ```zsh
 export WB_PROJECT_ROOT="$PWD"
@@ -318,7 +323,7 @@ export GO_BIN="${GO_BIN:-$WB_ENV_ROOT/Go/go1.27.2/MacOS-arm64/go/bin/go}"
 pwd
 test -f './代码/项目代码/后端/后端代码/go.mod'
 test -f './代码/项目代码/前端/PC端/Web/维修工作台/index.html'
-test -x './部署/MacOS/Deployment/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command'
+test -x './部署/MacOS/部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command'
 "$GO_BIN" version
 lsof -nP -iTCP:8098 -sTCP:LISTEN
 ```
@@ -329,11 +334,11 @@ lsof -nP -iTCP:8098 -sTCP:LISTEN
 
 ### 4.2、<span id="quick-start">双击或终端启动</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-- 双击 `./部署/MacOS/Deployment/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command`。它位于同名脚本目录内；移动项目时保留目录结构。
+- 双击 [MacOS 部署快捷入口](./MacOS/【MacOS】双击部署（快捷入口）.command)。移动项目时保留它与同名脚本包的相对目录。
 
 - 阅读终端自述并按回车，用 fzf 的 `↑`／`↓` 选择“本地部署＋内网穿透”或“服务器部署”，回车确认、`Esc` 取消。MacOS 本地模式只需再按回车确认公开临时入口，不收邮箱，也不要求输入 `PUBLIC`；仅使用合成数据。确认后先按登记身份停止本项目旧实例，等待退出封存、解锁再准备依赖与构建；确认前取消及 `--check`／`--plan` 保留旧实例，未知归属或反部署作业保留并报告。脚本每次编译 `./代码/项目代码/后端/后端代码/cmd/workbench`，成功后以前台方式运行 `"${WB_RUNTIME_DIR}/workbench"`，本次后端健康后才建立隧道，构建失败不启动旧二进制。
 
-- 启动后显示工作台 `/` 和后台 `/admin/` 的完整 URL 与两张二维码，并自动显示“打开网页”fzf 菜单；选择本次公网、本机或扫码页面并回车，由默认浏览器打开，随后返回菜单继续选择。服务器与仅本机模式只列本机地址。`Esc` 或“收起菜单”只收起菜单、保留服务，在原终端按回车重新显示；`Ctrl+C` 或关闭 MacOS 运行终端停止本轮菜单、后端与隧道，独立守护核验入口及终端父进程异常退出并完成回收与解锁，数据、配置、密钥和首轮原点保留，再次双击可重新部署。Windows 及各 Linux 的网页菜单交互相同，邮箱／`PUBLIC` 流程仍以各自文档为准；Linux 本机打开浏览器需已有桌面会话与 `xdg-open`，无桌面时提示并保持服务运行。
+- 启动后集中显示「部署结果」，包括主机、时间、模式、穿透状态及已核验的工作台、管理端和官网地址。局域网或公网地址可扫码，窄终端可用本地扫码页。网页菜单按 `Esc` 或选「返回部署结果」可回看结果并保持服务运行，回车再次打开菜单。`Ctrl+C` 或关闭终端回收本轮菜单、后端和隧道，保留数据、配置、密钥及首轮原点。[运行菜单与本机演示登录](./MacOS/README.md#runtime-result)
 
 Apple Silicon 在终端复用机器环境中的工具、默认文件存储的明确配置示例：
 
@@ -345,10 +350,10 @@ WB_KEY_FILE="${WB_RUNTIME_DIR}/keys/storage.key" \
 WB_WEB_DIR='./代码/项目代码/前端/PC端/Web/维修工作台' \
 WB_TIDB_DSN='' \
 WB_BACKUP_DIR='' \
-/bin/zsh './部署/MacOS/Deployment/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command'
+/bin/zsh './部署/MacOS/部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command'
 ```
 
-此示例明确关闭该次运行的 TiDB 与定时备份，保持本机默认路线；不会删除已有数据。已有其它配置时按 [配置表](#configuration)调整。
+此示例关闭定时备份。先准备运行目录下的私有 `postgres.dsn`，再按 [PostgreSQL 19 配置与迁移](#postgresql19) 核对数据库和旧数据。
 
 使用非默认端口时，把 `WB_ADDR` 改为 `127.0.0.1:18098`。本地调试工作台使用 `https://127.0.0.1:18098/`。
 
@@ -365,7 +370,7 @@ curl --fail --silent --show-error --cacert '/本机显示的公开CA文件' 'htt
 
 健康结果应包含 `status: ok`、`version: 3.8`、`mode: synthetic_demo`。当前没有新入口的 `/readyz`；`healthz` 只说明服务在响应，不保证运行中的数据库、业务数据或备份始终健康。
 
-工作台右上角进入账号页，用 `admin`、`dispatcher`、`finance`、`warehouse`、`customer` 等合成账号登录。统一演示密码为 `Demo-Repair-2026!`；完整角色与交接账号见 [演示账号](../README.md#demo-accounts)。
+工作台右上角进入账号页，用 `admin`、`dispatcher`、`finance`、`warehouse`、`customer` 等合成账号登录。统一演示密码为 `Demo-Repair-2026!`；完整角色与交接账号见 [演示账号](../代码/项目代码/README.md#demo-accounts)。
 
 页面显示“合成演示”不能证明后端已连接；只有成功登录并读取授权工单后，才应显示服务端来源。服务重启后原会话失效，重新登录。停机前待验收工单重启后需核实线下异议，再办理“复核停机期间异议”。
 
@@ -382,11 +387,12 @@ curl --fail --silent --show-error --cacert '/本机显示的公开CA文件' 'htt
 | `WB_ADMIN_CONTRACT_DIR` | `代码/项目代码/前端/后台管理端/共享契约`，唯一管理UI契约 |
 | `GO_BIN` | 启动与验证脚本使用的已有 Go 可执行文件；显式指定但无效时直接失败 |
 | `WB_ADDR` | `127.0.0.1:8098`；仅回环监听 |
-| `WB_DATA_DIR` | 本项目独立用户 Runtime 下的 `data/`；文件快照与写锁在此 |
+| `WB_DATA_DIR` | Runtime 下的 `data/`，保留 PostgreSQL 模式的私有原件目录 |
 | `WB_WEB_DIR` | 启动脚本使用项目根 `./代码/项目代码/前端/PC端/Web/维修工作台`；保持该静态资源边界，不要指向项目根或数据目录 |
 | `WB_KEY_FILE` | 未设置时取数据目录同级的 `keys/storage.key`；须保留原密钥 |
-| `WB_TIDB_DSN` | 为空采用文件存储；非空连接指定数据库，不自动迁移文件数据 |
-| `WB_REQUIRE_DB_TLS` | 字符串 `true` 强制验证身份的数据库 TLS；非回环数据库默认拒绝不安全连接配置 |
+| `WB_POSTGRES_DSN_FILE` | 私有连接配置绝对路径，默认 `<Runtime>/postgres.dsn`。独立局域网实例使用自己的文件 |
+| `WB_STORAGE_MODE` | 默认 `postgres`。旧文件维护、回滚和测试须明确选 `file` |
+| `WB_TIDB_DSN`、`WB_REQUIRE_DB_TLS` | 仅在显式 TiDB 迁移或旧实例离线维护时供应，沿用原连接与 TLS 约束 |
 | `WB_BACKUP_DIR` | 未设置时不运行定时备份；设置后启动立即备份并周期执行 |
 | `WB_BACKUP_INTERVAL_MINUTES` | 默认 `1440`；须为正整数，只有配置备份目录后才生效 |
 | `WB_PREVIEW_PORT` | 仅离线预览脚本使用，默认 `8099` |
@@ -397,19 +403,16 @@ curl --fail --silent --show-error --cacert '/本机显示的公开CA文件' 'htt
 ```text
 Runtime/
 ├── workbench                  构建程序
+├── postgres.dsn               私有 PostgreSQL 连接配置
 ├── data/
-│   ├── snapshot.enc           加密业务、签名及附件聚合快照
-│   ├── writer.lock            当前写入进程的PID标记
-│   └── .writer.guard          持久内核锁文件，进程退出后由系统释放锁定
+│   └── postgres-order-media/  分块加密的设备原件
 └── keys/
     └── storage.key            32 字节密钥，不包含在备份包中
 ```
 
-首次无快照运行时生成合成种子与密钥；已有快照时读取原数据。数据和密钥都必须保存，不能删除密钥再生成新文件来尝试解密旧快照。程序拒绝明文快照回退、损坏快照和错误密钥。
+数据库 `public.v38_workbench_snapshot` 保存应用聚合的 AES-GCM 密文和单调递增的 revision。会话级 PostgreSQL advisory lock 和版本校验保证同库只有一个工作台写入者。首次真正空库且没有旧快照、既有密钥或未完成的迁移登记时，后端生成合成种子与密钥。已有数据库资料须同时保留对应密钥和私有原件。
 
-默认文件存储同一数据目录只能运行一个服务。TiDB 使用 revision 校验拒绝旧版本覆盖，但并非多实例业务部署方案，同样保持一个业务服务。
-
-MacOS、Windows及各Linux入口共用同一后端锁机制。异常退出遗留 `writer.lock` 时，后端先独占 `.writer.guard`，只有确认旧PID不存在且标记未被替换才自动回收并重新启动。存活PID、权限不足、空或无效PID均保留原锁并拒绝启动；不会删除业务快照、密钥、附件或备份。`.writer.guard` 是需要保留的普通文件，文件存在不代表服务仍在运行，不要手动删除它或绕过并发保护。
+旧文件实例仍以 `writer.lock` 和内核 `.writer.guard` 串行化写入。停止旧实例并按 [迁移流程](#postgresql-migration) 迁移，再选新运行目录。
 
 不把 本项目独立 Runtime、密钥、备份、日志或数据库配置公开为静态资源。默认 Logo 位于 `./代码/项目代码/前端/PC端/Web/维修工作台/assets/RepairLogo.png`，运行时使用本地打包资源。
 
@@ -431,78 +434,45 @@ MacOS、Windows及各Linux入口共用同一后端锁机制。异常退出遗留
 
 新验收按中国日期加 1 至 60 个完整日历月，目标月无同日则取月末；质保截止日全天有效，次日中国时间零点到期。升级不会重算已有持久化截止日；历史订单应按真实约定核对，详见 [验收签署与日历合同](../代码/项目代码/后端/README.md#acceptance-history-contract)。
 
-## 六、<span id="tidb">可选 TiDB 本机演示</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+<a id="tidb"></a>
 
-### 6.1、<span id="tidb-container">准备专用演示数据库</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## 六、<span id="postgresql19">PostgreSQL 19 配置与旧数据迁移</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-已经有可用的专用 TiDB 时跳到下一节。以下示例要求已有可运行的 [**Docker**](https://docs.docker.com/) 环境，固定使用已验证的 `pingcap/tidb:v8.5.8`；这是合成演示基线，不是最新版本或生产拓扑建议。Docker 参数依据 [官方容器运行说明](https://docs.docker.com/reference/cli/docker/container/run/)。
+### 6.1、<span id="tidb-container">准备专用 PostgreSQL 数据库</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-先检查工具、容器名称和端口：
-
-```zsh
-docker version
-docker ps -a --filter 'name=jobs-repair-v38-tidb'
-lsof -nP -iTCP:14038 -sTCP:LISTEN
-```
-
-确认该名称和端口可用后，再按需运行以下创建命令。命名卷保存数据库文件；不加 `--rm`，不删除已有同名卷或其它项目容器。
-
-```zsh
-docker run -d \
-  --name jobs-repair-v38-tidb \
-  -p 127.0.0.1:14038:4000 \
-  --mount type=volume,source=jobs-repair-v38-tidb-data,target=/data/tidb \
-  pingcap/tidb:v8.5.8 \
-  --store=unistore \
-  --path=/data/tidb \
-  --host=0.0.0.0
-
-docker logs --tail 80 jobs-repair-v38-tidb
-```
-
-`--host=0.0.0.0` 在数据库容器内部监听，宿主机发布仍限制为 `127.0.0.1:14038`。`unistore` 参数是 TiDB 自带存储选项，参考 [官方配置源码](https://github.com/pingcap/tidb/blob/master/pkg/config/config.toml.example)；本示例不具备正式集群容灾能力。
-
-已经存在该演示容器时，核对配置后用 `docker start jobs-repair-v38-tidb` 恢复运行，不再次执行同名创建。需要停止时先停止业务服务，再执行 `docker stop jobs-repair-v38-tidb`；保留命名卷。
-
-### 6.2、<span id="tidb-connect">创建数据库并连接</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
-
-用已有 [**MySQL**](https://www.mysql.com/) 兼容客户端连接专用演示实例。已有 `mysql` 命令时可执行：
-
-```zsh
-mysql --host=127.0.0.1 --port=14038 --user=root
-```
-
-确认实例用于该合成演示，再在 SQL 客户端中创建数据库：
+安装并启动服务端 PostgreSQL 19.x。用 DBA 会话为调试与正式环境分别准备独立数据库、普通登录角色和独立运行目录。应用角色在所属数据库的 `public` schema 中需要建表与读写应用表权限。部署入口在配置阶段校验连接文件，后端连接时校验服务端主版本与应用写入锁。[PostgreSQL 官方下载](https://www.postgresql.org/download/)
 
 ```sql
-CREATE DATABASE IF NOT EXISTS repair_workbench_v38;
+CREATE ROLE repair_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
+\password repair_app
+CREATE DATABASE repair_workbench OWNER repair_app;
 ```
 
-程序只自动创建 `v38_workbench_snapshot` 表，不创建数据库。既有业务账号的权限需覆盖该数据库的建表、查询、插入和更新；当前表通过 `id=1` 保存一个加密聚合快照。不执行旧 `./代码/项目代码/后端/后端代码/migrations`，不把旧订单完成状态映射到新工单。
+<a id="database-tls"></a>
 
-在项目根执行：
+用本机编辑器将专用 DSN 保存到 Runtime 下的 `postgres.dsn`。显式路径可由 `WB_POSTGRES_DSN_FILE` 传入。文件只留一行，密码中有 URL 保留字符时先按百分号编码。MacOS／Linux 限当前账户读取，例如 `chmod 600 postgres.dsn`。Windows 给运行用户设置私有 ACL。下列为本机回环专用 URI 格式示例。远端必须改用 `sslmode=verify-full`，配置可信 CA，并使主机名与证书一致。[PostgreSQL TLS](https://www.postgresql.org/docs/19/libpq-ssl.html)
 
-```zsh
-GO_BIN="$GO_BIN" \
-WB_ADDR='127.0.0.1:8098' \
-WB_DATA_DIR="${WB_RUNTIME_DIR}/tidb-context" \
-WB_KEY_FILE="${WB_RUNTIME_DIR}/tidb-keys/storage.key" \
-WB_WEB_DIR='./代码/项目代码/前端/PC端/Web/维修工作台' \
-WB_TIDB_DSN='root@tcp(127.0.0.1:14038)/repair_workbench_v38?tls=false' \
-WB_REQUIRE_DB_TLS='false' \
-WB_BACKUP_DIR='' \
-/bin/zsh './部署/MacOS/Deployment/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command'
+```text
+postgresql://repair_app:替换为本机私有密码@127.0.0.1:5432/repair_workbench?sslmode=disable
 ```
 
-此处无密码、明文数据库连接仅用于上述本机专用合成实例。检查 `/securityz` 的 `storage` 应为 `TiDB encrypted snapshot`。数据库已有记录时仍必须使用原 `WB_KEY_FILE`，不能换成新密钥。
+### 6.2、<span id="postgresql-migration">迁移原加密文件或 TiDB</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-文件模式和 TiDB 模式是独立存储；切换变量不会导入、清空或合并原数据。若原来使用过另一数据库、密钥或文件目录，先记录并保留其配置。
+<a id="tidb-connect"></a>
 
-### 6.3、<span id="database-tls">数据库加密连接边界</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+1. 停止旧应用及其它写入者，保留原 Runtime、密钥、附件目录和数据库配置。TiDB 迁移期间保持全部旧写入者停止。
+2. 预建新的私有 Runtime，在其中放置指向全新专用 PostgreSQL 19 数据库的 `postgres.dsn`。在两套 Runtime 之外建独立加密备份目录。
+3. 用当前源码构建的程序执行迁移。文件来源用 `file`。TiDB 来源改用 `tidb`，在该次私有进程环境中沿用原 `WB_TIDB_DSN` 和对应的 TLS 配置。存在自定义旧数据、密钥或原件路径时，继续传原来的 `WB_DATA_DIR`、`WB_KEY_FILE`、`WB_ORDER_MEDIA_DIR`。
 
-非回环数据库，或 `WB_REQUIRE_DB_TLS=true` 时，程序拒绝空 TLS、`false`、`skip-verify` 和 `preferred`。`tls=true` 依赖系统信任根与可验证的服务器证书；私有 CA 必须先完成受控信任配置或扩展客户端实现。当前没有自定义 CA 文件环境变量，不添加无效参数来假装已配置。
+```sh
+WB_RUNTIME_DIR="$source_runtime" \
+WB_POSTGRES_TARGET_RUNTIME_DIR="$target_runtime" \
+"$migration_tool" -migrate-postgres-from file -migration-backup "$backup_dir/repair-before-cutover.wbbak"
+```
 
-数据库还需自行启用 TLS，并核验身份及证书匹配，参考 [TiDB 官方 TLS 说明](https://docs.pingcap.com/tidb/v7.5/enable-tls-between-clients-and-servers/)。该参考解释连接原则，实际配置应按部署的 TiDB 版本核对。不得以跳过证书验证或明文连接处理安全失败。即使数据库连接已加密，当前应用也仍是本机合成框架。
+在同一终端设置 `source_runtime`、`target_runtime`、`migration_tool` 和 `backup_dir` 为当前机器上的绝对路径。初次迁移先生成并验证新的加密备份，复制原密钥及原件，再写入和回读 PostgreSQL。原数据和原密钥保留。若数据库写入阶段中断，先确认服务仍停止，再用**同一个目标库、运行目录和备份路径**重跑。上次私有登记和摘要匹配才会复用已复制资料，已写入同一内容时只核验。若中断发生在备份完成之前且没有迁移登记，保留生成的文件，换一个新备份名称重试。来源已经变化、登记损坏或目标归属不明确时保留现场，待核对后重新选择空库和全新目录。
+
+验证新库可备份并隔离恢复后，正常部署通过 `WB_RUNTIME_DIR` 选择新目录，旧路径保留作回退。MacOS 可以在默认资料目录旁建立仅当前用户可读的 `Runtime.postgres-<项目路径校验值>.ref`，两行依次是 `JobsRepairWorkbench-postgres-v1` 和项目真实绝对路径，定位同级私有 `Runtime-PG19-<项目路径校验值>`。校验值用 `printf '%s' "$(pwd -P)" | cksum | awk '{print $1}'` 计算。登记只供仅本机、同网调试及配对反部署使用，穿透和服务器部署单独配置。回退须在新实例停写后显式切回原程序和旧目录。新库写入的业务不会回流至原资料。
 
 ## 七、<span id="other-platforms">Windows、Linux 与离线预览</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
@@ -583,9 +553,9 @@ node './代码/项目代码/前端/PC端/Web/离线预览.mjs'
 
 `/securityz` 的 `configured=true` 只说明启用；还必须检查 `lastSuccess`、`error` 和实际文件。未成功时的零时间不是成功记录。记录可能以 UTC 返回，查看时换算当地时间。状态保存在进程内，重启后重新建立；整机停机和外部介质故障需要独立监测。当前没有自动保留期清理或异地上传功能。
 
-### 8.2、<span id="manual-backup">文件模式人工备份</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+### 8.2、<span id="manual-backup">PostgreSQL 人工备份</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-先在运行终端按 `Ctrl+C` 停止文件模式服务，再从项目根执行。确认已经运行过且存在业务快照。文件名每次使用新名称，以下名称已存在时换名，不覆盖旧备份。
+先在运行终端按 `Ctrl+C` 停止同一数据库上的工作台服务，再从项目根执行。确认已经运行过且存在业务快照。文件名每次使用新名称，以下名称已存在时换名，不覆盖旧备份。
 
 ```zsh
 WB_DATA_DIR="${WB_RUNTIME_DIR}/data" \
@@ -594,13 +564,13 @@ WB_TIDB_DSN='' \
 "${WB_RUNTIME_DIR}/workbench" -backup "${WB_RUNTIME_DIR}/backup-drill/manual-20261014-01.wbbak"
 ```
 
-若服务仍占用同一目录的 `writer.lock`，独立备份命令会拒绝运行，不删除锁来绕过。备份文件和摘要清单必须一起保存；目录不存在时工具会创建父目录。
+若服务仍持有数据库会话锁，独立备份命令会拒绝运行。备份文件和摘要清单必须一起保存；目录不存在时工具会创建父目录。
 
-TiDB 模式可以通过已配置的周期作业生成应用聚合备份。其备份不包含数据库权限、系统表、拓扑或运维配置，不等于数据库完整灾备；本 CLI 的隔离恢复路径不支持直接恢复到 TiDB。
+应用备份涵盖业务快照和应用原件。数据库权限、系统表、拓扑与运维配置需要独立数据库备份。
 
-### 8.3、<span id="isolated-restore">文件模式隔离恢复</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+### 8.3、<span id="isolated-restore">PostgreSQL 来源的隔离恢复</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-停止演示业务服务，保留最新源数据与原密钥。恢复目标必须为**尚不存在的新目录**；不提前创建目标目录，不覆盖在线目录。`WB_DATA_DIR` 指向最新源数据，而不是恢复目标。
+停止演示业务服务，保留最新源数据与原密钥。恢复目标必须为**尚不存在的新目录**；不提前创建目标目录，不覆盖在线目录。`WB_RUNTIME_DIR` 和 `WB_POSTGRES_DSN_FILE` 指向最新 PostgreSQL 来源；命令把审查副本输出为隔离加密文件。
 
 ```zsh
 WB_DATA_DIR="${WB_RUNTIME_DIR}/data" \
@@ -613,7 +583,7 @@ WB_TIDB_DSN='' \
 
 恢复会校验备份及清单摘要、解密内容及完整账号身份／凭据，再合并最新源中的账号状态／角色／企业／`authVersion`、每个备份工单当前的 `customerId/companyId/assigneeId/ownerId`，以及按工单与证据 ID 对应的删除约束。因此恢复旧业务事实时继续使用当前联系人、执行人、负责人及企业授权，不恢复旧交接／改派权限。按稳定审计 ID 合并历史与当前记录，并新增恢复审计；不靠数组位置对应授权或删除记录。最新已消费请求键与原内容摘要也合并：最新仅有的账号状态请求返回当前授权，其它业务请求标为待核对，重试返回 409 `recovery_reconciliation_required`，不会再次收款、扣库存或交接；该标记跨后续备份／恢复保留。相同键不同内容仍返回 409，不能通过清键或换键盲目重做。
 
-最新源不存在、不可解密、清单缺失、备份中任一工单缺少当前授权、旧证据缺少当前删除约束，或账号身份／状态／角色／授权版本／凭据、已消费请求或审计约束格式不完整／冲突时直接拒绝；拒绝后不创建可用恢复快照，不回退旧授权。旧版本没有审计清单时按空清单兼容，但已存在的审计记录必须完整有效。当前工具不提供仅依靠旧备份和密钥的整机损失恢复路线，也不能替代 TiDB 独立数据库恢复。
+最新源不存在、不可解密、清单缺失、备份中任一工单缺少当前授权、旧证据缺少当前删除约束，或账号身份／状态／角色／授权版本／凭据、已消费请求或审计约束格式不完整／冲突时直接拒绝；拒绝后不创建可用恢复快照，不回退旧授权。旧版本没有审计清单时按空清单兼容，但已存在的审计记录必须完整有效。当前工具不提供仅依靠旧备份和密钥的整机损失恢复路线，也不能替代 PostgreSQL 独立数据库灾备。
 
 成功日志会说明“已合并最新账号及工单授权、证据删除与审计记录，旧会话不会复用”。出现该日志后仍要完成下述隔离业务与权限核对；不能把日志当成完整灾备验收。
 
@@ -633,7 +603,7 @@ WB_BACKUP_DIR='' \
 
 回切应在核对通过后另行办理，保持原数据、原密钥与备份可回退；本指南不提供自动覆盖在线目录的命令。Windows 人工备份／恢复同样使用这三个 CLI 参数，通过 PowerShell 设置相同环境变量并执行 Runtime 内的 `workbench.exe`，本机尚未实测。
 
-各系统在自己的 `Undeployment/` 提供[配对反部署入口](#undeployment)，按原点撤回部署；可在撤回前进入共同归零流程，也可跳过并保留数据和匹配密钥。人工恢复与自动反部署的备份分别保管，不以反部署替代完整灾备验收。
+各系统在自己的 `反部署/` 提供[配对反部署入口](#undeployment)，按原点撤回部署；可在撤回前进入共同归零流程，也可跳过并保留数据和匹配密钥。人工恢复与自动反部署的备份分别保管，不以反部署替代完整灾备验收。
 
 ## 九、<span id="maintenance">升级、停止与项目移动</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
@@ -649,7 +619,7 @@ WB_BACKUP_DIR='' \
 
 项目可整体移动，但要保留启动相对链接、`代码/项目代码/后端/后端代码`、`代码/项目代码/前端/PC端/Web/维修工作台`、工具及运行数据。使用外部绝对目录或独立介质时，它们不会随项目移动；记录并验证实际路径。浏览器的服务地址与账号会话也需按新地址重新配置。
 
-按 `Ctrl+C` 停止应用仍保留程序、依赖与业务数据；需要撤回部署时运行[本系统配对反部署脚本](#undeployment)。反部署只处理有原点归属的程序／依赖及明确选定的数据；原有共享 Go、数据库服务、TiDB 卷和其它应用不按名称批量删除。
+按 `Ctrl+C` 停止应用仍保留程序、依赖与业务数据；需要撤回部署时运行[本系统配对反部署脚本](#undeployment)。反部署只处理有原点归属的程序／依赖及明确选定的数据；原有共享 Go、数据库服务、卷和其它应用不按名称批量删除。
 
 ## 十、<span id="troubleshooting">日志与故障排查</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
@@ -659,7 +629,7 @@ MacOS 启动日志在系统临时目录的 `【MacOS】启动维修工作台.log
 | --- | --- |
 | Go 不可用／格式不匹配 | 核对平台与芯片；Apple Silicon 明确设置机器环境中的 `GO_BIN`，其它平台准备匹配工具 |
 | Go 编译失败 | 查看构建退出码、工具版本、模块依赖与网络；不要继续启动旧程序 |
-| 双击无交互输入 | 从系统终端运行 `/bin/zsh './部署/MacOS/Deployment/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command'`，保留回车确认 |
+| 双击无交互输入 | 从系统终端运行 `/bin/zsh './部署/MacOS/部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command'`，保留回车确认 |
 | 8098 已占用 | 用 `lsof` 确认所属程序；停止自己的旧服务或换端口，不关闭其它项目 |
 | 提示只允许回环 | 恢复回环地址；不要改为公网／局域网来绕过本机演示边界 |
 | 页面始终合成演示 | 核对 health、登录、账号与连接页地址及端口；页面本身可显示不代表 API 已连通 |
@@ -671,8 +641,8 @@ MacOS 启动日志在系统临时目录的 `【MacOS】启动维修工作台.log
 | 请求键容量预警 | 核对 8,000 预警与 10,000 参考阈值；规划存储扩展，不删除关键键，不依赖此前硬停机制 |
 | 提示目录占用 | 查看后端日志中的PID；已有服务存活时先在其原终端停止。已确认不存在的旧PID会在启动时自动恢复；权限不足、空或无效标记时保留原锁并由管理员核实，禁止边运行边删锁或删除 `.writer.guard` |
 | 快照无法解密／缺密钥 | 找回对应原密钥并检查完整性；不覆盖快照、不生成替代密钥或改用明文 |
-| TiDB 连接失败 | 确认实例运行、数据库已创建、账号权限、端口与 TLS；本程序不会创建数据库 |
-| TiDB revision 冲突 | 检查是否误开多个业务实例；停掉自己的重复服务，重新读取后核对，不手改 revision |
+| PostgreSQL 连接失败 | 确认服务端是 19.x、专用数据库和角色已创建、私有 DSN 权限、端口和远端 TLS |
+| PostgreSQL 会话锁或 revision 冲突 | 确认当前专用数据库的应用归属，先停写，再重试原操作 |
 | 备份 configured 但无成功 | 检查目标挂载、容量、权限、密钥、实际文件与 `error`；configured 不等于已备份 |
 | 恢复目标已存在 | 使用新的、尚不存在的目标路径，不清空已有目录来强行恢复 |
 | 恢复后业务重试 409 | 已消费请求对应的业务未确认恢复；由负责人核对差异，不删除键或盲目换键重做 |
@@ -712,14 +682,14 @@ Web管理端随Go服务位于 `/admin/`，共同规范位于 `/admin-contract/ad
 
 | 本机平台 | 正常入口（先在终端进入项目根） | 详细步骤 |
 | --- | --- | --- |
-| MacOS | `/bin/zsh './部署/MacOS/Deployment/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command'` | [本平台教程](./MacOS/README.md#local-tunnel) |
-| Windows | `& './部署/Windows/Deployment/【Windows】部署.ps1/【Windows】部署.ps1'` | [本平台教程](./Windows/README.md#local-tunnel) |
-| Ubuntu | `/bin/bash './部署/Ubuntu/Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](./Ubuntu/README.md#local-tunnel) |
-| Debian | `/bin/bash './部署/Debian/Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](./Debian/README.md#local-tunnel) |
-| RockyLinux | `/bin/bash './部署/RockyLinux/Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](./RockyLinux/README.md#local-tunnel) |
-| AlibabaCloudLinux | `/bin/bash './部署/AlibabaCloudLinux/Deployment/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](./AlibabaCloudLinux/README.md#local-tunnel) |
+| MacOS | `/bin/zsh './部署/MacOS/部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command'` | [本平台教程](./MacOS/README.md#local-tunnel) |
+| Windows | `& './部署/Windows/部署/【Windows】部署.ps1/【Windows】部署.ps1'` | [本平台教程](./Windows/README.md#local-tunnel) |
+| Ubuntu | `/bin/bash './部署/Ubuntu/部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](./Ubuntu/README.md#local-tunnel) |
+| Debian | `/bin/bash './部署/Debian/部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](./Debian/README.md#local-tunnel) |
+| RockyLinux | `/bin/bash './部署/RockyLinux/部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](./RockyLinux/README.md#local-tunnel) |
+| AlibabaCloudLinux | `/bin/bash './部署/AlibabaCloudLinux/部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](./AlibabaCloudLinux/README.md#local-tunnel) |
 
-- 选择“本地部署＋内网穿透”：模式确认后查询Go／fzf／本地模式cloudflared的官方最新稳定版；已有工具仅在实际版本不低于目标且功能健康时复用，否则按官方摘要校验下载到项目专属机器缓存，不覆盖系统或显式路径文件。构建成功且本次回环 HTTPS 通过严格健康检查后才连接免费 Cloudflare Quick Tunnel，无需注册账号、购买域名或云主机。穿透客户端使用本次会话配置和公开 CA 验证 HTTPS 源站，清除继承的 `TUNNEL_*` 后启动。首次下载和Go依赖需要网络；临时网络故障持续退避重试，Ctrl+C可取消；来源、摘要或参数错误明确停止，不跳过校验。系统还需自带基础下载／解压／校验工具（Shell需要curl、tar与shasum或sha256sum）；不会自动执行sudo、brew、apt、dnf或全局安装。来源清单见[锁定文件](./deploy-tools.lock.tsv)。
+- 选择“本地部署＋内网穿透”：模式确认后先核对 Go 和 fzf，完成依赖、构建与本机 HTTPS 体检。仅 Tunnel 模式再查询 cloudflared 官方稳定版。缺少可用 cloudflared 时校验后准备。MacOS 已有健康旧版的更新键位见[工具更新](#tool-updates)。工具无法继续时保留已健康的本机服务。构建成功且本次回环 HTTPS 通过严格健康检查后才连接免费 Cloudflare Quick Tunnel，无需注册账号、购买域名或云主机。穿透客户端使用本次会话配置和公开 CA 验证 HTTPS 源站，清除继承的 `TUNNEL_*` 后启动。首次下载和 Go 依赖需要网络。Go 与 fzf 的临时网络失败按既有规则重试，Ctrl+C 可取消。Tunnel 查询或下载失败则保留本机入口；来源、摘要或参数出错时停用本次 Tunnel。系统还需自带基础下载／解压／校验工具（Shell需要curl、tar与shasum或sha256sum）；不会自动执行sudo、brew、apt、dnf或全局安装。来源清单见[锁定文件](./deploy-tools.lock.tsv)。
 
 - **MacOS 本地模式：** 直接采用公开演示／App 联调，模式选定后再按回车确认公开，不收邮箱，不要求输入 `PUBLIC`，继承的 `WB_TUNNEL_ALLOWED_MAIL` 不会重新启用邮箱门禁。自述、模式选择或公开确认取消均保留旧实例；确认后先按登记身份停止本项目旧实例，等待其退出封存、解锁再部署，未知归属与反部署作业保留并报告。此调整仅适用于 MacOS。
 
@@ -733,17 +703,17 @@ Web管理端随Go服务位于 `/admin/`，共同规范位于 `/admin-contract/ad
 
 `--check`／`--plan`（PowerShell为 `-Check`／`-Plan`）是结构和计划检查，不能代替实机部署验收；模式参数只供计划审阅，正常入口不能用它跳过fzf。
 
-- 取得本次公网地址后自动显示“打开网页”fzf菜单；选择公网或本机地址并回车，即交给系统默认浏览器打开，随后回到菜单继续选择，终端及服务保持运行。Esc或“收起菜单”仅收起菜单，在原终端按回车重新显示；服务器模式列本机地址及扫码页面，回环码明确仅本机。MacOS、Windows和各Linux入口提供相同交互；Linux本机打开浏览器需要已有桌面会话及 `xdg-open`，无桌面环境时提示并保持服务运行。Quick Tunnel每个项目获得自己的随机HTTPS地址；维修8098与学术8080分别用各自部署入口启动，不共用一个服务端口。URL仅表示取得入口，必须完成本节外网验收。Quick官方没有可用性保证，最多200个在途请求且不支持SSE；中国大陆不同运营商可达性另行实测。固定地址可选择下方cpolar或自有域名命名Tunnel，不能把Quick地址写成长期生产入口。[Quick限制](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+- 取得本次公网地址后自动显示“打开网页”fzf菜单；选择公网或本机地址并回车，即交给系统默认浏览器打开，随后回到菜单继续选择，终端及服务保持运行。Esc 可收起菜单，在原终端按回车重新显示。MacOS 也可选「返回部署结果」回看。服务器模式使用本机上游，回环仅本机可访问。Linux本机打开浏览器需要已有桌面会话及 `xdg-open`，无桌面环境时提示并保持服务运行。Quick Tunnel每个项目获得自己的随机HTTPS地址；维修8098与学术8080分别用各自部署入口启动，不共用一个服务端口。终端核对公信 HTTPS 后发布入口；使用邮箱门禁时，真实登录和业务操作仍需在浏览器完成验收。Quick官方没有可用性保证，最多200个在途请求且不支持SSE；中国大陆不同运营商可达性另行实测。固定地址可选择下方cpolar或自有域名命名Tunnel，不能把Quick地址写成长期生产入口。[Quick限制](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 
 - `Ctrl+C` 停止本次后端和隧道；后端退出时回收本轮隧道。隧道退出或未能及时取得公网地址时撤销公网入口和旧二维码，保留本机服务与网页菜单。查看本次隧道日志后可重新部署以重试。MacOS 与四个 Linux 发行版由独立进程监护入口及启动终端。再次部署只交接身份匹配的旧会话并保留首轮原点。Linux 部署、反部署和独立归零使用 util-linux 的 flock 串行交接。各平台都不复用或停止其他服务，外部服务占用端口时报告并停止，不使用 `killall` 或按名字、端口批量结束进程。隧道取得地址默认限45秒，可在本次进程设置 `WB_TUNNEL_START_TIMEOUT=90`（1..600）；应用构建耗时不计入此地址等待。日志位置在终端显示：Shell 主日志位于系统临时目录，本次后端日志写入其中，隧道日志位于本项目独立 Runtime 下的 `deploy-session.*`；Windows 路径以其入口提示为准。日志可能含公网地址，分享前脱敏，不把邮箱、令牌或数据密钥写进 README 或提交仓库。
 
 本路线复用已有电脑，面向前期低访问量、少量合成数据的远程演示；无需先采购云主机。现有本机启动验证不等于已完成穿透或公网业务验收。
 
-### <span id="jobs-toc-heading-39" data-jobs-toc="v2">13.1、运行结构、资源和费用 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-38" data-jobs-toc="v2">13.1、运行结构、资源和费用 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 维修后端使用本机 `127.0.0.1:8098`，陈泉羽项目使用 `127.0.0.1:8080`；各自保留数据目录，不合并数据库或复制正在写入的状态。内网穿透客户端与后端运行在同一台机器，直接转发回环地址；不需要把 `WB_ADDR` 改为 `0.0.0.0`，也不需要路由器转发入站端口。浏览器使用两个独立 HTTPS 地址，访问者无需安装穿透客户端。
 
-本机资源仍按本文最低配置留出可用内存；两项目同机运行需合计系统、后台服务与编译峰值，错峰构建，不把单项目预算当成双项目并发保证。未设置 `WB_TIDB_DSN` 时维修使用加密文件快照；学术未设置 `DATABASE_URL` 时也使用独立文件存储，前期不必为了穿透再安装 TiDB／[**PostgreSQL**](https://www.postgresql.org/)。
+本机资源仍按本文最低配置留出可用内存；两项目同机运行需合计系统、后台服务与编译峰值，错峰构建，不把单项目预算当成双项目并发保证。维修与学术分别连接各自的 PostgreSQL 19 数据库，并将各自的运行资料和连接配置分开保管。
 
 以下是2026-11-02核对的[**cpolar**](https://www.cpolar.com/)公开套餐，实际价格、资格、地区和连接限制以[官方价目](https://www.cpolar.com/pricing)为准，不在文档中承诺续费价格永久不变：
 
@@ -755,7 +725,7 @@ Web管理端随Go服务位于 `/admin/`，共同规范位于 `/admin-contract/ad
 
 普通HTTP隧道也会生成公网HTTPS地址，专业版“端到端HTTPS”不等于基础版没有公网HTTPS。套餐流量不限不代表带宽、连接速率或请求大小无限；两条隧道不能据此推断有双倍带宽。已有电脑、宽带之外还需考虑电费、附件增长和备份存储。
 
-### <span id="jobs-toc-heading-40" data-jobs-toc="v2">13.2、按平台准备工具 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-39" data-jobs-toc="v2">13.2、按平台准备工具 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 工具品牌可以跨平台复用，安装包、架构、终端语法及后台方式分别选择；不能在Windows运行Mac包，也不能把Linux安装器当作MacOS工具。
 
@@ -770,7 +740,7 @@ Web管理端随Go服务位于 `/admin/`，共同规范位于 `/admin-contract/ad
 
 上方交互入口默认免费Quick；下文cpolar是需要账户／固定地址时的可选人工路线，先用“服务器部署”保持本机服务，再按平台准备原生客户端。
 
-### <span id="jobs-toc-heading-41" data-jobs-toc="v2">13.3、先启动本机应用并检查 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-40" data-jobs-toc="v2">13.3、先启动本机应用并检查 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 使用上方本平台交互入口，选择公网穿透时会自动先验证回环 HTTPS 再连接 Quick Tunnel。采用下方手工 cpolar 的 HTTP 源站示例时，选择服务器模式，使用下面的回环 HTTP 检查。另一个项目在另一终端按自己的脚本启动。
 
@@ -779,9 +749,9 @@ curl --fail --show-error http://127.0.0.1:8098/api/v38/healthz
 curl --fail --show-error http://127.0.0.1:8080/healthz
 ```
 
-第二项只用于已启动学术服务的情况。维修8099是离线预览，不是真实API；Flutter页面尚未构建时先用原Web工作台与 /admin/ 验证。文件模式与既有TiDB数据互相独立，启动前核对本人目标、密钥和备份，不自动迁移数据。
+第二项只用于已启动学术服务的情况。维修8099是离线预览，不是真实API；Flutter页面尚未构建时先用原Web工作台与 /admin/ 验证。启动前核对专用 PostgreSQL 数据库、密钥和备份。旧实例数据通过前文命令迁移。
 
-### <span id="jobs-toc-heading-42" data-jobs-toc="v2">13.4、可选cpolar：用一个客户端映射两个项目 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-41" data-jobs-toc="v2">13.4、可选cpolar：用一个客户端映射两个项目 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 cpolar隧道默认网址可被知晓地址者访问，先落实应用权限或额外访问控制，仅用合成资料。不要因cpolar账号令牌存在就认为访客已被认证。在仓库外建立本机私人客户端目录，将实际客户端和专用 `cpolar.yml` 放入该目录。使用本机编辑器写入下例；令牌从本人cpolar控制台取得，替换占位文字后才能运行，不放进仓库、截图、共享压缩包或命令历史。配置文件含凭据，应只允许当前账户读取；MacOS／Linux可用 `chmod 600 ./cpolar.yml`，Windows在“属性→安全”核对当前账户权限。
 
@@ -817,7 +787,7 @@ chmod 600 ./cpolar.yml
 
 Windows若客户端由安装器装在其它位置，先在安装目录或 `Get-Command cpolar` 返回位置核对实际 `cpolar.exe`，以上相对路径须指向该真实文件；不要把不存在的解压目录当成已安装。已选择Windows服务模式时，在本地 `http://127.0.0.1:9200` 的管理界面分别创建HTTP隧道，名称为repair／academic、本地地址为8098／8080，先停用无关样例，不再运行上面的第二个前台进程。CLI检查界面可能使用4040，以本次终端显示为准；这些管理端口均不对外映射。
 
-### <span id="jobs-toc-heading-43" data-jobs-toc="v2">13.5、保留固定HTTPS地址与同源设置 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-42" data-jobs-toc="v2">13.5、保留固定HTTPS地址与同源设置 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - 免费随机地址只用于初次测试。需要固定地址时，先核对套餐，再到cpolar控制台“预留→保留二级子域名”为两个项目分别保留不同前缀，并记录保留时选择的地区。
 
@@ -829,7 +799,7 @@ Windows若客户端由安装器装在其它位置，先在安装目录或 `Get-C
 
 - 保留原始公网Host，不添加 `-host-header=rewrite` 或把Host改成localhost。学术服务校验Origin与Host，错误重写会导致首页可开、提交被拒；确需单独网页来源时仅按该项目实际支持的 `CORS_ORIGINS` 精确列入可信HTTPS来源，不用通配符绕过保护。维修自身的同源限制继续保留。
 
-### <span id="jobs-toc-heading-44" data-jobs-toc="v2">13.6、Cloudflare手工诊断与固定域名 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-43" data-jobs-toc="v2">13.6、Cloudflare手工诊断与固定域名 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 [**Cloudflare Tunnel**](https://developers.cloudflare.com/tunnel/get-started/)已用于上方本地路线；以下仅用于排查现有客户端或另行配置固定域名，避免与入口重复启动隧道。按[官方下载](https://developers.cloudflare.com/tunnel/downloads/)准备对应系统／CPU的 `cloudflared`，不要拿 Mac 构建包用于 Windows 或 Linux。Quick Tunnel 无需账号和域名，仅适合临时验证；Windows／Linux 的默认受限浏览器方案需要支持 `--allowed-mail` 的版本（静态引导锁基线为2026.10.7，正常部署另查当次官方稳定版并核对必需能力）。下例保留该受限手工方案，在 cloudflared 实际文件目录运行，示例邮箱必须改成本人允许名单；MacOS 自动公开演示入口不使用此邮箱参数，匹配命令见 [MacOS 教程](./MacOS/README.md#local-tunnel)。另一个项目需在另一终端将端口改为8080。手工命令同样只使用合成数据；采用邮箱门禁时原生 API 不能绕过邮箱交互。
 
@@ -845,7 +815,7 @@ Windows若客户端由安装器装在其它位置，先在安装目录或 `Get-C
 
 需要固定Cloudflare地址时，使用本人账号和托管于Cloudflare的自有域名创建命名Tunnel，再把两个公网主机名各自绑定到正式部署方案内已配置的源站，代理保留原始 Host。服务器模式的内侧回环协议由部署方选择。域名费用、账号权限和当前免费额度单独核对；连接令牌只存本机私人位置。免费全球网络不等于免费中国大陆加速，需用目标访问者实际运营商网络测试，不保证国内链路稳定。
 
-### <span id="jobs-toc-heading-45" data-jobs-toc="v2">13.7、从手机外网验收真实请求 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-44" data-jobs-toc="v2">13.7、从手机外网验收真实请求 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - 先停留在本机验证正常状态，再让指定测试者关闭Wi-Fi、使用移动网络打开两个实际HTTPS地址；浏览器访问无需安装客户端，原生App需分别设置公网API基址。
 
@@ -855,7 +825,7 @@ Windows若客户端由安装器装在其它位置，先在安装目录或 `Get-C
 
 - 退出、切换身份、重复刷新和断网重连，核对真实／演示来源提示、写入未知结果与权限边界。不重放资金或业务写请求来排查隧道。维修仍有既有待修问题与固定演示身份，公网联调先使用合成资料和受控访问，不能直接承载真实客户资料。
 
-### <span id="jobs-toc-heading-46" data-jobs-toc="v2">13.8、日志、在线时间与停止 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-45" data-jobs-toc="v2">13.8、日志、在线时间与停止 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 双模式入口由同一终端管理本次后端和Quick，Ctrl+C统一停止；只有下面的手工cpolar路线才将应用终端与穿透终端分开保留。Mac根启动器的日志在系统临时目录，启动时显示位置；手工运行的Go日志输出到该终端。上述cpolar专用配置将连接日志写入私人客户端目录的 `cpolar.log`，不要启用请求体调试或把登录、文件、令牌日志公开；分享排查信息前脱敏。
 
@@ -865,7 +835,7 @@ Windows若客户端由安装器装在其它位置，先在安装目录或 `Get-C
 
 停止后旧页面仍可能展示缓存或自动回退演示，必须以新的公网健康／API请求失败确认撤回。备份保留维修数据、对应密钥、附件、配置及必要备份；跨Mac／Windows迁移先停写再备份，不让两台电脑同时写同一份文件快照。
 
-### <span id="jobs-toc-heading-47" data-jobs-toc="v2">13.9、常见故障与验证边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-46" data-jobs-toc="v2">13.9、常见故障与验证边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 | 现象 | 检查顺序 |
 | --- | --- |

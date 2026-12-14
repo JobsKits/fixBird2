@@ -309,6 +309,8 @@ func WriteBackup(p Persistence, keyFile, destination string) (BackupManifest, er
 		storageKey = source.key
 	case *TiDBPersistence:
 		storageKey = source.key
+	case *PostgresPersistence:
+		storageKey = source.key
 	}
 	if storageKey != nil && !bytes.Equal(storageKey, key) {
 		return BackupManifest{}, errors.New("备份密钥与当前存储密钥不匹配")
@@ -348,6 +350,27 @@ func WriteBackup(p Persistence, keyFile, destination string) (BackupManifest, er
 
 // RestoreBackup always targets a new directory, and merges the newest access/deletion state before exposure.
 func RestoreBackup(backupFile, keyFile, currentDataDir, targetDir string) error {
+	return restoreBackupUsing(backupFile, keyFile, currentDataDir, targetDir, func(key []byte) ([]byte, error) {
+		latest, err := os.ReadFile(filepath.Join(currentDataDir, "snapshot.enc"))
+		if err != nil {
+			return nil, errors.New("最新撤权删除来源缺失，拒绝恢复")
+		}
+		return unseal(key, latest)
+	})
+}
+
+// PostgreSQL recovery preserves the same authorization floor and creates an
+// isolated snapshot that may then be imported into another PostgreSQL database.
+func RestorePostgresBackup(p *PostgresPersistence, backupFile, keyFile, currentDataDir, targetDir string) error {
+	return restoreBackupUsing(backupFile, keyFile, currentDataDir, targetDir, func(key []byte) ([]byte, error) {
+		if !bytes.Equal(p.key, key) {
+			return nil, errors.New("恢复密钥与当前 PostgreSQL 存储密钥不匹配")
+		}
+		return p.Load()
+	})
+}
+
+func restoreBackupUsing(backupFile, keyFile, currentDataDir, targetDir string, latestSnapshot func([]byte) ([]byte, error)) error {
 	if currentDataDir == "" || targetDir == "" {
 		return errors.New("恢复必须指定当前撤权删除来源和隔离目标")
 	}
@@ -389,13 +412,12 @@ func RestoreBackup(backupFile, keyFile, currentDataDir, targetDir string) error 
 	if err != nil {
 		return err
 	}
-	latestEncrypted, err := os.ReadFile(filepath.Join(sourceAbs, "snapshot.enc"))
-	if err != nil {
-		return errors.New("最新撤权删除来源缺失，拒绝恢复")
-	}
-	latest, err := unseal(key, latestEncrypted)
+	latest, err := latestSnapshot(key)
 	if err != nil {
 		return err
+	}
+	if len(latest) == 0 {
+		return errors.New("最新撤权删除来源缺失，拒绝恢复")
 	}
 	merged, err := mergeRestrictions(raw, latest)
 	if err != nil {

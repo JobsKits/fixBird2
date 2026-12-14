@@ -27,7 +27,7 @@ try {
   for (const system of ['MacOS', 'Ubuntu', 'Debian', 'RockyLinux', 'AlibabaCloudLinux']) {
     const mac = system === 'MacOS';
     const filename = mac ? '【MacOS】启动维修工作台.command' : '【Linux】部署维修工作台.sh';
-    const sourcePath = path.join(root, '部署', system, 'Deployment', filename, filename);
+    const sourcePath = path.join(root, '部署', system, '部署', filename, filename);
     const source = fs.readFileSync(sourcePath, 'utf8');
     if (!source.trimEnd().endsWith('main "$@"')) throw new Error('入口结构变化，拒绝执行部署。');
     const functions = path.join(temp, `${system}-functions`);
@@ -40,12 +40,16 @@ LOG_FILE="$RUN_DIR/deploy.log"
 : > "$LOG_FILE"
 QR_BINARY="$QR_TOOL"
 WB_ADDR=127.0.0.1:18198
+DEPLOY_MODE=local
+LOCAL_URL=https://$WB_ADDR
 PUBLIC_URL=https://fixture-a.trycloudflare.com
 OUTPUT_COLOR=0
 show_access_qr
 first="$QR_PAGE"
 [ -f "$first" ] || exit 10
 grep -F 'https://fixture-a.trycloudflare.com/admin/' "$first" >/dev/null || exit 11
+${mac ? `[ "$(grep -Fxc 'https://fixture-a.trycloudflare.com/admin/' "$LOG_FILE")" = 1 ] &&
+[ "$(grep -Fc 'https://fixture-a.trycloudflare.com/admin/' "$LOG_FILE")" = 1 ] || exit 30` : ''}
 if grep -F '127.0.0.1' "$first" >/dev/null; then exit 12; fi
 PUBLIC_URL=https://fixture-b.trycloudflare.com
 show_access_qr
@@ -76,7 +80,8 @@ show_access_qr
 [ -z "$QR_PAGE" ] && [ ! -d "$RUN_DIR/access-qr-4" ] || exit 19
 start_browser_menu
 handle_browser_menu_result
-grep -F '本机地址' "$RUN_DIR/menu-input" >/dev/null || exit 20
+grep -F "$(printf 'local\\t本机｜')" "$RUN_DIR/menu-input" >/dev/null &&
+grep -F "https://$WB_ADDR/" "$RUN_DIR/menu-input" >/dev/null || exit 20
 if grep -F '打开扫码页面' "$RUN_DIR/menu-input" >/dev/null; then exit 21; fi
 # 会话已由原部署原点清单纳管，辅助产物无需新增删除边界。
 grep -F 'session' "$SOURCE" >/dev/null || exit 22
@@ -86,7 +91,7 @@ LC_ALL=C awk 'index($0,sprintf("%c",27)){exit 1}' "$LOG_FILE" || exit 23
 LAN_URL=https://192.168.1.78:18198
 show_access_qr
 grep -F "$LAN_URL/admin/" "$QR_PAGE" >/dev/null || exit 24
-grep -F "手机调试设置 → 服务地址｜$LAN_URL" "$LOG_FILE" >/dev/null || exit 25
+${mac ? `grep -Fx '同一 Wi-Fi｜用户／工程师工作台及手机调试地址' "$LOG_FILE" >/dev/null && grep -Fx "$LAN_URL/" "$LOG_FILE" >/dev/null` : `grep -F "手机调试设置 → 服务地址｜$LAN_URL" "$LOG_FILE" >/dev/null`} || exit 25
 fixture_fzf() { cat > "$RUN_DIR/menu-input"; printf '\\nlan-admin\\t同一 Wi-Fi\\n'; }
 start_browser_menu
 handle_browser_menu_result
@@ -132,13 +137,13 @@ $tokens=$null; $errors=$null
 $ast=[Management.Automation.Language.Parser]::ParseFile($env:PS_SOURCE,[ref]$tokens,[ref]$errors)
 if ($errors) { throw '部署脚本解析失败。' }
 # 只提取二维码实际需要的函数，兼容入口外层的终端配色try/finally；不执行初始化或部署。
-foreach ($name in @('Write-DeployLog', 'Expire-AccessQr', 'Show-AccessQr')) {
+foreach ($name in @('Get-JobsUrlRanges', 'Format-JobsUrlText', 'Test-JobsDeployUrlColor', 'Write-DeployLog', 'Get-LocalUrl', 'Expire-AccessQr', 'Show-AccessQr')) {
     $matches = @($ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }, $true))
     if ($matches.Count -ne 1) { throw ('二维码函数缺失或重复：' + $name) }
     . ([scriptblock]::Create($matches[0].Extent.Text))
 }
 $script:QrBinary=$env:QR_TOOL; $script:QrPage=$null; $script:QrGeneration=0
-$script:LanUrl=$null
+$script:LanUrl=$null; $script:LocalCaDirectory=$null; $script:Selection='local'
 $script:RunDirectory=$env:CASE_ROOT; $script:AppEnvironment=@{WB_ADDR='127.0.0.1:18198'}
 $script:LogFile=Join-Path $script:RunDirectory 'deploy.log'
 Show-AccessQr 'https://fixture-a.trycloudflare.com'
@@ -160,7 +165,7 @@ Show-AccessQr ''
 $lanPage = Get-Content $script:QrPage -Raw
 if ($lanPage -notmatch 'https://192\.168\.1\.78:18198/admin/' -or $lanPage -match '127\.0\.0\.1') { throw '局域网二维码地址错误或包含回环。' }
 `);
-  const windowsSource = path.join(root, '部署/Windows/Deployment/【Windows】部署.ps1/【Windows】部署.ps1');
+  const windowsSource = path.join(root, '部署/Windows/部署/【Windows】部署.ps1/【Windows】部署.ps1');
   const windowsDir = path.join(temp, 'Windows'); fs.mkdirSync(windowsDir);
   execute(process.env.PWSH_BIN || 'pwsh', ['-NoProfile', '-File', ps], { PS_SOURCE: windowsSource, QR_TOOL: binary, CASE_ROOT: windowsDir, NO_COLOR: '1' });
   console.log('PASS Windows: actual-render/update/expiry/failure/no-loopback/LAN'); count++;

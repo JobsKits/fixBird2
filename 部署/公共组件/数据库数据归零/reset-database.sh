@@ -32,10 +32,18 @@ choose_reset_database_item() {
   selected="$(printf '%s\n' "$@" | run_reset_database_fzf \
     --disabled --no-sort --no-multi --layout=reverse --height=45% --border \
     --delimiter='[|]' --with-nth=2.. --bind=up:up,down:down,esc:abort,ctrl-c:abort \
-    --expect=left --color="$color" --header="$header")" || result=$?
+    --expect=left,shift-left,alt-left,ctrl-left,ctrl-shift-left,alt-shift-left,ctrl-alt-left,ctrl-alt-shift-left --color="$color" --header="$header")" || result=$?
   RESET_DATABASE_CHOICE=''
+  case "$result:${selected%%$'\n'*}" in
+    0:left|1:left|0:*-left|1:*-left)
+      if command -v jobs_config_drain_input >/dev/null 2>&1; then
+        jobs_config_drain_input < /dev/tty || { RESET_DATABASE_CHOICE=cancel; return; }
+      fi
+      RESET_DATABASE_CHOICE=back
+      return
+      ;;
+  esac
   case "$result:$selected" in
-    0:left|0:left$'\n'*|1:left) RESET_DATABASE_CHOICE=back; return;;
     1:*) RESET_DATABASE_CHOICE=empty; return;;
     130:*) RESET_DATABASE_CHOICE=cancel; return;;
     0:$'\n'*) selected="${selected#$'\n'}";;
@@ -51,7 +59,7 @@ choose_reset_database_item() {
 }
 
 choose_reset_database_backup() {
-  local entered desktop="$HOME/Desktop"
+  local entered result desktop="$HOME/Desktop"
   if [ "$EXPECTED_OS" = linux ] && command -v xdg-user-dir >/dev/null 2>&1; then
     local system_desktop
     system_desktop="$(xdg-user-dir DESKTOP 2>/dev/null)" || system_desktop=''
@@ -68,8 +76,9 @@ choose_reset_database_backup() {
         fi
         entered="$desktop";;
       custom)
-        reset_database_prompt '输入或拖入自定义备份目录（回车返回备份位置）：'
-        IFS= read -r entered || return 1
+        result=0
+        jobs_config_read '输入或拖入自定义备份目录（回车返回备份位置）：' || result=$?
+        case "$result" in 10) continue ;; 0) entered="$JOBS_CONFIG_ANSWER" ;; *) return 1 ;; esac
         [ -n "$entered" ] || continue;;
       back) return 2;;
       *) return 1;;
@@ -101,11 +110,12 @@ validate_reset_database_backup() {
 }
 
 confirm_reset_database_clear() {
-  local answer
+  local result
   while :; do
-    reset_database_prompt '跳过备份将永久清空当前调试业务数据。请输入全大写 YES（区分大小写）：'
-    IFS= read -r answer || return 1
-    [ "$answer" = YES ] && return 0
+    result=0
+    jobs_config_read '跳过备份将永久清空当前调试业务数据。请输入全大写 YES（区分大小写）：' || result=$?
+    case "$result" in 10) return 2 ;; 0) ;; *) return 1 ;; esac
+    [ "$JOBS_CONFIG_ANSWER" = YES ] && return 0
     choose_reset_database_item '确认未通过 · ↑/↓ 选择 · 回车确认 · ← 返回上一层 · Esc 取消' \
       'cancel|取消归零（默认）' 'retry|重新输入确认词'
     case "$RESET_DATABASE_CHOICE" in
@@ -117,12 +127,14 @@ confirm_reset_database_clear() {
 }
 
 select_reset_database_action() {
-  local result
+  local result title='归零方式 · ↑/↓ 选择 · 回车确认 · Esc 或 ← 取消'
+  if [ "${WB_RESET_ALLOW_BACK:-0}" = 1 ]; then title='归零方式 · ↑/↓ 选择 · 回车确认 · ← 回到上一页配置 · Esc 取消'; fi
   while :; do
-    choose_reset_database_item '归零方式 · ↑/↓ 选择 · 回车确认 · Esc 或 ← 取消' \
+    choose_reset_database_item "$title" \
       'backup|备份后归零（默认）' 'clear|不备份直接归零（不可恢复）' 'cancel|取消归零'
     result=0
     case "$RESET_DATABASE_CHOICE" in
+      back) if [ "${WB_RESET_ALLOW_BACK:-0}" = 1 ]; then return 10; else return 1; fi ;;
       backup)
         DATA_ACTION=backup
         choose_reset_database_backup || result=$?;;
@@ -146,8 +158,9 @@ assert_database_reset_available() {
   [ -x "$binary" ] && [ "$(resource_digest "$binary")" = "$expected" ] || fail '部署登记的后端程序缺失或已改变。'
   case "$(state_value storage)" in
     file) [ -z "$(state_value db_dsn)" ] || fail '本地文件实例的存储配置不符。';;
+    postgres) recorded_postgres_dsn_digest >/dev/null || exit 1;;
     tidb) [ -n "$(state_value db_dsn)" ] || fail 'TiDB 实例缺少存储配置。';;
-    *) fail '只支持登记为文件快照或 TiDB 的实例。';;
+    *) fail '无法识别登记的数据库或旧存储类型。';;
   esac
 }
 
@@ -162,7 +175,7 @@ database_reset_go_is_usable() {
   [ -x "$1" ] || return 1
   version="$(GOROOT= GOTOOLCHAIN=local GOTELEMETRY=off "$1" version 2>/dev/null)" || return 1
   minor="$(printf '%s\n' "$version" | sed -n 's/^go version go1\.\([0-9][0-9]*\).*/\1/p')"
-  [ -n "$minor" ] && [ "$minor" -ge 24 ]
+  [ -n "$minor" ] && [ "$minor" -ge 26 ]
 }
 
 find_database_reset_go() {
@@ -207,7 +220,7 @@ build_database_reset_tool() {
   case "$(uname -m)" in x86_64|amd64) arch=amd64;; arm64|aarch64) arch=arm64;; *) fail '当前架构无法准备兼容的数据库归零工具。';; esac
   case "$EXPECTED_OS" in darwin) platform="MacOS-$arch";; linux) platform="Linux-$arch";; esac
   go_bin="$(find_database_reset_go "$platform")" || go_bin=''
-  [ -n "$go_bin" ] || [ -z "${GO_BIN:-}" ] || fail 'GO_BIN 指定的工具不可用或低于 Go 1.24，业务数据保留。'
+  [ -n "$go_bin" ] || [ -z "${GO_BIN:-}" ] || fail 'GO_BIN 指定的工具不可用或低于 Go 1.26，业务数据保留。'
   source="$PROJECT_DIR/代码/项目代码/后端/后端代码"
   RESET_DATABASE_TOOL_DIR="$(mktemp -d "${TMPDIR:-/tmp}/repair-database-reset.XXXXXXXX")" || fail '无法创建私有归零工具目录。'
   if [ -z "$go_bin" ]; then
@@ -276,7 +289,9 @@ prepare_database_reset() {
 }
 
 run_database_reset() {
-  prepare_database_reset || return 0
+  local result=0
+  prepare_database_reset || result=$?
+  case "$result" in 10) return 10 ;; 0) ;; *) return 0 ;; esac
   set -o pipefail
   if [ -z "${ZSH_VERSION:-}" ]; then trap release_operation_lock EXIT; fi
   trap 'exit 130' INT
@@ -319,42 +334,62 @@ execute_database_reset() {
     database_backup="$(database_backup_path)" || fail '已验证的备份无法读取，保留数据。'
     arguments+=(-clear-storage-backup "$database_backup")
   fi
-  WB_TIDB_DSN="$(state_value db_dsn)" WB_REQUIRE_DB_TLS="$(state_value db_tls)" WB_DATA_DIR="$data" WB_KEY_FILE="$key" \
-    "$RESET_DATABASE_BINARY" "${arguments[@]}" >/dev/null 2>&1 || fail '业务快照归零失败，请核对存储状态及已创建的备份。'
+  run_recorded_storage "$RESET_DATABASE_BINARY" "${arguments[@]}" >/dev/null 2>&1 || fail '业务快照归零失败，请核对存储状态及已创建的备份。'
   message '当前实例的业务快照已归零。重新部署可启动服务。'
 }
 
 offer_database_reset_before_deploy() {
-  local entry="$1" answer data key storage=file settings_hash
+  local entry="$1" answer data key storage=postgres settings_hash
   shift
-  reset_database_prompt '部署前是否执行数据库数据归零？直接回车跳过，输入任意字符后回车执行：'
-  IFS= read -r answer || return 130
-  [ -n "$answer" ] || return 0
-  local DEPLOY_STATE_DIR="$RUNTIME_ROOT/deploy-state"
-  if [ ! -e "$DEPLOY_STATE_DIR" ] && [ ! -L "$DEPLOY_STATE_DIR" ]; then
-    printf '%s\n' '当前实例尚未登记部署，跳过数据库归零。'
-    return 0
-  fi
-  [ -f "$DEPLOY_STATE_DIR/settings.tsv" ] && [ ! -L "$DEPLOY_STATE_DIR/settings.tsv" ] || fail '部署原点不完整，保留旧数据。'
-  settings_hash="$(hash_file "$DEPLOY_STATE_DIR/settings.tsv")" || fail '无法读取部署配置摘要。'
-  data="$(deploy_state_path "${WB_DATA_DIR:-$RUNTIME_ROOT/data}")" || fail '数据目录无效。'
-  key="$(deploy_state_path "${WB_KEY_FILE:-$(dirname "$data")/keys/storage.key}")" || fail '密钥路径无效。'
-  [ -z "${WB_TIDB_DSN:-}" ] || storage=tidb
-  [ "$(deploy_state_value data_dir)" = "$data" ] && [ "$(deploy_state_value key_file)" = "$key" ] &&
-    [ "$(deploy_state_value storage)" = "$storage" ] && [ "$(deploy_state_value db_dsn)" = "${WB_TIDB_DSN:-}" ] ||
-    fail '已登记存储和本次部署配置不同，保留旧数据。'
-  WB_RESET_SETTINGS_HASH="$settings_hash" WB_FZF_BIN="${FZF_EXECUTABLE:-${WB_FZF_BIN:-}}" "$entry" "$@"
+  local result
+  while :; do
+    local prompt='部署前是否执行数据库数据归零？直接回车跳过，输入任意字符后回车执行：'
+    if command -v jobs_config_read >/dev/null 2>&1; then
+      jobs_config_read "$prompt" || return $?
+      answer="$JOBS_CONFIG_ANSWER"
+    else
+      reset_database_prompt "$prompt"
+      IFS= read -r answer || return 130
+    fi
+    [ -n "$answer" ] || return 0
+    local DEPLOY_STATE_DIR="$RUNTIME_ROOT/deploy-state"
+    if [ ! -e "$DEPLOY_STATE_DIR" ] && [ ! -L "$DEPLOY_STATE_DIR" ]; then
+      printf '%s\n' '当前实例尚未登记部署，跳过数据库归零。'
+      return 0
+    fi
+    [ -f "$DEPLOY_STATE_DIR/settings.tsv" ] && [ ! -L "$DEPLOY_STATE_DIR/settings.tsv" ] || fail '部署原点不完整，保留旧数据。'
+    settings_hash="$(hash_file "$DEPLOY_STATE_DIR/settings.tsv")" || fail '无法读取部署配置摘要。'
+    data="$(deploy_state_path "${WB_DATA_DIR:-$RUNTIME_ROOT/data}")" || fail '数据目录无效。'
+    key="$(deploy_state_path "${WB_KEY_FILE:-$(dirname "$data")/keys/storage.key}")" || fail '密钥路径无效。'
+    [ "$(deploy_state_value data_dir)" = "$data" ] && [ "$(deploy_state_value key_file)" = "$key" ] &&
+      [ "$(deploy_state_value storage)" = "$storage" ] && [ "$(deploy_state_value db_dsn)" = "${WB_POSTGRES_DSN_FILE:-}" ] ||
+      fail '已登记存储和本次部署配置不同，保留旧数据。'
+    result=0
+    WB_RESET_ALLOW_BACK=1 WB_RESET_SETTINGS_HASH="$settings_hash" WB_FZF_BIN="${FZF_EXECUTABLE:-${WB_FZF_BIN:-}}" "$entry" "$@" || result=$?
+    [ "$result" = 10 ] || return "$result"
+  done
 }
 
 choose_database_reset_before_undeploy() {
-  local answer
+  local answer result
   RESET_BEFORE_UNDEPLOY=0
   DATA_ACTION=retain
-  reset_database_prompt '反部署前是否执行数据库数据归零？直接回车执行，输入任意字符后回车跳过：'
-  IFS= read -r answer || return 130
-  [ -z "$answer" ] || return 0
-  prepare_database_reset || return 130
-  RESET_BEFORE_UNDEPLOY=1
+  while :; do
+    local prompt='反部署前是否执行数据库数据归零？直接回车执行，输入任意字符后回车跳过：'
+    if command -v jobs_config_read >/dev/null 2>&1; then
+      jobs_config_read "$prompt" || return $?
+      answer="$JOBS_CONFIG_ANSWER"
+    else
+      reset_database_prompt "$prompt"
+      IFS= read -r answer || return 130
+    fi
+    [ -z "$answer" ] || return 0
+    result=0
+    WB_RESET_ALLOW_BACK=1 prepare_database_reset || result=$?
+    case "$result" in 10) continue ;; 0) ;; *) return 130 ;; esac
+    RESET_BEFORE_UNDEPLOY=1
+    return 0
+  done
 }
 
 initialize_database_reset_tool() {
