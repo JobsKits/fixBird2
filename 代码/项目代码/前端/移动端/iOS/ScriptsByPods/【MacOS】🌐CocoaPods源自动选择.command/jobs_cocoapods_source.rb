@@ -10,7 +10,8 @@ require 'tmpdir'
 module JobsCocoaPodsSource
   CDN_URL = 'https://cdn.cocoapods.org/'.freeze
   GIT_URL = 'https://github.com/CocoaPods/Specs.git'.freeze
-  SOURCE_URLS = [CDN_URL, GIT_URL].freeze
+  TUNA_URL = 'https://mirrors.tuna.tsinghua.edu.cn/git/CocoaPods/Specs.git'.freeze
+  SOURCE_URLS = [CDN_URL, GIT_URL, TUNA_URL].freeze
   SCRIPT_NAME = '【MacOS】🌐CocoaPods源自动选择.command'.freeze
   DEFAULT_PROBE_TIMEOUT = 8
   DEFAULT_CONNECT_TIMEOUT = 2
@@ -73,9 +74,13 @@ module JobsCocoaPodsSource
 
     timeout = normalized_timeout('JOBS_SPECS_PROBE_TIMEOUT', DEFAULT_PROBE_TIMEOUT)
     connect_timeout = normalized_timeout('JOBS_SPECS_CONNECT_TIMEOUT', DEFAULT_CONNECT_TIMEOUT)
+    # 未传出口时由选源脚本限时判断。本地登记不能覆盖已知的非大陆或未知出口。
+    region = ENV.fetch('JOBS_DOWNLOAD_REGION', '').upcase
+    tuna_ready = mode == 'auto' && (region.empty? || region == 'CN') && cached_tuna_source?(sample_path(lockfile))
     environment = {
       'JOBS_SPECS_SOURCE' => mode,
       'JOBS_SPECS_SAMPLE_PATH' => sample_path(lockfile),
+      'JOBS_SPECS_TUNA_READY' => tuna_ready ? '1' : '0',
       'JOBS_SPECS_FALLBACK_URL' => fallback_url,
       'JOBS_SPECS_LOG_PATH' => log_path,
       'JOBS_SPECS_PROBE_TIMEOUT' => timeout.to_s,
@@ -83,7 +88,8 @@ module JobsCocoaPodsSource
     }
     output, successful, timed_out = run_selector(environment, script_path, project_root, timeout * 2 + 5)
     selected_url = output.strip
-    if successful && SOURCE_URLS.include?(selected_url) && (!forced_url || selected_url == forced_url)
+    allowed = selected_url != TUNA_URL || environment['JOBS_SPECS_TUNA_READY'] == '1'
+    if successful && allowed && SOURCE_URLS.include?(selected_url) && (!forced_url || selected_url == forced_url)
       selected_url
     else
       reason = if timed_out
@@ -121,6 +127,7 @@ module JobsCocoaPodsSource
     value = value.sub(/\.git\z/, '')
     %w[
       https://github.com/cocoapods/specs
+      https://mirrors.tuna.tsinghua.edu.cn/git/cocoapods/specs
       http://github.com/cocoapods/specs
       git://github.com/cocoapods/specs
       git@github.com:cocoapods/specs
@@ -161,14 +168,23 @@ module JobsCocoaPodsSource
     CDN_URL
   end
 
+  # 仅复用已经登记且有同名同版本 podspec 的清华镜像，不为探测克隆整个 Specs。
+  def cached_tuna_source?(relative_path)
+    cached_git_source_usable?(relative_path, TUNA_URL)
+  rescue StandardError
+    false
+  end
+
   # 只读本地源目录和采样文件，不触发 git fetch 或仓库初始化。
-  def cached_git_source_usable?(relative_path)
+  def cached_git_source_usable?(relative_path, source_url = GIT_URL)
     return false unless defined?(Pod::Config) && relative_path
     return false if relative_path.include?('..')
     return false unless relative_path.match?(%r{\ASpecs/[0-9a-f]/[0-9a-f]/[0-9a-f]/([A-Za-z0-9_.+-]+)/[A-Za-z0-9_.+-]+/\1\.podspec\.json\z})
 
     Pod::Config.instance.sources_manager.all.any? do |source|
       next false unless git_source?(source.url)
+      mirror = source.url.to_s.downcase.sub(%r{/+\z}, '') == TUNA_URL.downcase
+      next false unless mirror == (source_url == TUNA_URL)
 
       repository = source.repo.to_s
       next false unless File.exist?(File.join(repository, '.git'))

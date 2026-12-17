@@ -1,6 +1,8 @@
 # 啄木鸟维修平台 · MacOS 原生桌面端
 
-![啄木鸟维修平台](../../../../../icon.png)
+![Platform MacOS](https://img.shields.io/badge/platform-MacOS-2563eb)
+
+![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
 <!-- jobs-toc:start -->
 <!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
@@ -18,6 +20,8 @@
 ---
 
 ## 🔥 <span id="前言">前言</span>
+
+<img src="../../../../../icon.png" width="72" alt="啄木鸟维修平台">
 
 [**MacOS**](https://www.apple.com/macos/) 桌面界面由 [**SwiftUI**](https://developer.apple.com/xcode/swiftui/) 原生构建。控件、窗口、列表、日期、主题及手写签名均在本机运行，直接请求现有 API。与 iOS 共用 Jobs 自有 Foundation 业务模型、响应校验、权限、请求键及独立合成演示，Mac 网络适配使用原生 URLSession；不依赖 iOS 私库或网页容器。
 

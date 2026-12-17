@@ -1,5 +1,7 @@
 # <span id="前言">啄木鸟维修平台 · Go 服务端</span>
 
+![Language Go](https://img.shields.io/badge/language-Go-0f766e) ![Type Backend](https://img.shields.io/badge/type-Backend-475569)
+
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
 <!-- jobs-toc:start -->

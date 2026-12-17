@@ -1,10 +1,14 @@
 # <span id="前言">`JobsSwiftDebugTools`</span>
 
-> 中文架构入口：[架构脉络与关键设计](#jobs-architecture)。
+![Language Swift](https://img.shields.io/badge/language-Swift-0f766e) ![Type Debug Tools](https://img.shields.io/badge/type-Debug%20Tools-475569)
 
-![Jobs倾情奉献](https://picsum.photos/1500/400 "Jobs出品，必属精品")
+![Jobs出品，必属精品](https://picsum.photos/1500/400)
+
+[toc]
 
 ## 一、介绍 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+> 中文架构入口：[架构脉络与关键设计](#jobs-architecture)。
 
 * 用**Toast**的方式来<font color=red>检验目标 **`UIViewController`** 是否释放</font>
 

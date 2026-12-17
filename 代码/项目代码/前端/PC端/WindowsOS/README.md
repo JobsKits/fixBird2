@@ -1,6 +1,8 @@
 # 啄木鸟维修平台 · WindowsOS 原生桌面端
 
-![啄木鸟维修平台](../../../../../icon.png)
+![Platform Windows](https://img.shields.io/badge/platform-Windows-2563eb)
+
+![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
 <!-- jobs-toc:start -->
 <!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
@@ -18,6 +20,8 @@
 ---
 
 ## 🔥 <span id="前言">前言</span>
+
+<img src="../../../../../icon.png" width="72" alt="啄木鸟维修平台">
 
 [**Windows**](https://www.microsoft.com/windows) 桌面界面由 [**C#**](https://learn.microsoft.com/dotnet/csharp/)／[**WPF**](https://learn.microsoft.com/dotnet/desktop/wpf/) 原生构建。原生窗口、列表、表单、日期及InkCanvas手写签署直接调用工作台 API。与 Mac 端仅共享业务元数据、十语文案和合成夹具，两端分别实现原生界面。
 

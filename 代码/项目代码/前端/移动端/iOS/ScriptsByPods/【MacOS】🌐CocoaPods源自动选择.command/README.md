@@ -27,6 +27,8 @@
 
 本项目的 Podfile 会先调用独立的 [CocoaPods 网络适配包](<../【MacOS】🌐CocoaPods网络适配.command/README.md>)，测试当前链路及机器上已启用的系统代理，再进入本包的 Specs 测试；本包继承同一安装进程的环境。网络适配包还针对已核验的 `AMPopTip 4.12.0` 提供官方源码归档回退。该源码层能力与 Specs 选源分开处理，不会为本项目新增任何依赖。
 
+自动选源时，大陆出口优先使用本机已登记且样本匹配的[清华 Specs 镜像](https://mirrors.tuna.tsinghua.edu.cn/help/CocoaPods/)和可用 CDN。境外和地区未知时，只比较官方 CDN 与 GitHub。即使官方超时或不可用，也不会自动探测本机已登记的大陆镜像。指定 `cdn` 或 `git` 时保持指定源。地区探测最多 3 秒，仅从 Cloudflare trace 读取地区码。清华镜像仅在已缓存指定版本的有效 podspec 且远端 HEAD 可用时参与，GitHub HEAD 同时可核验却不一致时跳过镜像。不会主动添加镜像仓库。
+
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、目录与挂载 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 | 文件 | 职责 |
@@ -50,10 +52,10 @@
 
 | 测试结果 | 自动选择 |
 | --- | --- |
-| 仅一条线路可用 | 选择可用线路。 |
-| 两条线路均可用，Git podspec GET 耗时比 CDN 少超过 15% | 选择 Git Specs。 |
+| 仅一条官方线路可用且无合格镜像 | 选择可用线路。 |
+| 地区优先规则未命中且两条官方线路均可用，Git podspec GET 耗时比 CDN 少超过 15% | 选择 Git Specs。 |
 | 两条线路均可用，耗时差异在 15% 内或 CDN 更快 | 选择 CDN。 |
-| 两条线路均失败 | 原锁文件使用 Git 且本地 Git Specs 缓存含有效样本时回用 Git，否则回退 CDN；日志明确说明没有通过网络测试。 |
+| 两条官方线路和合格镜像均失败 | 原锁文件使用 Git 且本地 Git Specs 缓存含有效样本时回用 Git，否则回退 CDN；日志明确说明没有通过网络测试。 |
 
 两条候选线路并行测试，每条线路的完整测试受同一超时限制，Git 的 GET 与 `ls-remote` 共用这段时间。响应必须是完整 JSON，且 Pod 名称、版本与样本一致；空响应、HTML 和其它普通 JSON 不计为可用。
 

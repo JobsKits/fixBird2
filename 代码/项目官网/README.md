@@ -1,5 +1,7 @@
 # 啄木鸟维修平台 · 项目官网
 
+![Platform Web](https://img.shields.io/badge/platform-Web-2563eb) ![Type Website](https://img.shields.io/badge/type-Website-475569)
+
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
 <!-- jobs-toc:start -->

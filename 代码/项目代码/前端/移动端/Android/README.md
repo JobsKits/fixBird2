@@ -1,5 +1,7 @@
 # Android 客户端
 
+![Platform Android](https://img.shields.io/badge/platform-Android-2563eb)
+
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
 <!-- jobs-toc:start -->

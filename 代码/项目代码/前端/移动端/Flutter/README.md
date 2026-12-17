@@ -1,6 +1,8 @@
 # <span id="前言">啄木鸟维修平台 · Flutter 用户端</span>
 
-![啄木鸟维修平台](../../共享组件/Flutter/assets/RepairLogo.png)
+![Framework Flutter](https://img.shields.io/badge/framework-Flutter-6355b9) ![Language Dart](https://img.shields.io/badge/language-Dart-0f766e)
+
+![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
 <!-- jobs-toc:start -->
 <!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
@@ -16,6 +18,8 @@
 <!-- jobs-toc:end -->
 
 ## 一、<span id="section-1">普通使用者先看这里</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+<img src="../../共享组件/Flutter/assets/RepairLogo.png" width="72" alt="啄木鸟维修平台">
 
 这个版本面向物业客户与工程师，和 iOS 原生客户端连接同一套 V3.8 服务。无需理解代码，先运行 [MacOS 部署入口](../../../../../部署/MacOS/部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command)，再打开其显示的地址。Flutter 用户端入口为该地址后面的 `/client-flutter/`，管理端为 `/admin-flutter/`。首次使用先由维护者按下节生成网页包；未生成时页面会明确提示。
 

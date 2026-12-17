@@ -29,7 +29,9 @@
 
 `prepare_dependency_resolver`、`resolve_latest_asset`、`resolve_latest_tool`、`tool_version`、`tool_at_least` 负责官方latest稳定版与多缓存语义择新；`download_verified` 对临时网络错误持续退避。`run_dependency_command`、`dependency_command_worker`、`cleanup_dependency_commands` 管理本轮短作业及取消回收。`prepare_module_copy`、`check_business_dependencies`、`check_module_updates` 通过外部 `module.mod/module.sum` 报告业务更新，构建保留readonly；`configure_go_module_source` 保留显式模块源与私库策略。
 
-本地部署子菜单首项为 Web 调试 Tunnel，本机／模拟器与同网真机各有独立选项，三个本地模式均使用运行目录中的调试 CA 签发回环 HTTPS 证书。局域网模式额外使用确认的私有 IPv4；公网穿透客户端验证回环 HTTPS 源站。终端公布经严格健康检查的手机基址，扫码页只收录局域网或公网地址。服务器模式用回环 HTTP 作为正式 HTTPS 代理的内部上游。`open_deployment_website` 在部署机默认信任链验证通过后自动打开 HTTPS 官网，首次使用调试 CA 时保留手动入口。构建和等待显示已用时间，退出回收会话进程与服务密钥。
+本地部署子菜单首项为 Web 调试 Tunnel，本机／模拟器与同网真机各有独立选项，三个本地模式均使用运行目录中的调试 CA 签发回环 HTTPS 证书。局域网模式额外使用确认的私有 IPv4；公网穿透客户端验证回环 HTTPS 源站。终端公布经严格健康检查的手机基址，扫码页只收录局域网或公网地址。服务器模式用回环 HTTP 作为正式 HTTPS 代理的内部上游。`open_deployment_website` 在部署机默认信任链验证通过后自动打开 HTTPS 官网，首次使用调试 CA 时保留手动入口。退出时回收会话进程与服务密钥。
+
+`start_deploy_stage_timer` 在终端原行刷新用时和进度，`deploy_stage_output` 合并归档采样，`stop_deploy_stage_timer` 清行并回收计时进程。关窗提醒每轮只显示一次。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、生命周期与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 

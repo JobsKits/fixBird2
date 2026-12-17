@@ -1,6 +1,8 @@
 # <span id="前言">啄木鸟维修平台 · Flutter 管理工作台</span>
 
-![啄木鸟维修平台](../../共享组件/Flutter/assets/RepairLogo.png)
+![Framework Flutter](https://img.shields.io/badge/framework-Flutter-6355b9) ![Language Dart](https://img.shields.io/badge/language-Dart-0f766e)
+
+![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
 <!-- jobs-toc:start -->
 <!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
@@ -15,6 +17,8 @@
 <!-- jobs-toc:end -->
 
 ## 一、<span id="section-1">不懂代码怎么开始</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+<img src="../../共享组件/Flutter/assets/RepairLogo.png" width="72" alt="啄木鸟维修平台">
 
 先运行 [MacOS 部署入口](../../../../../部署/MacOS/部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command)，再在浏览器打开显示地址的 `/admin-flutter/`。普通 Web 管理端入口为 `/admin/`。两套管理端使用同一份页面规范：概览、工单、库存借还、采购、设置；桌面侧栏，手机横向导航，页面字段与办理动作一致。首次需要维护者生成下面的网页包。
 

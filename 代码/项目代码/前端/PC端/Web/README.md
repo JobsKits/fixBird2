@@ -1,5 +1,7 @@
 # <span id="前言">Web 维修协同工作台</span>
 
+![Platform Web](https://img.shields.io/badge/platform-Web-2563eb)
+
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
 <!-- jobs-toc:start -->

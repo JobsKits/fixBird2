@@ -445,7 +445,7 @@ if [[ -n "${WB_TEST_BROWSER:-}" ]]; then
     cat > "$WB_TEST_CASE/menu-input.$count"
     action="$(sed -n "${count}p" "$WB_TEST_CASE/menu-actions")"
     case "$action" in
-      public|public-admin|public-website|local|local-admin|local-website|pause)
+      public|public-admin|public-website|local|local-admin|local-website|result)
         row="$(awk -F '\t' -v action="$action" '$1==action{print;exit}' "$WB_TEST_CASE/menu-input.$count")"
         [[ -n "$row" ]] || return 41
         printf '\n%s\n' "$row";;
@@ -467,6 +467,8 @@ if [[ -n "${WB_TEST_BROWSER:-}" ]]; then
   initialize_runtime
   deploy_state_initialize existing
   WB_ADDR=127.0.0.1:18098
+  # 仅验证菜单地址，模拟普通健康响应，避免按本机控制台状态附加演示登录片段。
+  printf '%s\n' '{"status":"ok"}' > "$RUN_DIR/health.json"
   DEPLOY_MODE="$WB_TEST_DEPLOY_MODE"
   FZF_EXECUTABLE=fixture_fzf
   run_session_child backend /bin/sleep 300 &
@@ -528,6 +530,15 @@ if [[ "${WB_TEST_HEALTH:-0}" = 1 ]]; then
   printf '%s\n' "$API_PID" > "$WB_TEST_CASE/backend-pid"
   exit 0
 fi
+# 只记录传给 curl 的样本地址。海外样本故意低速，确保不会追加大陆源。
+curl() {
+  printf '%s\n' "${argv[-1]}" >> "$WB_TEST_CASE/module-probes"
+  case "$JOBS_DOWNLOAD_REGION" in
+    CN) printf 'v0.3.0\n200 24000 260000 0.25\n' ;;
+    unknown) return 28 ;;
+    *) printf 'v0.3.0\n200 24000 12000 2.00\n' ;;
+  esac
+}
 wb_before_proxy_set="${GOPROXY+x}"
 wb_before_proxy="${GOPROXY-}"
 cd / || exit 96
@@ -573,7 +584,7 @@ printf '%s\n' "$$" >> "$WB_TEST_CASE/menu-pids"
 cat > "$WB_TEST_CASE/menu-input.$count"
 action="$(sed -n "${count}p" "$WB_TEST_CASE/menu-actions")"
 case "$action" in
-  public|public-admin|public-website|local|local-admin|local-website|pause)
+  public|public-admin|public-website|local|local-admin|local-website|result)
     row="$(awk -F '\t' -v action="$action" '$1==action{print;exit}' "$WB_TEST_CASE/menu-input.$count")"
     [[ -n "$row" ]] || exit 41
     printf '\n%s\n' "$row";;
@@ -613,7 +624,7 @@ run_case() {
   printf '%s\n' OLD_EXECUTABLE > "$case_dir/runtime/workbench"
   cp "$case_dir/runtime/workbench" "$case_dir/old-binary"
   goenv="$case_dir/go-env"
-  case_env=(env -u GOPROXY "GOENV=$goenv")
+  case_env=(env -u GOPROXY "GOENV=$goenv" "JOBS_DOWNLOAD_REGION=${8:-CN}")
   case "$mode" in
     env-custom) effective='https://modules.example.invalid'; case_env+=("GOPROXY=$effective");;
     env-empty) case_env+=('GOPROXY=');;
@@ -636,6 +647,11 @@ run_case() {
     case_failed=1
   fi
   [[ "$result" = "$expected_result" ]] || { test_log "  预期退出码$expected_result，实际$result"; case_failed=1; }
+  case "$mode:${8:-CN}" in
+    default:CN|goenv-off:CN) expect_line 'https://goproxy.cn/golang.org/x/text/@v/list' "$case_dir/module-probes" || case_failed=1 ;;
+    default:*) [[ "$(< "$case_dir/module-probes")" == 'https://proxy.golang.org/golang.org/x/text/@v/list' ]] || case_failed=1 ;;
+    *) [[ ! -s "$case_dir/module-probes" ]] || case_failed=1 ;;
+  esac
   expect_line "GOPROXY_SET=$expected_set" "$case_dir/build-environment" || case_failed=1
   expect_line "GOPROXY=$expected_proxy" "$case_dir/build-environment" || case_failed=1
   expect_line 'GOSUMDB=sum.golang.org' "$case_dir/build-environment" || case_failed=1
@@ -746,12 +762,12 @@ run_browser_case() {
   cp "$TEST_OPEN" "$case_dir/bin/open" || exit 1
   case "$mode" in
     url-selection|open-failure)
-      printf '%s\n' public local local-admin public-admin public-website local-website pause > "$case_dir/menu-actions"
+      printf '%s\n' public local local-admin public-admin public-website local-website result > "$case_dir/menu-actions"
       expected_urls=('https://fixture-repair.trycloudflare.com' 'https://127.0.0.1:18098/' 'https://127.0.0.1:18098/admin/' 'https://fixture-repair.trycloudflare.com/admin/' 'https://fixture-repair.trycloudflare.com/website/' 'https://127.0.0.1:18098/website/')
       expected_menus=7;;
     server-local)
       deploy_mode=server
-      printf '%s\n' local pause > "$case_dir/menu-actions"
+      printf '%s\n' local result > "$case_dir/menu-actions"
       expected_urls=('http://127.0.0.1:18098/')
       expected_menus=2;;
     escape|tunnel-unhealthy) printf '%s\n' esc > "$case_dir/menu-actions";;
@@ -773,7 +789,7 @@ run_browser_case() {
       ctrl-c)
         kill -0 "$runner" 2>/dev/null || { ready=1; break; };;
       *)
-        grep -Fq '网页菜单已收起' "$case_dir/console.log" 2>/dev/null && { ready=1; break; };;
+        grep -Fq '服务运行中。按回车重新打开运行菜单' "$case_dir/console.log" 2>/dev/null && { ready=1; break; };;
     esac
     kill -0 "$runner" 2>/dev/null || break
     /bin/sleep 0.05
@@ -847,15 +863,15 @@ run_browser_case() {
     grep -Fq '已交给默认浏览器打开：https://127.0.0.1:18098/' "$case_dir/console.log" || case_failed=1
   fi
   if [[ "$mode" = tunnel-unhealthy ]]; then
-    printf '%s\n' local local-admin local-website trust pause > "$case_dir/expected-actions"
+    printf '%s\n' result local local-admin local-website trust > "$case_dir/expected-actions"
     [[ ! -e "$case_dir/auto-open-urls" ]] || case_failed=1
     grep -Fq '公网穿透不可用' "$case_dir/console.log" || case_failed=1
   elif [[ "$deploy_mode" = local ]]; then
-    printf '%s\n' public public-admin public-website local local-admin local-website trust pause > "$case_dir/expected-actions"
+    printf '%s\n' result public public-admin public-website local local-admin local-website trust > "$case_dir/expected-actions"
     expect_line 'https://fixture-repair.trycloudflare.com/website/' "$case_dir/auto-open-urls" || case_failed=1
     if [[ "$mode" != tunnel-exit ]] && grep -Fq '在钥匙串信任' "$case_dir/console.log"; then case_failed=1; fi
   else
-    printf '%s\n' local local-admin pause > "$case_dir/expected-actions"
+    printf '%s\n' result local local-admin > "$case_dir/expected-actions"
   fi
   if [[ -f "$case_dir/menu-input.1" ]]; then
     awk -F '\t' '{print $1}' "$case_dir/menu-input.1" > "$case_dir/actual-actions"
@@ -891,6 +907,8 @@ run_browser_case() {
 run_suite() {
   local fallback='https://goproxy.cn|https://proxy.golang.org|direct'
   run_case default-source default "$fallback" x 0
+  run_case overseas-slow default 'https://proxy.golang.org|direct' x 0 0 0 US
+  run_case region-unknown default '' '' 0 0 0 unknown
   run_case environment-custom env-custom https://modules.example.invalid x 0
   run_case environment-empty env-empty '' x 0
   run_case environment-off env-off off x 0

@@ -3,6 +3,7 @@
 # - 核心用途：用 fzf 选择仅本机、Wi-Fi 真机联调、内网穿透或服务器部署。
 # - 外网访问：本地模式回车确认后生成公开演示链接，无需邮箱或确认词；显示前台与管理后台网页二维码，仅用合成数据。
 # - 影响范围：缺失公共工具下载到机器环境；运行资料留在本项目独立用户目录；不注册服务、不改全局PATH或防火墙。
+# - 显示：阶段耗时在交互终端原行刷新，行尾旋转。关窗提醒只在确认后显示一次。
 # - 运行提示：先回车确认再选择模式；Esc取消；Ctrl+C停止本次子进程并保留数据。
 
 # >>> Jobs terminal style protection v1 >>>
@@ -479,7 +480,7 @@ jobs_url_format() {
         urlActive = urlActive token
       }
     }
-    # 用可见字符位置映射原 SGR，URL 内已有样式也会重新覆为绿下划线。
+    # 按可见字符映射 SGR，下载出口链接用蓝下划线，其余链接用绿下划线。
     function urlRender(value, output, visible, rest, key, at, size, token, idx, offset, url, inURL) {
       value = urlClean(value, color)
       if (!color) return value
@@ -496,18 +497,31 @@ jobs_url_format() {
       visible = visible rest; rest = visible; offset = 0
       while (match(rest, urlPattern)) {
         at = RSTART; size = RLENGTH; url = urlTrim(substr(rest, at, size))
-        urlStarts[offset + at] = 1; urlEnds[offset + at + length(url) - 1] = 1
+        urlStarts[offset + at] = (substr(visible, 1, offset + at - 1) ~ /下载出口 [^[:space:]]+ · $/ ? "[34;4m" : "[32;4m")
+        urlEnds[offset + at + length(url) - 1] = 1
         offset += at + length(url) - 1; rest = substr(visible, offset + 1)
+      }
+      for (key in exitStarts) delete exitStarts[key]
+      for (key in exitEnds) delete exitEnds[key]
+      rest = visible; offset = 0
+      while (match(rest, /(退出码|退出状态码|[Ee]xit [Cc]ode|命令返回)[[:space:]:=：为]*-?[0-9]+/)) {
+        at = RSTART; size = RLENGTH; token = substr(rest, at, size)
+        match(token, /-?[0-9]+$/); token = substr(token, RSTART)
+        offset += at + size - 1
+        exitStarts[offset - length(token) + 1] = (token + 0 == 0 ? "[1;32m" : "[1;31m")
+        exitEnds[offset] = 1; rest = substr(visible, offset + 1)
       }
       output = ""; inURL = 0
       for (idx = 1; idx <= length(visible) + 1; idx++) {
         if (idx in urlStyles) {
           token = urlStyles[idx]; output = output token; urlTrack(token)
-          if (inURL) output = output esc "[32;4m"
+          if (inURL) output = output esc inURL
         }
         if (idx > length(visible)) break
-        if (idx in urlStarts) { output = output esc "[32;4m"; inURL = 1 }
+        if (idx in urlStarts) { inURL = urlStarts[idx]; output = output esc inURL }
+        if (!inURL && idx in exitStarts) output = output esc exitStarts[idx]
         output = output substr(visible, idx, 1)
+        if (!inURL && idx in exitEnds) output = output esc "[0m" urlActive
         if (idx in urlEnds) { output = output esc "[0m" urlActive; inURL = 0 }
       }
       return output
@@ -553,6 +567,7 @@ PLATFORM_LABEL=""
 SCRIPT_PATH=""
 LOG_FILE=""
 DEPLOY_STAGE_PID=""
+DEPLOY_STAGE_INFO=""
 DEPLOY_STARTED=""
 CHECK_MODE=0
 PLAN_MODE=0
@@ -649,7 +664,6 @@ show_script_intro_and_wait() {
   display_line '0;34' '6、↑/↓选择、回车确认，Esc／空选取消；访问范围确认后自动停止同项目旧实例，再启动新版。'
   display_line '0;34' '7、健康通过后显示本次网页与调试地址和离线二维码；Ctrl+C停止本次服务，保留数据。'
   display_line '0;34' '   网页菜单Esc仅收起，服务继续；回到终端按回车再次选择。'
-  display_line '1;31' '关闭此运行终端，服务将结束'
   display_line '0;34' "日志：$LOG_FILE（正常确认后才创建）；--check／--plan不写日志。"
   if [ "$CHECK_MODE" = 1 ] || [ "$PLAN_MODE" = 1 ]; then return 0; fi
   [ -t 0 ] && [ -t 1 ] || { printf '%s\n' '没有交互终端；正常部署必须在终端使用fzf。只读审阅用--check或--plan。' >&2; exit 1; }
@@ -677,37 +691,105 @@ parse_options() {
 display_line() {
   printf '\033[%sm%s\033[0m\n' "$1" "$2" | jobs_url_format "$OUTPUT_COLOR" 1
 }
-# 向正常运行日志追加必要诊断，不输出凭据或完整环境。
+# 进度只写终端。普通消息一次写完整行，先清除同一行的上一帧。
 log_message() {
-  local log_file=''
+  local log_file='' line
   if [ -n "$RUN_DIR" ]; then log_file="$LOG_FILE"; fi
-  printf '\033[%sm%s\033[0m\n' "$1" "$2" | jobs_url_format "$OUTPUT_COLOR" 1 "$log_file"
+  if [ -n "$DEPLOY_STAGE_PID" ] && [ -t 1 ]; then
+    line="$(printf '\033[%sm%s\033[0m\n' "$1" "$2" | jobs_url_format "$OUTPUT_COLOR" 1 "$log_file")" || return 1
+    printf '\r\033[2K%s\n' "$line"
+  else
+    printf '\033[%sm%s\033[0m\n' "$1" "$2" | jobs_url_format "$OUTPUT_COLOR" 1 "$log_file"
+  fi
 }
-# 计时只在实际部署阶段运行，菜单与确认期间保持终端安静。
+# 外部工具的正常输出逐行保留，归档采样只在结束后记最后一个真实值。
+deploy_stage_output() {
+  local row snapshot=''
+  while IFS= read -r row || [ -n "$row" ]; do
+    case "$row" in
+      '后端依赖｜归档已缓存 '*)
+        snapshot="$row"
+        if [ -n "$DEPLOY_STAGE_INFO" ]; then
+          printf '%s\n' "模块 ${row%已用 *}" > "$DEPLOY_STAGE_INFO" || return 1
+        fi
+        continue ;;
+    esac
+    if [ -n "$snapshot" ]; then
+      [ -z "$DEPLOY_STAGE_INFO" ] || : > "$DEPLOY_STAGE_INFO"
+      printf '%s\n' "$snapshot" >> "$LOG_FILE" || return 1
+      snapshot=''
+    fi
+    printf '%s\n' "$row" >> "$LOG_FILE" || return 1
+    if [ -n "$DEPLOY_STAGE_PID" ] && [ -t 1 ]; then
+      printf '\r\033[2K%s\n' "$row" || return 1
+    else
+      printf '%s\n' "$row" || return 1
+    fi
+  done
+  if [ -n "$snapshot" ]; then printf '%s\n' "$snapshot" >> "$LOG_FILE" || return 1; fi
+  return 0
+}
+# 独立计时，阻塞的网络请求也能刷新。窄窗口按字节上界退到短文案，避免覆盖下一行。
+start_deploy_stage_timer() {
+  local stage="$1" start="$2"
+  [ -z "$DEPLOY_STAGE_PID" ] && [ "$OUTPUT_COLOR" = 1 ] && [ -t 1 ] && jobs_prompt_color_ready || return 0
+  DEPLOY_STAGE_INFO="$(mktemp "$RUN_DIR/active-progress.XXXXXXXX")" || return 0
+  (
+    trap - EXIT
+    local pulse='' tick=0 spin line detail file size elapsed width LC_ALL=C
+    trap 'if [ -n "$pulse" ]; then kill "$pulse" 2>/dev/null; wait "$pulse" 2>/dev/null; fi; exit 0' TERM INT HUP
+    while kill -0 "$$" 2>/dev/null; do
+      sleep 0.2 &
+      pulse=$!
+      wait "$pulse" || exit 0
+      pulse=''
+      kill -0 "$$" 2>/dev/null || exit 0
+      case $((tick % 4)) in 0) spin='|';; 1) spin='/';; 2) spin='-';; 3) spin='\';; esac
+      tick=$((tick + 1))
+      width="$(stty size 2>/dev/null <&8)" || width=''
+      width="${width##* }"
+      case "$width" in ''|0|*[!0-9]*) width="${COLUMNS:-80}";; esac
+      case "$width" in ''|0|*[!0-9]*) width=80;; esac
+      elapsed=$((SECONDS - start))
+      detail=''
+      if [ -s "$DEPLOY_STAGE_INFO" ] && IFS= read -r detail < "$DEPLOY_STAGE_INFO"; then
+        case "$detail" in
+          '下载 '*)
+            file="${detail#下载 }"
+            detail=''
+            if [ -f "$file" ] && [ ! -L "$file" ]; then
+              size="$(wc -c < "$file" 2>/dev/null)" || size=''
+              case "${size// /}" in ''|*[!0-9]*) ;; *) detail="${size// /} B";; esac
+            fi ;;
+          '模块 '*) detail="${detail#模块 后端依赖｜归档已缓存 }"; detail="${detail%，}";;
+          *) detail='';;
+        esac
+      fi
+      line="进行中｜$stage${detail:+｜$detail}｜已用 $elapsed 秒 $spin"
+      if [ "${#line}" -ge "$width" ]; then line="$stage${detail:+ $detail} ${elapsed}s $spin"; fi
+      if [ "${#line}" -ge "$width" ]; then line="${detail:+$detail }${elapsed}s $spin"; fi
+      if [ "${#line}" -ge "$width" ]; then line="${elapsed}s $spin"; fi
+      if [ "${#line}" -ge "$width" ]; then line="$spin"; fi
+      [ "$width" -gt 1 ] && printf '\r\033[2K%s' "$line"
+    done
+  ) 8>&1 &
+  DEPLOY_STAGE_PID=$!
+}
 stop_deploy_stage_timer() {
   if [ -n "$DEPLOY_STAGE_PID" ]; then
     kill -TERM "$DEPLOY_STAGE_PID" 2>/dev/null || true
     wait "$DEPLOY_STAGE_PID" 2>/dev/null || true
     DEPLOY_STAGE_PID=''
+    if [ -t 1 ]; then printf '\r\033[2K'; fi
+    rm -f -- "$DEPLOY_STAGE_INFO"
+    DEPLOY_STAGE_INFO=''
   fi
 }
 run_deploy_stage() {
   local name="$1" started="$SECONDS" result
   shift
   log_message '1;36' "开始｜${name}；Ctrl+C 取消本轮。"
-  (
-    trap - EXIT
-    local pulse=''
-    trap '[ -z "$pulse" ] || kill "$pulse" 2>/dev/null; exit 0' TERM INT HUP
-    while kill -0 "$$" 2>/dev/null; do
-      sleep 5 &
-      pulse=$!
-      wait "$pulse" || exit 0
-      kill -0 "$$" 2>/dev/null || exit 0
-      log_message '0;36' "进行中｜${name}｜已用 $((SECONDS - started)) 秒；Ctrl+C 取消。"
-    done
-  ) &
-  DEPLOY_STAGE_PID=$!
+  start_deploy_stage_timer "$name" "$started"
   "$@"
   result=$?
   stop_deploy_stage_timer
@@ -824,20 +906,110 @@ hash_file() {
   elif command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}';
   else fail '缺少系统SHA256工具，不能跳过下载校验。'; fi
 }
+# 仅解析公网出口地区，不输出或保存 IP。
+jobs_download_region() {
+  local trace code=0
+  JOBS_ROUTE_REGION="${JOBS_DOWNLOAD_REGION:-}"
+  if [ -z "$JOBS_ROUTE_REGION" ]; then
+    trace="$(curl -q -fsS --proto '=https' --connect-timeout 2 --max-time 3 --max-filesize 4096 \
+      https://www.cloudflare.com/cdn-cgi/trace 2>/dev/null)" || code=$?
+    [ "$code" -lt 128 ] || return "$code"
+    if [ "$code" -eq 0 ]; then
+      JOBS_ROUTE_REGION="$(printf '%s\n' "$trace" | LC_ALL=C awk '/^loc=/{n++; if ($0 ~ /^loc=[A-Z][A-Z]$/) c=substr($0,5)} END{if (n==1) print c}')"
+    fi
+  fi
+  case "$JOBS_ROUTE_REGION" in
+    CN|cn) JOBS_ROUTE_REGION=CN ;;
+    XX|T1|'') JOBS_ROUTE_REGION=unknown ;;
+    [A-Z][A-Z]|overseas|OVERSEAS) JOBS_ROUTE_REGION=overseas ;;
+    *) JOBS_ROUTE_REGION=unknown ;;
+  esac
+}
+jobs_download_route_notice() {
+  if [ -n "$2" ] && [ -t 2 ] && jobs_prompt_color_ready; then
+    printf '下载出口 %s · \033[34;4m%s\033[0m\n' "$1" "$2" >&2
+  else
+    printf '下载出口 %s · %s\n' "$1" "${2:-未取得有效样本，沿用原配置}" >&2
+  fi
+}
+# 只查询公网出口地区。包索引做小流量传输探测，失败不重放安装命令。
+jobs_package_source() {
+  local official="$1" mirror="$2" probe="$3" region
+  local origin rate best=0 code
+  JOBS_PACKAGE_SOURCE=''
+  command -v curl >/dev/null 2>&1 || return 0
+  jobs_download_region || return $?
+  region="$JOBS_ROUTE_REGION"
+  case "$region" in CN) set -- "$mirror" "$official" ;; *) set -- "$official" ;; esac
+  for origin in "$@"; do
+    code=0
+    rate="$( { curl -q -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 2 --max-time 4 \
+      --max-filesize 1048576 --speed-limit 32768 --speed-time 3 \
+      --write-out '\n%{http_code} %{size_download} %{speed_download} %{time_starttransfer}\n' \
+      "$origin/$probe" 2>/dev/null || printf '\nFAILED %s\n' "$?"; } | LC_ALL=C awk '
+        /"name"[[:space:]]*:/ || /<a [^>]*href=.*(whl|tar\.gz)/ || /^v[0-9]+\.[0-9]+\.[0-9]+/ {valid=1}
+        END{if ($1=="FAILED") exit $2; if (valid && $1==200 && $2>0 && $3>0) print int(($2<16384 && $4<1) ? 65536 : $3)}')" || code=$?
+    [ "$code" -lt 128 ] || return "$code"
+    [ "$code" -eq 0 ] || continue
+    case "$rate" in ''|*[!0-9]*) continue ;; esac
+    if [ "$rate" -gt "$best" ]; then best="$rate"; JOBS_PACKAGE_SOURCE="$origin"; fi
+    if [ "$rate" -ge 32768 ]; then break; fi
+  done
+  jobs_download_route_notice "$region" "$JOBS_PACKAGE_SOURCE"
+}
+# 只为有官方 SHA256 锁的 Go / Node 归档切换传输源，校验仍由原流程执行。
+jobs_archive_source() {
+  local mirror
+  JOBS_ARCHIVE_URL="$1" JOBS_ARCHIVE_NEXT='' JOBS_ARCHIVE_SPEED=1024 JOBS_ARCHIVE_SECONDS=45
+  command -v curl >/dev/null 2>&1 || return 0
+  case "$1" in
+    https://go.dev/dl/go[0-9]*.tar.gz) mirror="https://mirrors.aliyun.com/golang/${1##*/}" ;;
+    https://nodejs.org/dist/v[0-9]*/node-v*.tar.*) mirror="https://npmmirror.com/mirrors/node/${1#https://nodejs.org/dist/}" ;;
+    *) return 0 ;;
+  esac
+  jobs_download_region || return $?
+  if [ "$JOBS_ROUTE_REGION" = CN ]; then
+    JOBS_ARCHIVE_URL="$mirror" JOBS_ARCHIVE_NEXT="$1"
+  else
+    case "$1" in
+      https://go.dev/dl/*) JOBS_ARCHIVE_NEXT="https://dl.google.com/go/${1##*/}" ;;
+      https://nodejs.org/dist/*) JOBS_ARCHIVE_NEXT="https://nodejs.org/download/release/${1#https://nodejs.org/dist/}" ;;
+    esac
+  fi
+  JOBS_ARCHIVE_SPEED=32768 JOBS_ARCHIVE_SECONDS=20
+  jobs_download_route_notice "$JOBS_ROUTE_REGION" "$JOBS_ARCHIVE_URL"
+}
+
+jobs_archive_fallback() {
+  [ -n "$JOBS_ARCHIVE_NEXT" ] || return 1
+  case "$1:${2:-}" in
+    5:*|6:*|7:*|16:*|18:*|28:*|33:*|35:*|52:*|55:*|56:*|92:*|22:403|22:404|22:408|22:429|22:5??|22:) ;;
+    *) return 1 ;;
+  esac
+  JOBS_ARCHIVE_URL="$JOBS_ARCHIVE_NEXT" JOBS_ARCHIVE_NEXT='' JOBS_ARCHIVE_SPEED=1024 JOBS_ARCHIVE_SECONDS=45
+  printf '下载过慢或不可用，切换到 %s，仍核对官方摘要。\n' "$JOBS_ARCHIVE_URL" >&2
+}
+
 # 官方归档逐次有界获取；网络故障持续重试，摘要/权限/来源错误直接停止。
 download_verified() {
+  local routed=''
   local source_url="$1" target_file="$2" expected="$3" actual code http_code delay=1 transfer_log="$2.transfer.log"
   case "$source_url" in https://*) ;; *) fail '官方来源必须为HTTPS。';; esac
   log_message '0;34' "来源｜$source_url"
   log_message '0;34' "目标｜$target_file"
   while :; do
     if [ -f "$target_file.part" ] && [ "$(hash_file "$target_file.part")" = "$expected" ]; then mv "$target_file.part" "$target_file" || fail '无法保存校验后的归档。'; return 0; fi
+    if [ -z "$routed" ]; then
+      jobs_archive_source "$source_url" || return $?
+      source_url="$JOBS_ARCHIVE_URL" routed=1
+    fi
     code=0; http_code=''
     if command -v curl >/dev/null 2>&1; then
-      run_dependency_command "$target_file.http" curl --fail --location --show-error --connect-timeout 10 --max-time 240 --continue-at - --write-out '%{http_code}' --output "$target_file.part" "$source_url" || code=$?
+      run_dependency_command "$target_file.http" curl -q --proto '=https' --proto-redir '=https' --fail --location --silent --show-error --connect-timeout 10 --max-time 240 --speed-limit "$JOBS_ARCHIVE_SPEED" --speed-time "$JOBS_ARCHIVE_SECONDS" --continue-at - --write-out '%{http_code}' --output "$target_file.part" "$source_url" || code=$?
       http_code="$(cat "$target_file.http" 2>/dev/null)"
       [ "$code" -lt 128 ] || exit "$code"
       if [ "$code" != 0 ]; then
+        if jobs_archive_fallback "$code" "$http_code"; then source_url="$JOBS_ARCHIVE_URL"; continue; fi
         case "$code:$http_code" in
           33:*|*:416) : > "$target_file.part";;
           6:*|7:*|18:*|28:*|35:*|52:*|55:*|56:*|*:408|*:429|*:5[0-9][0-9]) ;;
@@ -845,7 +1017,7 @@ download_verified() {
         esac
       fi
     elif command -v wget >/dev/null 2>&1; then
-      run_dependency_command "$transfer_log" wget --server-response --continue --timeout=30 --tries=1 -O "$target_file.part" "$source_url" || code=$?
+      run_dependency_command "$transfer_log" wget --no-verbose --server-response --continue --timeout=30 --tries=1 -O "$target_file.part" "$source_url" || code=$?
       [ "$code" -lt 128 ] || exit "$code"
       cat "$transfer_log" >> "$LOG_FILE"
       http_code="$(awk '/HTTP\/[0-9.]+ [0-9][0-9][0-9]/{value=$2} END{print value}' "$transfer_log")"
@@ -965,12 +1137,26 @@ dependency_command_worker() {
 }
 # 前台仅等待本轮监督子进程，退出清理可即时中断其实际命令。
 run_dependency_command() {
-  local output="$1" owner_identity worker result
+  local output="$1" owner_identity worker result=0 own_timer=0
   shift
+  # 引导下载和版本探针可能在阶段外独立执行，不能把动画写入解析器的输出管道。
+  if [ "$output" != - ] && [ -z "$DEPLOY_STAGE_PID" ]; then
+    start_deploy_stage_timer '等待工具与依赖' "$SECONDS"
+    own_timer=1
+  fi
+  if [ -n "$DEPLOY_STAGE_INFO" ] && [ -n "${target_file:-}" ]; then
+    printf '下载 %s.part\n' "$target_file" > "$DEPLOY_STAGE_INFO" || :
+  fi
   owner_identity="$(LC_ALL=C ps -p "$$" -o lstart= -o command= 2>/dev/null)"
   dependency_command_worker "$$" "$owner_identity" "$output" "$@" &
   worker=$!
-  if wait "$worker"; then return 0; else result=$?; return "$result"; fi
+  wait "$worker" || result=$?
+  if [ "$own_timer" = 1 ]; then
+    stop_deploy_stage_timer
+  elif [ -n "$DEPLOY_STAGE_INFO" ] && [ -n "${target_file:-}" ]; then
+    : > "$DEPLOY_STAGE_INFO"
+  fi
+  return "$result"
 }
 # 下载/查询产物封存前，先停止本轮仍存活的短作业。
 cleanup_dependency_commands() {
@@ -1150,7 +1336,7 @@ check_module_updates() {
   if (configure_go_module_source && GOROOT= run_dependency_command "$output" "$DEPENDENCY_RESOLVER" --module-report --go-bin "$GO_EXECUTABLE" --module-dir "$source" --modfile "$MODULE_MODFILE" --timeout-seconds "$seconds"); then
     if [ -s "$output" ]; then
       log_message '1;33' "业务库可更新｜$name｜候选版本："
-      awk -F '\t' 'NF==3{printf "%s %s -> %s\n",$1,$2,$3}' "$output" | tee -a "$LOG_FILE"
+      awk -F '\t' 'NF==3{printf "%s %s -> %s\n",$1,$2,$3}' "$output" | deploy_stage_output
     else log_message '0;34' "业务依赖检查完成｜$name当前模块路径未报告更新；未检查换路径的新主版本。"; fi
   else
     code=$?
@@ -1178,14 +1364,16 @@ offer_backend_dependency_update() {
     log_message '0;34' '已跳过后端依赖更新。'
     return 0
   fi
+  start_deploy_stage_timer '更新后端依赖与回归' "$SECONDS"
   (
     set -o pipefail
     configure_go_module_source
     GOROOT= run_dependency_command - "$DEPENDENCY_RESOLVER" --upgrade-module-report \
       --go-bin "$GO_EXECUTABLE" --module-dir "$source" \
       --modfile "$RUN_DIR/module-manifests/backend-check/module.mod" --update-report "$report" \
-      --external-tests "$PROJECT_DIR/测试/后端/单元" 2>&1 | tee -a "$LOG_FILE"
+      --external-tests "$PROJECT_DIR/测试/后端/单元" 2>&1 | deploy_stage_output
   ) || result=$?
+  stop_deploy_stage_timer
   [ "$result" -lt 128 ] || return "$result"
   [ ! -e "$source/.repair-workbench-module-update" ] && [ ! -L "$source/.repair-workbench-module-update" ] ||
     fail '源码依赖锁发布尚未结束或留有恢复材料，停止构建；请先核对报告。'
@@ -1372,7 +1560,6 @@ configure_lan_access() {
   port="$(workbench_port)" || fail '监听端口须在1..65535。'
   LAN_ADDR="$ip:$port"
   LAN_URL="https://$LAN_ADDR"
-  log_message '1;31' '关闭此运行终端，服务将结束'
   log_message '1;36' "同一 Wi-Fi 真机联调｜${interface}｜${LAN_URL}｜仅使用合成测试资料，无穿透。"
   log_message '0;34' "本轮合成资料目录｜$RUNTIME_ROOT"
   local input_status=0
@@ -1387,7 +1574,6 @@ configure_lan_access() {
 # 本地模式只需回车确认公开范围，取消时保留原运行实例。
 configure_tunnel_access() {
   [ "$DEPLOY_MODE" = local ] || return 0
-  log_message '1;31' '关闭此运行终端，服务将结束'
   log_message '0;34' '将公开前台和管理后台的演示入口：任何取得链接的人均可访问；只使用合成数据。'
   local confirmation
   jobs_config_read '已了解公开演示范围，按回车继续；其它输入取消：' || return $?
@@ -1526,8 +1712,11 @@ configure_go_module_source() {
   elif [ "$go_env_file" != off ] && [ -f "$go_env_file" ] && grep -q '^GOPROXY=' "$go_env_file"; then
     log_message '0;34' '依赖来源｜沿用Go用户配置GOPROXY，不追加公共镜像。'
   elif [ "$effective_proxy" = 'https://proxy.golang.org,direct' ]; then
-    export GOPROXY='https://goproxy.cn|https://proxy.golang.org|direct'
-    log_message '0;34' '依赖来源｜https://goproxy.cn → https://proxy.golang.org → 模块源码仓库；网络错误自动回退。'
+    jobs_package_source https://proxy.golang.org https://goproxy.cn 'golang.org/x/text/@v/list' || return $?
+    case "$JOBS_PACKAGE_SOURCE" in
+      https://goproxy.cn) export GOPROXY='https://goproxy.cn|https://proxy.golang.org|direct' ;;
+      https://proxy.golang.org) export GOPROXY='https://proxy.golang.org|direct' ;;
+    esac
   else
     log_message '0;34' '依赖来源｜沿用Go现有下载策略，不追加公共镜像。'
   fi
@@ -1542,7 +1731,7 @@ build_workbench() {
     prepare_module_copy "$PROJECT_DIR/代码/项目代码/后端/后端代码" backend-build
     configure_go_module_source
     log_message '0;34' "构建｜$GO_EXECUTABLE｜代码/项目代码/后端/后端代码"
-    GOROOT= GOWORK=off run_dependency_command - "$GO_EXECUTABLE" build -mod=readonly -buildvcs=false -o "$pending" -modfile="$MODULE_MODFILE" ./cmd/workbench 2>&1 | tee -a "$LOG_FILE"
+    GOROOT= GOWORK=off run_dependency_command - "$GO_EXECUTABLE" build -mod=readonly -buildvcs=false -o "$pending" -modfile="$MODULE_MODFILE" ./cmd/workbench 2>&1 | deploy_stage_output
     result=$?
     [ "$result" = 0 ] || fail "构建失败，不启动旧程序。日志：$LOG_FILE" "$result"
     [ -x "$pending" ] || fail '构建没有生成新的可执行文件，不启动旧程序。'
@@ -1716,7 +1905,7 @@ prepare_access_qr() {
     prepare_module_copy "$PROJECT_DIR/部署/公共组件/地址二维码" qr-build
     configure_go_module_source
     log_message '0;34' '二维码依赖来源｜github.com/skip2/go-qrcode；版本与校验见部署/公共组件/地址二维码/go.mod、go.sum。'
-    GOROOT= GOWORK=off run_dependency_command - "$GO_EXECUTABLE" build -mod=readonly -buildvcs=false -o "$QR_BINARY" -modfile="$MODULE_MODFILE" . 2>&1 | tee -a "$LOG_FILE"
+    GOROOT= GOWORK=off run_dependency_command - "$GO_EXECUTABLE" build -mod=readonly -buildvcs=false -o "$QR_BINARY" -modfile="$MODULE_MODFILE" . 2>&1 | deploy_stage_output
   ); then
     QR_BINARY=''
     log_message '1;31' '二维码工具未能构建；保留完整URL，后端与隧道继续按原流程运行。'
@@ -1742,7 +1931,6 @@ show_access_qr() {
     log_message '0;34' "手机先安装本轮根证书｜$RUN_DIR/lan-tls/root-ca.cer"
     log_message '0;34' 'iPhone：设置 → 通用 → 关于本机 → 证书信任设置，启用本轮根证书。'
     log_message '0;34' 'iPhone Debug App：登录页右上角齿轮 → 服务地址 → 保存连接设置，再重新登录。'
-    log_message '1;31' '关闭此运行终端，服务将结束'
   fi
   log_message '0;34' "仅本机地址｜用户／工程师工作台｜$local_url/"
   log_message '0;34' "仅本机地址｜管理端｜$local_url/admin/；手机不可通过回环地址访问。"
@@ -1921,6 +2109,7 @@ handle_browser_menu_result() {
 # 隧道失败撤销公网入口；已通过验证的本机服务继续由本轮管理。
 disable_failed_tunnel() {
   local reason="$1" started command
+  stop_deploy_stage_timer
   if [ -n "$TUNNEL_PID" ]; then
     if kill -0 "$TUNNEL_PID" 2>/dev/null; then
       local owner_id
@@ -1942,7 +2131,6 @@ disable_failed_tunnel() {
   PUBLIC_URL=''
   show_deployment_result
   log_message '1;33' "公网穿透不可用｜$reason；本机服务继续运行。查看 $RUN_DIR/tunnel.log；可先使用本机地址，重新部署可重试穿透。"
-  log_message '1;31' '关闭此运行终端，服务将结束'
   finish_deploy_timing
 }
 
@@ -1962,11 +2150,12 @@ verify_tunnel_entry() (
 
 # 监控本机服务及各访问入口；公网通道失败时保留本机菜单。
 monitor_processes() {
-  local shown=0 elapsed=0 tunnel_started="$SECONDS" next_report=5 address result resume_menu timeout_seconds="${WB_TUNNEL_START_TIMEOUT:-45}"
+  local shown=0 elapsed=0 tunnel_started="$SECONDS" address result resume_menu timeout_seconds="${WB_TUNNEL_START_TIMEOUT:-45}"
   if [ "$DEPLOY_MODE" = local ]; then
     case "$timeout_seconds" in ''|*[!0-9]*) fail 'WB_TUNNEL_START_TIMEOUT须为1..600整数。';; esac
     [ "$timeout_seconds" -gt 0 ] && [ "$timeout_seconds" -le 600 ] || fail 'WB_TUNNEL_START_TIMEOUT须为1..600整数。'
   fi
+  if [ -n "$TUNNEL_PID" ]; then start_deploy_stage_timer '等待 Tunnel HTTPS 和入口检查' "$tunnel_started"; fi
   while kill -0 "$API_PID" 2>/dev/null; do
     if [ -n "$TUNNEL_PID" ]; then
       if ! kill -0 "$TUNNEL_PID" 2>/dev/null; then
@@ -1976,20 +2165,16 @@ monitor_processes() {
       address="$(grep -Eo 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' "$RUN_DIR/tunnel.log" 2>/dev/null | tail -1)"
       if [ -n "$address" ] && [ "$address" != "$PUBLIC_URL" ] && verify_tunnel_entry "$address"; then
         if [ -n "$BROWSER_MENU_PID" ]; then kill -TERM "$BROWSER_MENU_PID" 2>/dev/null || true; wait "$BROWSER_MENU_PID" 2>/dev/null || true; BROWSER_MENU_PID=''; fi
+        stop_deploy_stage_timer
         PUBLIC_URL="$address"
         log_message '1;32' "Tunnel 公信 HTTPS、网页和健康 API 通过｜$address"
         show_deployment_result
-        log_message '1;31' '关闭此运行终端，服务将结束'
         log_message '0;34' "隧道日志：$RUN_DIR/tunnel.log；请用手机移动网络核验登录、真实写入及刷新重读。"
         shown=1
         finish_deploy_timing
         open_deployment_website "$PUBLIC_URL"
       elif [ "$shown" = 0 ]; then
         elapsed=$((SECONDS - tunnel_started))
-        if [ "$elapsed" -ge "$next_report" ]; then
-          log_message '0;36' "进行中｜等待 Tunnel HTTPS 和入口检查｜已用 $elapsed 秒；Ctrl+C 取消。"
-          next_report=$((next_report + 5))
-        fi
         if [ "$elapsed" -ge "$timeout_seconds" ]; then
           disable_failed_tunnel "$timeout_seconds 秒内未取得通过公信 HTTPS 核验的入口"
           continue
@@ -2007,6 +2192,7 @@ monitor_processes() {
     fi
     sleep 0.5
   done
+  stop_deploy_stage_timer
   wait "$API_PID"; result=$?; API_PID=''
   [ "$result" = 0 ] || fail "本次后端退出码：$result。" "$result"
 }
@@ -2403,6 +2589,7 @@ main() {
     esac
   done
   DEPLOY_STARTED="$SECONDS"
+  log_message '1;31' '关闭此运行终端，服务将结束'
   initialize_runtime # 访问范围确认后，才写入该模式的运行目录。
   deploy_state_begin_selected # 模式及公开范围确认后串行接管同项目旧实例。
   run_deploy_stage '准备 Go 工具' prepare_go || exit "$?"

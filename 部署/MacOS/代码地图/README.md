@@ -29,7 +29,9 @@
 
 `prepare_dependency_resolver`、`resolve_latest_asset` 和 `resolve_latest_tool` 核对官方稳定版、缓存和 Go、fzf、cloudflared 的可选升级。`download_verified` 对临时网络错误退避，`run_dependency_command`、`dependency_command_worker` 和 `cleanup_dependency_commands` 管理本轮短作业及取消回收。`prepare_module_copy`、`check_business_dependencies` 和 `check_module_updates` 用外部模块锁报告更新。`offer_backend_dependency_update` 处理明确确认，由解析器按候选版本验证并回归，通过后发布源码锁。`configure_go_module_source` 保留显式模块源与私库策略。
 
-调试模式子菜单首项为 Web 调试 Tunnel，本机／模拟器与同网真机各有独立选项，三个本地模式均使用运行目录中的调试 CA 签发回环 HTTPS 证书。局域网模式额外使用确认的私有 IPv4；公网穿透客户端验证回环 HTTPS 源站。终端公布经严格健康检查的手机基址，扫码页只收录局域网或公网地址。服务器模式用回环 HTTP 作为正式 HTTPS 代理的内部上游。`open_deployment_website` 在部署机默认信任链验证通过后自动打开 HTTPS 官网，首次使用调试 CA 时保留手动入口。构建和等待显示已用时间，退出回收会话进程与服务密钥。
+调试模式子菜单首项为 Web 调试 Tunnel，本机／模拟器与同网真机各有独立选项，三个本地模式均使用运行目录中的调试 CA 签发回环 HTTPS 证书。局域网模式额外使用确认的私有 IPv4；公网穿透客户端验证回环 HTTPS 源站。终端公布经严格健康检查的手机基址，扫码页只收录局域网或公网地址。服务器模式用回环 HTTP 作为正式 HTTPS 代理的内部上游。`open_deployment_website` 在部署机默认信任链验证通过后自动打开 HTTPS 官网，首次使用调试 CA 时保留手动入口。退出时回收会话进程与服务密钥。
+
+`start_deploy_stage_timer` 在终端原行刷新用时和进度，`deploy_stage_output` 合并归档采样，`stop_deploy_stage_timer` 清行并回收计时进程。关窗提醒每轮只显示一次。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、生命周期与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
@@ -37,7 +39,7 @@
 
 `configure_lan_access` 发现 Wi-Fi 私有 IPv4 并在旧部署接管前确认。`configure_lan_runtime` 为真机联调配置独立的 PostgreSQL 19 运行目录。本机或同网模式通过 `repair_select_migrated_postgres_profile` 读取当前源码已登记的私有迁移 Runtime。`deploy_project_cache` 为独立目录选择专属缓存。`prepare_local_tls` 从所选运行目录复用调试 CA 并签发当前服务证书，`loopback_url` 解析本次回环入口，`start_and_check_backend` 严格验证本次 HTTPS。两路监听使用同一后端进程，退出时回收监听及会话私钥。[手机使用说明](../README.md#lan-debug)
 
-构建子进程在未自定义 GOPROXY 时使用国内镜像、官方镜像和源码直取的网络错误回退链；显式环境及 Go 用户配置保留，校验策略不变。构建输出同步终端与日志，失败不替换旧产物且停止启动。对应[隔离构建回归](../../../测试/部署/MacOS/【MacOS】验证工作台构建.command/README.md)不连接公网或业务实例。
+构建子进程在未自定义 GOPROXY 时仅在大陆出口优先尝试大陆镜像。境外和地区未知时只用官方模块源及源码直取。显式环境及 Go 用户配置保留，校验策略不变。构建输出同步终端与日志，失败不替换旧产物且停止启动。对应[隔离构建回归](../../../测试/部署/MacOS/【MacOS】验证工作台构建.command/README.md)不连接公网或业务实例。
 
 `initialize_deploy_selection` 准备临时选择会话，`prepare_fzf` 只读复用健康工具或在该会话引导已校验选择器。模式及访问范围确认后，`initialize_runtime` 才创建所选目录的部署会话。`deploy_state_acquire_handoff`／`deploy_state_release_handoff` 串行化接管，`deploy_state_handoff_previous` 通过 `deploy_state_same_process`／`deploy_state_stop_identity` 核对并停止原点内身份匹配的旧实例，`deploy_state_begin_selected` 编排交接，`deploy_state_start_guardian` 建立独立会话守护。
 

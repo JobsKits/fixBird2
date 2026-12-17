@@ -32,7 +32,9 @@
 
 `Initialize-DependencyResolver`、`Get-OfficialDependencyAsset`、`Resolve-LatestDeploymentTool` 负责官方latest稳定版与显式／PATH／多缓存择新；`Save-VerifiedDownload` 只对网络故障退避。`New-ModuleManifestCopy`、`Get-ModuleBuildEnvironment`、`Test-BusinessModuleUpdates` 使用本轮 `module.mod/module.sum` 报告业务更新，只有查询未完成可按原锁继续，源码／路径校验失败停止。原生进程仍由本轮Job Object管理。
 
-本地部署子菜单首项为 Web 调试 Tunnel，本机／模拟器与同网真机各有独立选项，三个本地模式均使用运行目录中的调试 CA 签发回环 HTTPS 证书。局域网模式额外使用确认的私有 IPv4；公网穿透客户端验证回环 HTTPS 源站。终端公布经严格健康检查的手机基址，扫码页只收录局域网或公网地址。服务器模式用回环 HTTP 作为正式 HTTPS 代理的内部上游。`Open-DeploymentWebsite` 在部署机默认信任链验证通过后自动打开 HTTPS 官网，首次使用调试 CA 时保留手动入口。构建和等待显示已用时间，退出回收会话进程与服务密钥。
+本地部署子菜单首项为 Web 调试 Tunnel，本机／模拟器与同网真机各有独立选项，三个本地模式均使用运行目录中的调试 CA 签发回环 HTTPS 证书。局域网模式额外使用确认的私有 IPv4；公网穿透客户端验证回环 HTTPS 源站。终端公布经严格健康检查的手机基址，扫码页只收录局域网或公网地址。服务器模式用回环 HTTP 作为正式 HTTPS 代理的内部上游。`Open-DeploymentWebsite` 在部署机默认信任链验证通过后自动打开 HTTPS 官网，首次使用调试 CA 时保留手动入口。退出时回收会话进程与服务密钥。
+
+`JobsRepairProgress` 负责计时和下载量，`Start-WaitProgress` 和 `Stop-WaitProgress` 管理状态行，`Write-DeployLog` 在普通消息前停止动画。关窗提醒每轮只显示一次。
 
 Windows 以私有临时目录准备 fzf，选择后由 `Initialize-StoragePaths -Lan` 解析工程路径和 Runtime 基准对应的独立运行、缓存和原点。`Set-WorkbenchEnvironment` 只向本次 LAN 子进程传独立 PostgreSQL 存储模式和私有连接配置路径。`Read-UndoReceipt` 的 `-Lan` 使用同一路径算法，`Assert-UndoReceipt` 核对实际数据、密钥及存储路线。
 

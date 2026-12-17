@@ -2,6 +2,7 @@
 # - 名称：【Windows】部署.ps1；Created by Jobs on 2026年11月2日，星期一.
 # - 用途：fzf选择本机受限穿透演示或正常服务器运行，构建当前维修工作台。
 # - 范围：仅本项目独立运行目录、机器公共工具缓存与本次子进程；不改系统服务、PATH、防火墙或业务源码。
+# - 显示：阶段耗时在交互终端原行刷新，行尾旋转。关窗提醒只在确认后显示一次。
 # - 提示：正常入口先回车确认；Esc取消，子菜单左键返回；Ctrl+C停止本次服务和隧道。
 # - 网页：启动成功后显示各端URL和离线二维码；fzf可打开公网／本机地址或扫码页，终端与服务保持运行。
 # - 只读：-Check与-Plan不联网、不写入、不启动工具或服务；-Mode仅配合-Plan审阅。
@@ -346,6 +347,7 @@ $script:RuntimeRoot = $null
 $script:IsolatedLocalStorage = $false
 $script:RunDirectory = $null
 $script:LogFile = $null
+$script:ActiveProgress = $null
 $script:Session = $null
 $script:DeployLock = $null
 $script:StopSignal = $null
@@ -741,6 +743,13 @@ function Format-JobsUrlText {
     }
     [void]$visible.Append($value.Substring($offset))
     $plain = $visible.ToString(); $starts = @{}; $ends = @{}
+    # 仅在显示层为退出码数字着色，保留原样式和纯文本日志。
+    $exitStarts = @{}; $exitEnds = @{}
+    foreach ($match in [regex]::Matches($plain, '(?i)(?:退出[码碼]|exit[ -]?code)[ \t]*(?:[：:=为][ \t]*)?([+-]?[0-9]+)(?![0-9]|\.[0-9]|[a-z_])')) {
+        $number = $match.Groups[1]
+        $exitStarts[$number.Index] = if ($number.Value -match '^[+-]?0+$') { '[1;32m' } else { '[1;31m' }
+        $exitEnds[$number.Index + $number.Length - 1] = $true
+    }
     foreach ($range in @(Get-JobsUrlRanges $plain)) { $starts[$range.Start] = $true; $ends[$range.End - 1] = $true }
     $escape = [string][char]27; $active = ''; $inUrl = $false; $output = New-Object Text.StringBuilder
     for ($index = 0; $index -le $plain.Length; $index++) {
@@ -763,7 +772,9 @@ function Format-JobsUrlText {
         }
         if ($index -eq $plain.Length) { break }
         if ($starts.ContainsKey($index)) { [void]$output.Append($escape + '[32;4m'); $inUrl = $true }
+        if (!$inUrl -and $exitStarts.ContainsKey($index)) { [void]$output.Append($escape + $exitStarts[$index]) }
         [void]$output.Append($plain[$index])
+        if (!$inUrl -and $exitEnds.ContainsKey($index)) { [void]$output.Append($escape + '[0m' + $active) }
         if ($ends.ContainsKey($index)) { [void]$output.Append($escape + '[0m' + $active); $inUrl = $false }
     }
     return $output.ToString()
@@ -773,6 +784,7 @@ function Format-JobsUrlText {
 # 脱敏后同步写终端与本次日志，不记录邮箱、令牌或数据库连接串。
 function Write-DeployLog {
     param([string]$Message, [string]$Level = 'INFO', [switch]$Emphasize)
+    Stop-WaitProgress
     $safe = [regex]::Replace($Message, '(?i)(https?://)[^/\s|]+@', '$1[凭据已隐藏]@')
     $safe = [regex]::Replace($safe, '(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}', '[邮箱已隐藏]')
     $safe = [regex]::Replace($safe, '(?i)(password|authtoken|token|secret|dsn)\s*[=:]\s*\S+', '$1=[已隐藏]')
@@ -1025,6 +1037,53 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+// 独立计时，阻塞的网络读操作也能刷新。释放后不允许迟到的回调覆盖终端。
+public sealed class JobsRepairProgress : IDisposable {
+    readonly object gate = new object();
+    readonly Stopwatch elapsed = Stopwatch.StartNew();
+    readonly string stage;
+    readonly System.Threading.Timer timer;
+    int frame;
+    bool closed;
+    long bytes = -1, total;
+    public JobsRepairProgress(string name) {
+        stage = name;
+        timer = new System.Threading.Timer(Render, null, 200, 200);
+    }
+    public void Report(long current, long length) {
+        lock (gate) { bytes = current; total = length; }
+    }
+    void Render(object ignored) {
+        lock (gate) {
+            if (closed) return;
+            try {
+                int width = Console.WindowWidth;
+                if (width <= 1) return;
+                string tail = (elapsed.ElapsedMilliseconds / 1000) + "s " + "|/-\\"[frame++ % 4];
+                string size = bytes < 0 ? "" : bytes + " B ";
+                if (total > 0 && total >= bytes) {
+                    size = bytes + "/" + total + " B " + (int)(100.0 * bytes / total) + "% ";
+                }
+                string line = "进行中｜" + stage + "｜" + size + "已用 " + tail;
+                if (Encoding.UTF8.GetByteCount(line) >= width) line = size + tail;
+                if (line.Length >= width) line = tail;
+                if (line.Length >= width) line = tail.Substring(tail.Length - 1);
+                Console.Write("\r\x1b[2K" + line);
+            } catch (IOException) { }
+        }
+    }
+    public void Dispose() {
+        lock (gate) {
+            if (closed) return;
+            closed = true;
+            timer.Dispose();
+            if (frame > 0) {
+                try { Console.Write("\r\x1b[2K"); } catch (IOException) { }
+            }
+        }
+    }
+}
+
 public sealed class JobsRepairDeploySession : IDisposable {
     [StructLayout(LayoutKind.Sequential)] struct Basic {
         public long A, B; public uint Flags; public UIntPtr Min, Max;
@@ -1230,19 +1289,106 @@ function Get-LockedAsset {
     return $asset
 }
 # 下载至独立暂存文件，任何HTTP错误或超时均不采用部分产物。
+# 仅保留出口地区，不输出公网 IP。沿用当前进程已有代理。
+function Get-JobsPublicRegion([string]$Curl) {
+    if ($env:JOBS_DOWNLOAD_REGION) {
+        $requested = $env:JOBS_DOWNLOAD_REGION.ToUpperInvariant()
+        if ($requested -in @('CN','OVERSEAS')) { return $requested }
+        return 'unknown'
+    }
+    if (!$Curl) { return 'unknown' }
+    try {
+        $lines = @(& $Curl -q -sf --proto '=https' --connect-timeout 2 --max-time 3 --max-filesize 4096 'https://www.cloudflare.com/cdn-cgi/trace' 2>$null | Where-Object { $_ -clike 'loc=*' })
+        if ($LASTEXITCODE -eq 0 -and $lines.Count -eq 1 -and $lines[0] -cmatch '^loc=([A-Z]{2})$' -and $Matches[1] -cne 'XX') { return $Matches[1] }
+    } catch [Management.Automation.PipelineStoppedException] { throw }
+      catch [OperationCanceledException] { throw }
+      catch {}
+    return 'unknown'
+}
+
+# 仅明确大陆可自动使用大陆镜像。镜像持续低速时按实际传输速率选路。
+function Get-JobsPublicOrder([string]$Region, [string]$Official, [string]$Mirror, [long]$DirectRate, [long]$MirrorRate) {
+    if ($Region -cne 'CN' -or $MirrorRate -le 0) { return $Official }
+    if ($MirrorRate -ge 131072 -or $MirrorRate -gt $DirectRate) { return $Mirror, $Official }
+    return $Official, $Mirror
+}
+
+# 上轮下载失败后，不能把旧出口选出的大陆地址带到新网络。
+function Test-JobsMainlandRetry {
+    if (![Environment]::SystemDirectory) { return $false }
+    $curl = Join-Path ([Environment]::SystemDirectory) 'curl.exe'
+    return [IO.File]::Exists($curl) -and (Get-JobsPublicRegion $curl) -ceq 'CN'
+}
+
+# 只认可目标文件开头 64 KiB 的 HTTPS 206 响应。拒绝登录页、HTML 拦截、忽略 Range 的大文件。
+function Measure-JobsArchiveRate([string]$Curl, [string]$Url) {
+    $file = [IO.Path]::GetTempFileName()
+    try {
+        $stats = & $Curl -q -sfL --proto '=https' --proto-redir '=https' --connect-timeout 2 --max-time 4 --range 0-65535 --max-filesize 65536 --output $file --write-out '%{http_code} %{speed_download}' $Url 2>$null
+        if ($LASTEXITCODE -ne 0 -or $stats -notmatch '^206 ([0-9]+)(?:\.[0-9]+)?$') { return 0 }
+        $rate = [long]$Matches[1]
+        $body = [IO.File]::ReadAllBytes($file)
+        if ($body.Length -ne 65536) { return 0 }
+        if ($Url.EndsWith('.exe')) {
+            if ($body[0] -ne 77 -or $body[1] -ne 90) { return 0 }
+        } elseif ([BitConverter]::ToUInt32($body,0) -ne 0x04034b50) { return 0 }
+        return $rate
+    } catch [Management.Automation.PipelineStoppedException] { throw }
+      catch [OperationCanceledException] { throw }
+      catch { return 0 }
+    finally { [IO.File]::Delete($file) }
+}
+
+# 只重排已锁定版本和摘要的公开归档。私有地址、非标准参数和其他发布站保持原样。
+function Get-JobsArchiveRoutes([string]$Url, [string]$Sha256) {
+    if ($Sha256 -notmatch '^[A-Fa-f0-9]{64}$') { return $Url }
+    if ($Url -cmatch '^https://go\.dev/dl/(go[0-9]+\.[0-9]+\.[0-9]+\.windows-(?:amd64|arm64)\.zip)$') {
+        $other = 'https://mirrors.aliyun.com/golang/' + $Matches[1]
+    } elseif ($Url -cmatch '^https://nodejs\.org/dist/(v[0-9]+\.[0-9]+\.[0-9]+/(?:win-(?:x64|arm64)/node\.exe|node-v[0-9]+\.[0-9]+\.[0-9]+-win-(?:x64|arm64)\.zip))$') {
+        $other = 'https://cdn.npmmirror.com/binaries/node/' + $Matches[1]
+    } else { return $Url }
+    if (![Environment]::SystemDirectory) { return $Url }
+    $curl = Join-Path ([Environment]::SystemDirectory) 'curl.exe'
+    if (![IO.File]::Exists($curl)) { return $Url }
+    $region = Get-JobsPublicRegion $curl
+    $directRate = Measure-JobsArchiveRate $curl $Url
+    if ($region -cne 'CN') { return $Url }
+    $mirrorRate = Measure-JobsArchiveRate $curl $other
+    if (!$mirrorRate) { return $Url }
+    return Get-JobsPublicOrder $region $Url $other $directRate $mirrorRate
+}
+
+# 只测固定公共模块。Go 自己按竖线顺序回退，继续使用原项目 go.sum 和校验数据库。
+function Get-JobsDefaultGoProxy {
+    $official = 'https://proxy.golang.org'
+    $mirror = 'https://goproxy.cn'
+    $fallback = "$official|direct"
+    if (![Environment]::SystemDirectory) { return $fallback }
+    $curl = Join-Path ([Environment]::SystemDirectory) 'curl.exe'
+    if (![IO.File]::Exists($curl)) { return $fallback }
+    $region = Get-JobsPublicRegion $curl
+    $sample = '/golang.org/x/text/@v/v0.20.0.zip'
+    $directRate = Measure-JobsArchiveRate $curl ($official+$sample)
+    if ($region -cne 'CN') { return $fallback }
+    $mirrorRate = Measure-JobsArchiveRate $curl ($mirror+$sample)
+    $order = @(Get-JobsPublicOrder $region $official $mirror $directRate $mirrorRate)
+    return ($order -join '|') + '|direct'
+}
+
 function Save-VerifiedDownloadOnce {
-    param([object]$Asset, [string]$Destination)
+    param([object]$Asset, [string]$Destination, [string]$Source = $Asset.url, [switch]$CanFallback)
     Write-DeployLog ("来源｜" + $Asset.tool + ' windows/' + $Asset.arch + ' ' + $Asset.version)
-    Write-DeployLog ("下载｜" + $Asset.url)
+    Write-DeployLog ("下载｜" + $Source)
     Write-DeployLog ("目标｜" + $Destination)
     Write-DeployLog ("SHA256｜" + $Asset.sha256)
     $oldProtocol = [Net.ServicePointManager]::SecurityProtocol
     $response = $null
     $inputStream = $null
     $outputStream = $null
+    $progress = Start-WaitProgress ('下载 ' + $Asset.tool)
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        $request = [Net.HttpWebRequest]::Create($Asset.url)
+        $request = [Net.HttpWebRequest]::Create($Source)
         $request.Timeout = 30000
         $request.ReadWriteTimeout = 30000
         $request.UserAgent = 'Jobs-Repair-Deployment'
@@ -1252,12 +1398,23 @@ function Save-VerifiedDownloadOnce {
         $outputStream = New-Object IO.FileStream($Destination, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
         $buffer = New-Object byte[] 65536
         $timer = [Diagnostics.Stopwatch]::StartNew()
+        $window = [Diagnostics.Stopwatch]::StartNew()
+        $previous = 0L
         while (($read = $inputStream.Read($buffer, 0, $buffer.Length)) -gt 0) {
             Assert-DeploymentContinue
+            if ($CanFallback -and $window.Elapsed.TotalSeconds -ge 20) {
+                if (($outputStream.Position - $previous) / $window.Elapsed.TotalSeconds -lt 131072) {
+                    throw [TimeoutException]::new('当前归档线路持续低速，停止后换源。')
+                }
+                $previous = $outputStream.Position
+                $window.Restart()
+            }
             if ($timer.Elapsed.TotalSeconds -gt 180) { throw (New-Object TimeoutException -ArgumentList '本次下载超过180秒，不使用未完成文件。') }
             $outputStream.Write($buffer, 0, $read)
+            if ($progress) { $progress.Report($outputStream.Position, $response.ContentLength) }
         }
     } finally {
+        Stop-WaitProgress $progress
         if ($outputStream) { $outputStream.Dispose() }
         if ($inputStream) { $inputStream.Dispose() }
         if ($response) { $response.Dispose() }
@@ -1271,10 +1428,14 @@ function Save-VerifiedDownload {
     param([object]$Asset, [string]$Destination)
     Assert-NoReparsePoint $Destination
     if (Test-Path -LiteralPath $Destination) { throw '下载暂存目标已存在，拒绝覆盖。' }
+    $routes = @(Get-JobsArchiveRoutes $Asset.url $Asset.sha256)
+    $attempt = 0
     $delay = 1
     while ($true) {
         Assert-DeploymentContinue
-        try { Save-VerifiedDownloadOnce $Asset $Destination; return }
+        if ($attempt -gt 0 -and $routes.Count -gt 1 -and !(Test-JobsMainlandRetry)) { $routes = @($Asset.url) }
+        $canFallback = $attempt + 1 -lt $routes.Count
+        try { Save-VerifiedDownloadOnce $Asset $Destination $routes[$attempt % $routes.Count] -CanFallback:$canFallback; return }
         catch {
             $retry = $false
             $exception = $_.Exception
@@ -1284,6 +1445,7 @@ function Save-VerifiedDownload {
                     if ($exception.Status -in @([Net.WebExceptionStatus]::Timeout,[Net.WebExceptionStatus]::ConnectFailure,[Net.WebExceptionStatus]::NameResolutionFailure,[Net.WebExceptionStatus]::ReceiveFailure,[Net.WebExceptionStatus]::SendFailure,[Net.WebExceptionStatus]::ConnectionClosed,[Net.WebExceptionStatus]::KeepAliveFailure)) { $retry = $true }
                     if ($exception.Response -is [Net.HttpWebResponse]) {
                         $status = [int]$exception.Response.StatusCode
+                        if ($canFallback -and $status -in @(403,404)) { $retry = $true }
                         if ($status -eq 408 -or $status -eq 429 -or $status -ge 500 -and $status -le 599 -or $status -eq 403 -and $exception.Response.Headers['X-RateLimit-Remaining'] -eq '0') { $retry = $true }
                     }
                 }
@@ -1291,9 +1453,11 @@ function Save-VerifiedDownload {
                 $exception = $exception.InnerException
             }
             if (-not $retry -or $Asset.tool -eq 'cloudflared') { throw }
+            $attempt++
             if (Test-Path -LiteralPath $Destination -PathType Leaf) { Assert-NoReparsePoint $Destination; Remove-Item -LiteralPath $Destination -Force }
             Write-DeployLog ("官方归档暂未获取完成；${delay}秒后继续，Ctrl+C可取消。") 'WARN'
-            Start-Sleep -Seconds $delay
+            $progress = Start-WaitProgress '等待重试'
+            try { Start-Sleep -Seconds $delay } finally { Stop-WaitProgress $progress }
             $delay = [Math]::Min(15, $delay * 2)
         }
     }
@@ -1483,16 +1647,17 @@ function Invoke-DependencyCapture {
     $name = 'dependency-' + [Guid]::NewGuid().ToString('N') + '.log'
     $process = Start-OwnedProcess $File $Arguments $Environment $name
     $clock = [Diagnostics.Stopwatch]::StartNew()
-    $nextReport = 5
-    while (-not $process.WaitForExit(250)) {
-        Assert-DeploymentContinue
-        if ($clock.Elapsed.TotalSeconds -ge $TimeoutSeconds) {
-            $process.Kill()
-            $null = $process.WaitForExit(2000)
-            return [pscustomobject]@{ code = $TimeoutCode; text = '本次依赖查询/工具探针超时。' }
+    $progress = Start-WaitProgress '等待依赖查询或工具探针'
+    try {
+        while (-not $process.WaitForExit(250)) {
+            Assert-DeploymentContinue
+            if ($clock.Elapsed.TotalSeconds -ge $TimeoutSeconds) {
+                $process.Kill()
+                $null = $process.WaitForExit(2000)
+                return [pscustomobject]@{ code = $TimeoutCode; text = '本次依赖查询/工具探针超时。' }
+            }
         }
-        $nextReport = Write-WaitProgress '等待依赖查询或工具探针' $clock $nextReport
-    }
+    } finally { Stop-WaitProgress $progress }
     if (-not $script:Session.FlushOutput($process, 2000)) { throw '依赖查询日志无法完整封存。' }
     return [pscustomobject]@{ code = $process.ExitCode; text = [IO.File]::ReadAllText((Join-Path $script:RunDirectory $name)).TrimEnd([char[]]"`r`n") }
 }
@@ -1563,7 +1728,8 @@ function Get-OfficialDependencyAsset {
         if ($reply.code -ne 75) { throw ("官方$Tool 版本/摘要无法确认，停止部署。" + $reply.text) }
         if ($Tool -eq 'cloudflared') { throw 'Cloudflare 稳定版本查询暂未完成；本轮保留本机入口。' }
         Write-DeployLog ("官方$Tool 查询暂未完成；${delay}秒后继续，Ctrl+C可取消。") 'WARN'
-        Start-Sleep -Seconds $delay
+        $progress = Start-WaitProgress '等待重试'
+        try { Start-Sleep -Seconds $delay } finally { Stop-WaitProgress $progress }
         $delay = [Math]::Min(15, $delay * 2)
     }
     $fields = $reply.text.Split([char]9)
@@ -1661,7 +1827,7 @@ function Get-ModuleBuildEnvironment {
     $values = $reply.text -split '\r?\n'
     if ($values.Length -lt 2) { throw 'Go模块来源配置不完整。' }
     $configured = $values[1] -ne 'off' -and (Test-Path -LiteralPath $values[1] -PathType Leaf) -and (Select-String -LiteralPath $values[1] -Pattern '^GOPROXY=' -Quiet)
-    if (-not $configured -and $values[0] -ceq 'https://proxy.golang.org,direct') { $environment['GOPROXY'] = 'https://goproxy.cn|https://proxy.golang.org|direct' }
+    if (-not $configured -and $values[0] -ceq 'https://proxy.golang.org,direct') { $environment['GOPROXY'] = Get-JobsDefaultGoProxy }
     return $environment
 }
 
@@ -1790,7 +1956,6 @@ function Select-DeploymentMode {
                 return $true
             }
             tunnel {
-                Write-DeployLog '关闭此运行终端，服务将结束' 'WARN' -Emphasize
                 if ($script:ToolArch -ne 'amd64') {
                     Write-DeployLog '当前锁清单没有Windows ARM64原生cloudflared；仅可复用已提供的健康原生客户端，缺少可用工具时保留本机 HTTPS，不使用 x64 替代。' 'WARN'
                 }
@@ -1875,7 +2040,6 @@ function Confirm-LanAccess {
         if ($port -lt 1 -or $port -gt 65535) { throw '端口必须在1..65535。' }
         $script:LanAddress = $ip + ':' + $port
         $script:LanUrl = 'https://' + $script:LanAddress
-        Write-DeployLog '关闭此运行终端，服务将结束' 'WARN' -Emphasize
         Write-DeployLog ("同一 Wi-Fi 真机联调｜" + $script:LanUrl + '｜仅使用合成测试资料，无穿透。') 'INFO' -Emphasize
         Initialize-StoragePaths -Lan
         Write-DeployLog ('局域网资料：' + $script:RuntimeRoot + '；独立 PostgreSQL 19 数据库及资料，使用本运行目录的 postgres.dsn。')
@@ -1958,12 +2122,20 @@ function Assert-ListeningPortFree {
     $listeners = @([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() | Where-Object { $_.Port -eq $port })
     if ($listeners.Count -gt 0) { throw "端口$port已有监听，请确认已有程序并选择其它回环端口；本入口没有停止它。" }
 }
-# 按实际时钟发出有限间隔的阶段提示，不在菜单或用户输入期运行。
-function Write-WaitProgress {
-    param([string]$Stage, [Diagnostics.Stopwatch]$Clock, [int]$NextReport)
-    if ($Clock.Elapsed.TotalSeconds -lt $NextReport) { return $NextReport }
-    Write-DeployLog ('进行中｜' + $Stage + '｜已用 ' + [int][Math]::Floor($Clock.Elapsed.TotalSeconds) + ' 秒；Ctrl+C 取消。')
-    return $NextReport + 5
+# 外层健康检查或隧道等待已取得状态行时，内层探针保持静默。
+function Start-WaitProgress {
+    param([string]$Stage)
+    if ($script:ActiveProgress -or -not (Test-JobsDeployUrlColor) -or -not ('JobsRepairProgress' -as [type])) { return }
+    $script:ActiveProgress = [JobsRepairProgress]::new($Stage)
+    return $script:ActiveProgress
+}
+function Stop-WaitProgress {
+    param([object]$Owner)
+    if ($PSBoundParameters.ContainsKey('Owner') -and -not [object]::ReferenceEquals($Owner, $script:ActiveProgress)) { return }
+    if ($script:ActiveProgress) {
+        $script:ActiveProgress.Dispose()
+        $script:ActiveProgress = $null
+    }
 }
 function Complete-DeployTiming {
     if ($script:DeploymentClock) {
@@ -1976,14 +2148,15 @@ function Wait-OwnedBuild {
     param([Diagnostics.Process]$Process, [string]$Stage = '编译维修工作台')
     $deadline = [DateTime]::UtcNow.AddMinutes(10)
     $clock = [Diagnostics.Stopwatch]::StartNew()
-    $nextReport = 5
     Write-DeployLog ('开始｜' + $Stage + '；Ctrl+C 取消本轮。')
-    while (-not $Process.HasExited) {
-        Assert-DeploymentContinue
-        if ([DateTime]::UtcNow -gt $deadline) { throw '构建超过10分钟，停止本次进程树；不会启动旧产物。' }
-        $nextReport = Write-WaitProgress $Stage $clock $nextReport
-        Start-Sleep -Milliseconds 150
-    }
+    $progress = Start-WaitProgress $Stage
+    try {
+        while (-not $Process.HasExited) {
+            Assert-DeploymentContinue
+            if ([DateTime]::UtcNow -gt $deadline) { throw '构建超过10分钟，停止本次进程树；不会启动旧产物。' }
+            Start-Sleep -Milliseconds 150
+        }
+    } finally { Stop-WaitProgress $progress }
     $null = $Process.WaitForExit(2000)
     $script:Session.CheckLogHealth()
     if ($Process.ExitCode -ne 0) { throw "Go构建失败，退出码$($Process.ExitCode)；查看本次脱敏build.log，不启动旧产物。" }
@@ -2035,27 +2208,27 @@ function Wait-WorkbenchHealth {
     $port = [int]($script:AppEnvironment.WB_ADDR -replace '^.*:', '')
     $url = (Get-LocalUrl) + '/api/v38/healthz'
     $deadline = [DateTime]::UtcNow.AddSeconds(30)
-    $clock = [Diagnostics.Stopwatch]::StartNew()
-    $nextReport = 5
     $ready = $false
     Write-DeployLog '开始｜启动后端与健康检查；Ctrl+C 取消本轮。'
-    while ([DateTime]::UtcNow -lt $deadline) {
-        Assert-DeploymentContinue
-        $nextReport = Write-WaitProgress '等待后端健康' $clock $nextReport
-        if ($Process.HasExited) {
-            $null = $Process.WaitForExit(2000)
-            throw "本次后端在健康前退出，退出码$($Process.ExitCode)；没有启动穿透。"
-        }
-        try {
-            $healthy = Test-WorkbenchUrl $url 2
-            $owners = @(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess)
-            if ($healthy -and $owners -contains $Process.Id -and -not $Process.HasExited) {
-                $ready = $true
-                break
+    $progress = Start-WaitProgress '等待后端健康'
+    try {
+        while ([DateTime]::UtcNow -lt $deadline) {
+            Assert-DeploymentContinue
+            if ($Process.HasExited) {
+                $null = $Process.WaitForExit(2000)
+                throw "本次后端在健康前退出，退出码$($Process.ExitCode)；没有启动穿透。"
             }
-        } catch { }
-        Start-Sleep -Milliseconds 250
-    }
+            try {
+                $healthy = Test-WorkbenchUrl $url 2
+                $owners = @(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess)
+                if ($healthy -and $owners -contains $Process.Id -and -not $Process.HasExited) {
+                    $ready = $true
+                    break
+                }
+            } catch { }
+            Start-Sleep -Milliseconds 250
+        }
+    } finally { Stop-WaitProgress $progress }
     if (-not $ready -or $Process.HasExited) {
         throw '30秒内未确认本次后端健康，拒绝启动公网隧道。'
     }
@@ -2349,6 +2522,7 @@ function Open-DeploymentPage([string]$Url) {
 # 撤销本轮公网入口与旧二维码，保留通过健康检查的本机服务。
 function Disable-FailedTunnel {
     param([string]$Reason)
+    Stop-WaitProgress
     if ($script:Tunnel) {
         if (-not $script:Tunnel.HasExited) { $script:Tunnel.Kill() }
         if (-not $script:Tunnel.WaitForExit(2000)) { throw '穿透进程未能安全退出，停止本次会话。' }
@@ -2362,7 +2536,6 @@ function Disable-FailedTunnel {
     }
     Show-AccessQr ''
     Write-DeployLog ('公网穿透不可用｜' + $Reason + '；本机服务继续运行。查看 tunnel.log，可先使用本机地址，重新部署可重试穿透。') 'WARN'
-    Write-DeployLog '关闭此运行终端，服务将结束' 'WARN' -Emphasize
     Complete-DeployTiming
 }
 
@@ -2377,8 +2550,7 @@ function Watch-Deployment {
         $timeout = $parsed
     }
     $addressDeadline = [DateTime]::UtcNow.AddSeconds($timeout)
-    $tunnelClock = [Diagnostics.Stopwatch]::StartNew()
-    $tunnelReport = 5
+    if ($script:Tunnel) { $null = Start-WaitProgress '等待 Tunnel HTTPS 和入口检查' }
     while ($true) {
         Assert-DeploymentContinue
         $script:Session.CheckLogHealth()
@@ -2406,10 +2578,8 @@ function Watch-Deployment {
                 Show-AccessQr $shownAddress
                 Complete-DeployTiming
                 Open-DeploymentWebsite $shownAddress
-                Write-DeployLog '关闭此运行终端，服务将结束' 'WARN' -Emphasize
                 Write-DeployLog '随机地址会变化；先用手机移动网络完成真实登录、写操作、刷新重读及文件权限验证。'
             }
-            if (-not $shownAddress) { $tunnelReport = Write-WaitProgress '等待 Tunnel HTTPS 和入口检查' $tunnelClock $tunnelReport }
             if (-not $shownAddress -and [DateTime]::UtcNow -gt $addressDeadline) {
                 Disable-FailedTunnel "$timeout 秒内未取得通过公信 HTTPS 核验的入口"
                 $shownAddress = $null
@@ -2515,6 +2685,7 @@ function Start-SelectedDeployment {
 }
 # 清理仅属于本次的进程句柄与独占锁，不删除数据或修改其它部署。
 function Clear-OwnedDeployment {
+    Stop-WaitProgress
     try {
         Expire-AccessQr
         if ($script:Session) { $script:Session.Dispose() }
@@ -2641,6 +2812,7 @@ function Invoke-RepairDeployment {
             Invoke-DatabaseResetBeforeDeployment
             Stop-PreviousDeployment
             Initialize-RunDirectory
+            Write-DeployLog '关闭此运行终端，服务将结束' 'WARN' -Emphasize
             Initialize-DeploymentRunner
         } finally {
             Exit-RepairHandoff $handoff

@@ -202,6 +202,75 @@ function Invoke-ResetDatabaseGo {
     }
 }
 
+# 仅保留出口地区，不输出公网 IP。沿用当前进程已有代理。
+function Get-JobsPublicRegion([string]$Curl) {
+    if ($env:JOBS_DOWNLOAD_REGION) {
+        $requested = $env:JOBS_DOWNLOAD_REGION.ToUpperInvariant()
+        if ($requested -in @('CN','OVERSEAS')) { return $requested }
+        return 'unknown'
+    }
+    if (!$Curl) { return 'unknown' }
+    try {
+        $lines = @(& $Curl -q -sf --proto '=https' --connect-timeout 2 --max-time 3 --max-filesize 4096 'https://www.cloudflare.com/cdn-cgi/trace' 2>$null | Where-Object { $_ -clike 'loc=*' })
+        if ($LASTEXITCODE -eq 0 -and $lines.Count -eq 1 -and $lines[0] -cmatch '^loc=([A-Z]{2})$' -and $Matches[1] -cne 'XX') { return $Matches[1] }
+    } catch [Management.Automation.PipelineStoppedException] { throw }
+      catch [OperationCanceledException] { throw }
+      catch {}
+    return 'unknown'
+}
+
+# 仅明确大陆可自动使用大陆镜像。镜像持续低速时按实际传输速率选路。
+function Get-JobsPublicOrder([string]$Region, [string]$Official, [string]$Mirror, [long]$DirectRate, [long]$MirrorRate) {
+    if ($Region -cne 'CN' -or $MirrorRate -le 0) { return $Official }
+    if ($MirrorRate -ge 131072 -or $MirrorRate -gt $DirectRate) { return $Mirror, $Official }
+    return $Official, $Mirror
+}
+
+# 上轮下载失败后，不能把旧出口选出的大陆地址带到新网络。
+function Test-JobsMainlandRetry {
+    if (![Environment]::SystemDirectory) { return $false }
+    $curl = Join-Path ([Environment]::SystemDirectory) 'curl.exe'
+    return [IO.File]::Exists($curl) -and (Get-JobsPublicRegion $curl) -ceq 'CN'
+}
+
+# 只认可目标文件开头 64 KiB 的 HTTPS 206 响应。拒绝登录页、HTML 拦截、忽略 Range 的大文件。
+function Measure-JobsArchiveRate([string]$Curl, [string]$Url) {
+    $file = [IO.Path]::GetTempFileName()
+    try {
+        $stats = & $Curl -q -sfL --proto '=https' --proto-redir '=https' --connect-timeout 2 --max-time 4 --range 0-65535 --max-filesize 65536 --output $file --write-out '%{http_code} %{speed_download}' $Url 2>$null
+        if ($LASTEXITCODE -ne 0 -or $stats -notmatch '^206 ([0-9]+)(?:\.[0-9]+)?$') { return 0 }
+        $rate = [long]$Matches[1]
+        $body = [IO.File]::ReadAllBytes($file)
+        if ($body.Length -ne 65536) { return 0 }
+        if ($Url.EndsWith('.exe')) {
+            if ($body[0] -ne 77 -or $body[1] -ne 90) { return 0 }
+        } elseif ([BitConverter]::ToUInt32($body,0) -ne 0x04034b50) { return 0 }
+        return $rate
+    } catch [Management.Automation.PipelineStoppedException] { throw }
+      catch [OperationCanceledException] { throw }
+      catch { return 0 }
+    finally { [IO.File]::Delete($file) }
+}
+
+# 只重排已锁定版本和摘要的公开归档。私有地址、非标准参数和其他发布站保持原样。
+function Get-JobsArchiveRoutes([string]$Url, [string]$Sha256) {
+    if ($Sha256 -notmatch '^[A-Fa-f0-9]{64}$') { return $Url }
+    if ($Url -cmatch '^https://go\.dev/dl/(go[0-9]+\.[0-9]+\.[0-9]+\.windows-(?:amd64|arm64)\.zip)$') {
+        $other = 'https://mirrors.aliyun.com/golang/' + $Matches[1]
+    } elseif ($Url -cmatch '^https://nodejs\.org/dist/(v[0-9]+\.[0-9]+\.[0-9]+/(?:win-(?:x64|arm64)/node\.exe|node-v[0-9]+\.[0-9]+\.[0-9]+-win-(?:x64|arm64)\.zip))$') {
+        $other = 'https://cdn.npmmirror.com/binaries/node/' + $Matches[1]
+    } else { return $Url }
+    if (![Environment]::SystemDirectory) { return $Url }
+    $curl = Join-Path ([Environment]::SystemDirectory) 'curl.exe'
+    if (![IO.File]::Exists($curl)) { return $Url }
+    $region = Get-JobsPublicRegion $curl
+    $directRate = Measure-JobsArchiveRate $curl $Url
+    if ($region -cne 'CN') { return $Url }
+    $mirrorRate = Measure-JobsArchiveRate $curl $other
+    if (!$mirrorRate) { return $Url }
+    return Get-JobsPublicOrder $region $Url $other $directRate $mirrorRate
+}
+
 function Get-LockedResetDatabaseGo {
     param([string]$Directory, [string]$Architecture, [version]$Minimum)
     $manifest = Join-Path $script:ProjectRoot '部署\deploy-tools.lock.tsv'
@@ -224,7 +293,19 @@ function Get-LockedResetDatabaseGo {
     try {
         $ProgressPreference = 'SilentlyContinue'
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest -Uri $asset.url -OutFile $zip -UseBasicParsing -TimeoutSec 120
+        $routes = @(Get-JobsArchiveRoutes $asset.url $asset.sha256)
+        for ($i = 0; $i -lt $routes.Count; $i++) {
+            if ($i -gt 0 -and $routes[$i] -cne $asset.url -and !(Test-JobsMainlandRetry)) { $routes[$i] = $asset.url }
+            try {
+                Write-Host ('归零工具 Go 下载来源｜' + $routes[$i])
+                Invoke-WebRequest -Uri $routes[$i] -OutFile $zip -UseBasicParsing -TimeoutSec 120
+                break
+            } catch [Management.Automation.PipelineStoppedException] { throw }
+              catch [OperationCanceledException] { throw }
+              catch {
+                if ($i + 1 -ge $routes.Count -or $_.Exception -is [UnauthorizedAccessException] -or $_.Exception -is [IO.IOException]) { throw }
+            }
+        }
     } catch {
         throw '归零专用 Go 下载失败，已保留数据。'
     } finally {

@@ -96,7 +96,74 @@ function fixture(platform,label){
 function check(result,label,expected=0){assert.equal(result.status,expected,label+'\n'+result.stdout+'\n'+result.stderr);total++;console.log('PASS '+label)}
 async function waitFile(file){for(let i=0;i<200;i++){if(fs.existsSync(file))return;await sleep(20)}throw Error('marker timeout '+file)}
 async function cancelCase(f,body,marker,extra){const child=f.spawn(body,extra);let output='';child.stdout.on('data',s=>output+=s);child.stderr.on('data',s=>output+=s);try{await waitFile(marker);child.kill('SIGTERM');const result=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('cancel timeout '+output)),12000);child.on('exit',(code,signal)=>{clearTimeout(timer);resolve({code,signal})})});assert.equal(result.code,143,output);const workerFile=path.join(f.run,'dependency-workers.tsv');if(fs.existsSync(workerFile))for(const line of fs.readFileSync(workerFile,'utf8').trim().split('\n')){const [pid,...identity]=line.split('\t');const actual=spawnSync('/bin/ps',['-p',pid,'-o','lstart=','-o','command='],{encoding:'utf8'}).stdout.trimEnd();assert.notEqual(actual,identity.join('\t'),'owned worker remains '+pid)}if(fs.existsSync(f.environment.WB_TEST_CURL_PID)){const pid=fs.readFileSync(f.environment.WB_TEST_CURL_PID,'utf8').trim();assert.equal(spawnSync('/bin/ps',['-p',pid,'-o','pid='],{encoding:'utf8'}).stdout.trim(),'','download child remains')}total++;console.log('PASS '+path.basename(f.base)+' cancels without next build or owned worker')}finally{if(child.exitCode===null)child.kill('SIGKILL')}}
+// 用临时脚本加载实际部署函数。伪终端只在 macOS 宿主执行，不触发部署或终端配色接管。
+function checkStageProgress(platform) {
+  const f = fixture(platform, 'progress');
+  const source = fs.readFileSync(f.native, 'utf8');
+  assert.equal(source.split('关闭此运行终端，服务将结束').length - 1, 1);
+  const plain = f.exec('run_deploy_stage 静态测试 sleep 0.3');
+  check(plain, platform[0] + ' static output keeps only stage boundaries');
+  assert.doesNotMatch(plain.stdout + plain.stderr, /\r|\x1b|进行中/);
+  if (process.platform !== 'darwin') return;
+
+  const probe = path.join(f.base, 'progress.sh');
+  const env = {...f.environment, TERM: 'xterm-256color', LC_ALL: 'C'};
+  delete env.NO_COLOR;
+  delete env.PLAIN_OUTPUT;
+  delete env.IS_SOURCETREE_RUNTIME;
+  write(probe, f.prefix + String.raw`
+stty rows 30 cols 160
+if jobs_prompt_color_ready; then OUTPUT_COLOR=1; fi
+stage_probe() {
+  printf '后端依赖｜归档已缓存 1/4，下载中 123 字节，已用 0 秒\n' | deploy_stage_output
+  sleep 1.4
+  log_message '1;33' '测试告警'
+  stty cols 18
+  sleep 0.6
+  return 17
+}
+run_deploy_stage 单行核验 stage_probe || printf 'stage-result=%s\n' "$?"
+[ -z "$DEPLOY_STAGE_PID" ] && [ -z "$DEPLOY_STAGE_INFO" ] && printf 'timer-clean\n'
+RUN_DIR=''
+`);
+  const run = overrides => spawnSync('/usr/bin/script', ['-q', '/dev/null', f.shell, probe], {
+    encoding: 'utf8', env: {...env, ...overrides}, timeout: 10000, stdio: ['ignore', 'pipe', 'pipe']
+  });
+  const active = run({});
+  check(active, platform[0] + ' PTY rotates, narrows, clears and preserves failed exit');
+  const frames = [...active.stdout.matchAll(/\r\x1b\[2K进行中｜单行核验｜1\/4，下载中 123 字节｜已用 (\d+) 秒 ([|\/\\-])(?=\r)/g)];
+  assert.deepEqual(frames.slice(0, 4).map(match => match[2]), ['|', '/', '-', '\\'], active.stdout);
+  assert.ok(frames.some(match => Number(match[1]) >= 1), active.stdout);
+  assert.match(active.stdout, /测试告警[\s\S]*\r\x1b\[2K\d+s [|\/\\-]\r/, active.stdout);
+  assert.match(active.stdout, /stage-result=17\r\ntimer-clean/);
+  assert.doesNotMatch(fs.readFileSync(path.join(f.base, 'deploy.log'), 'utf8'), /\r|\x1b|进行中/);
+  if (platform[0] === 'MacOS') {
+    const disabled = run({NO_COLOR: ''});
+    check(disabled, 'empty NO_COLOR disables all progress frames');
+    assert.doesNotMatch(disabled.stdout, /\x1b|进行中/);
+  }
+  if (['MacOS', 'Ubuntu'].includes(platform[0])) {
+    write(probe, f.prefix + String.raw`
+stty rows 30 cols 160
+OUTPUT_COLOR=1
+target_file="$RUN_DIR/transfer"
+printf '12345' > "$target_file.part"
+run_dependency_command "$RUN_DIR/output" /bin/sleep 0.8
+start_deploy_stage_timer '取消测试' "$SECONDS"
+sleep 0.6
+kill -TERM "$$"
+`);
+    const cancelled = run({});
+    check(cancelled, platform[0] + ' PTY reports partial bytes and cleans up on TERM', 143);
+    assert.match(cancelled.stdout, /进行中｜等待工具与依赖｜5 B｜已用 \d+ 秒 [|\/\\-]/);
+    assert.match(cancelled.stdout, /进行中｜取消测试｜已用 \d+ 秒 [|\/\\-]\r\x1b\[2K/);
+    assert.ok(!fs.readdirSync(f.run).some(name => name.startsWith('active-progress.')));
+    assert.equal(fs.readFileSync(path.join(f.run, 'output'), 'utf8'), '');
+  }
+}
+
 try{
+ for(const platform of platforms) checkStageProgress(platform);
  for(const platform of platforms){
   const name=platform[0];
   let f=fixture(platform,'reuse');

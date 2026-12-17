@@ -76,6 +76,23 @@ function New-ToolFixture {
     return $Path
 }
 
+function Invoke-ProgressSuite {
+    param([string]$Entry)
+    $mentions = [regex]::Matches([IO.File]::ReadAllText($Entry), '关闭此运行终端，服务将结束')
+    Assert-Test ($mentions.Count -eq 1) '关窗提醒应只保留一次。'
+    Assert-Test ($null -eq (Start-WaitProgress '静态输出')) '禁色输出不得启动动画。'
+    $owner = [IO.MemoryStream]::new()
+    $script:ActiveProgress = $owner
+    try {
+        $inner = Start-WaitProgress '内层探针'
+        Stop-WaitProgress $inner
+        Assert-Test ($owner.CanWrite -and $script:ActiveProgress -eq $owner) '嵌套探针不应停止外层动画。'
+        Stop-WaitProgress $owner
+        Assert-Test (-not $owner.CanWrite -and $null -eq $script:ActiveProgress) '阶段结束应释放定时器。'
+    } finally { Stop-WaitProgress }
+    Pass-Test 'progress-no-color-nested-owner-cleanup-and-single-warning'
+}
+
 function Invoke-ReadOnlySuite {
     $env:WB_ENV_ROOT = Join-Path $script:FixtureRoot 'untouched-environment'
     $env:WB_RUNTIME_DIR = Join-Path $script:FixtureRoot 'untouched-runtime'
@@ -343,6 +360,7 @@ function Invoke-TestMain {
         $env:NO_COLOR='1'
         foreach ($key in @('GO_BIN','WB_FZF_BIN','WB_CLOUDFLARED_BIN','WB_DEPENDENCY_CHECK_TIMEOUT_SECONDS')) { [Environment]::SetEnvironmentVariable($key,$null) }
         . $entry
+        Invoke-ProgressSuite $entry
         $temporaryBase=[IO.Path]::GetTempPath()
         # macOS的/var是系统链接；夹具用物理路径，保留真实函数拒绝重解析路径的规则。
         if ([Environment]::OSVersion.Platform -eq [PlatformID]::Unix) {

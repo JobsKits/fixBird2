@@ -1,6 +1,8 @@
 # 啄木鸟维修平台
 
-![啄木鸟维修平台](./代码/项目代码/前端/PC端/Web/维修工作台/assets/RepairLogo.png)
+![Product Repair Services](https://img.shields.io/badge/product-Repair%20Services-0369a1)
+
+![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
 <!-- jobs-toc:start -->
 <!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
@@ -25,6 +27,8 @@
 ---
 
 ## 🔥 <span id="前言">前言</span>
+
+<img src="./代码/项目代码/前端/PC端/Web/维修工作台/assets/RepairLogo.png" width="72" alt="啄木鸟维修平台">
 
 - 客户、调度、工程师、仓库、质检和财务围绕同一工单协作。[产品需求](./需求/项目需求与开发评审/项目需求与开发评审.md)
 - 覆盖报修、派工、检测、报价签署、配件借还、维修、质检、交付、验收与返修。[业务说明](./代码/项目代码/README.md#usage-guide)

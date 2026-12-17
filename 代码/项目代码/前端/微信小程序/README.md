@@ -1,5 +1,7 @@
 # 啄木鸟维修平台 · 微信小程序客户端
 
+![Platform WeChat](https://img.shields.io/badge/platform-WeChat-2563eb) ![Type Mini Program](https://img.shields.io/badge/type-Mini%20Program-475569)
+
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
 <!-- jobs-toc:start -->

@@ -99,6 +99,8 @@ Quick Tunnel 不要求租用云服务器、固定公网 IP 或购买域名，适
 
 ## 三、平台、最低配置与首次准备 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
+只有实际需要下载且已锁定 SHA-256 的公开归档才会选路。系统 curl 查询 [Cloudflare](https://www.cloudflare.com/cdn-cgi/trace) 出口地区，仅使用地区码。境外、港澳台和地区未知时只测官方源。确认在中国大陆时，才对官方源及 Go 的[阿里云镜像](https://mirrors.aliyun.com/golang/) 读取 64 KiB 样本。大陆优先使用可用镜像。若首选低于 128 KiB/s 且另一条更快，改用快线。有备选时，首次传输持续 20 秒低速或遇到可重试的网络故障会切换线路。重试前重新核对地区，境外和地区未知时不会沿用大陆镜像。完整归档仍按原有摘要核验，校验失败不执行。 默认 Go 模块源按同一规则测试固定公开模块后排序，保留 `direct` 回退和显式 `GOPROXY`、`GOENV` 配置。
+
 | 项目 | 要求 |
 | --- | --- |
 | 系统 | 能运行 Windows PowerShell 5.1、.NET Framework 4.5+，且具备 `Get-NetTCPConnection` 的 Windows；建议使用仍受厂商支持的 Windows 版本 |
@@ -143,7 +145,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\部署\Windows\部署
 | `WB_WEB_DIR` / `WB_ADMIN_DIR` / `WB_ADMIN_FLUTTER_DIR` / `WB_CLIENT_FLUTTER_DIR` / `WB_ADMIN_CONTRACT_DIR` | 可覆盖现有前端与管理后台目录；默认按完整工程位置解析 |
 | `WB_BACKUP_DIR` / `WB_BACKUP_INTERVAL_MINUTES` | 显式传给现有后端的备份配置 |
 | `WB_POSTGRES_DSN_FILE` | [**PostgreSQL**](https://www.postgresql.org/docs/19/) 19 私有连接文件的绝对路径。独立调试实例使用本实例运行目录的 `postgres.dsn` |
-| `GOPROXY` | 已设置时仅在本次构建沿用；否则本次子进程使用 `https://goproxy.cn|https://proxy.golang.org|direct`，不执行全局 `go env -w` |
+| `GOPROXY` | 沿用显式设置。自动模式仅在中国大陆探测和使用 goproxy.cn。境外或未知时使用官方源。均保留 `direct` 回退，不执行全局 `go env -w` |
 
 默认机器目录与覆盖规则见[环境说明](../../../README.md#machine-environment)。首次写入前保存原点和已有产物；后续部署沿用最初原点并拒绝覆盖已改变的产物。配对[反部署入口](../../反部署/README.md)按选择保留或归零业务快照，撤回新安装的 SDK 和专属缓存，已有共享工具继续复用。
 
@@ -168,7 +170,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\部署\Windows\部署
 
 当前公共工具与运行资料寻址见 [环境说明](../../../README.md#machine-environment)；入口与生命周期见 [本系统代码地图](../../代码地图/README.md)。
 
-本机＋内网穿透属于临时运行：确认公网访问前和公网地址就绪后，运行日志都会醒目显示“关闭此运行终端，服务将结束”。支持颜色的终端使用红色加粗；`NO_COLOR`、`TERM=dumb` 或非交互输出使用纯文本，落盘日志不含颜色控制码。按 `Ctrl+C` 正常停止，业务数据和匹配密钥保留。
+确认部署选项后、启动服务前，终端只提示一次“关闭此运行终端，服务将结束”。支持颜色时用红色加粗，本轮日志保留一条纯文本提醒。按 `Ctrl+C` 正常停止，业务数据和匹配密钥保留。
+
+工具准备、编译、健康检查和隧道等待期间，交互终端在原行更新已用时间和可取得的下载进度，行尾依次轮换 `| / - \`。窗口过窄时缩短文案。显示普通消息、完成、失败或取消时清除动态行。`NO_COLOR`、`TERM=dumb` 或输出重定向时只显示静态消息。日志中不记录动画帧和光标控制码。
 
 
 

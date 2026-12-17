@@ -34,7 +34,7 @@
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、验证范围 <a href="#前言">🔼</a> <a href="#🔚">🔽</a></span><!-- jobs-toc:heading-end -->
 
-- 未自定义模块源时，构建子进程采用镜像、官方源、源码直取的顺序。
+- 未自定义模块源时，模拟大陆首选镜像、境外慢速和地区未知。检查探测记录及最终 `GOPROXY`，后两者均不自动请求大陆站点。
 - 保留进程显式自定义、空值、`off`；保留用户配置文件中的自定义、默认或空值；`GOENV=off` 与其它有效下载策略分别验证。
 - 模块校验和私库相关环境保持原值，构建结束后调用层的 `GOPROXY` 不变。
 - 构建使用Runtime中的module.mod/module.sum副本及GOWORK=off，核对副本内容与源码锁一致，原源码不写入。
