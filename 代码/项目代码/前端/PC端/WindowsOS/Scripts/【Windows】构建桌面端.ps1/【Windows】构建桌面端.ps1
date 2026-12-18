@@ -55,11 +55,18 @@ function Read-JobsEnterChoiceHost {
 }
 
 function Show-Intro {
-    Write-Host '原生Windows桌面端构建：需要.NET 10或以上SDK；写入本工程Dist，首次下载官方NuGet运行包。'
-    Write-Host '回车继续；其它输入取消。日志位于系统临时目录RepairDesktop-build.log。'
+    $introStyle = @{}
+    if (-not [Console]::IsOutputRedirected -and -not (Test-Path Env:NO_COLOR) -and $env:TERM -ne 'dumb' -and $env:PLAIN_OUTPUT -ne '1') {
+        $introStyle.ForegroundColor = 'Green'
+    }
+    Write-Host @introStyle '原生Windows桌面端构建：需要.NET 10或以上SDK；写入本工程Dist，首次下载官方NuGet运行包。'
+    Write-Host @introStyle '日志位于系统临时目录RepairDesktop-build.log。'
     if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected) { throw '请从可交互终端运行构建入口。' }
-    $answer = Read-JobsEnterChoiceHost '是否开始构建？[回车继续 / 其它输入取消]'
-    if ($null -eq $answer -or $answer -ne '') { exit 0 }
+    do {
+        [Console]::Write('按回车继续，Ctrl+C 取消。')
+        $answer = [Console]::ReadLine()
+        if ($null -eq $answer) { throw '输入已结束。' }
+    } until ($answer.Length -eq 0)
 }
 # 确认后解析本工程路径并校验SDK。
 function Initialize-Build {

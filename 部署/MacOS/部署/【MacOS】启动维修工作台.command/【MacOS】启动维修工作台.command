@@ -654,23 +654,19 @@ resolve_machine_paths() {
 show_script_intro_and_wait() {
   prepare_display_context
   parse_options "$@"
-  display_line '1;31' '================ 维修平台双模式部署 ================'
-  display_line '0;34' '1、Web 调试：回车确认公开合成演示后，Quick Tunnel 提供浏览器直接访问的可信 HTTPS 地址。'
-  display_line '0;34' '2、直接打开本机或同网 HTTPS 时需信任调试 CA。局域网联调使用独立合成资料，手机与 Mac 接入同一 Wi-Fi。'
-  display_line '0;34' '3、线上模式：仅构建运行回环后端；对外 HTTPS 由部署方另行配置。'
-  display_line '0;34' '4、用健康的 Go／fzf 引导选择。选定模式后核对官方稳定版本，健康旧版可以沿用或升级。'
-  display_line '0;34' '   后端依赖有候选时单独确认升级，只有回归通过才写入源码锁。二维码依赖仅检查。'
-  display_line '0;34' '5、不安装系统服务、不改全局网络、PATH或电源；公网联调仅用合成数据。'
-  display_line '0;34' '6、↑/↓选择、回车确认，Esc／空选取消；访问范围确认后自动停止同项目旧实例，再启动新版。'
-  display_line '0;34' '7、健康通过后显示本次网页与调试地址和离线二维码；Ctrl+C停止本次服务，保留数据。'
-  display_line '0;34' '   网页菜单Esc仅收起，服务继续；回到终端按回车再次选择。'
-  display_line '0;34' "日志：$LOG_FILE（正常确认后才创建）；--check／--plan不写日志。"
+  display_line '1;32' '================ 维修平台双模式部署 ================'
+  display_line '0;32' '本地可选 Web 调试、局域网或回环。公网演示仅限合成数据，公开前单独确认。'
+  display_line '0;32' '服务器模式仅启动后端。按需准备工具和项目缓存，不修改系统服务或防火墙。'
+  display_line '0;32' '启动后可打开地址或离线扫码页。Ctrl+C 结束本轮服务并保留数据。'
+  display_line '0;32' "日志：$LOG_FILE（正常确认后才创建）；--check／--plan不写日志。"
   if [ "$CHECK_MODE" = 1 ] || [ "$PLAN_MODE" = 1 ]; then return 0; fi
   [ -t 0 ] && [ -t 1 ] || { printf '%s\n' '没有交互终端；正常部署必须在终端使用fzf。只读审阅用--check或--plan。' >&2; exit 1; }
-  local confirmation
-  jobs_prompt_output printf '%s' '已了解本地写入与访问影响，按回车继续；其它输入取消：'
-  IFS= read -r confirmation || exit 0
-  [ -z "$confirmation" ] || exit 0
+  local intro_input
+  while true; do
+    jobs_prompt_render '按回车继续，Ctrl+C 取消。' >&2
+    IFS= read -r intro_input || exit 130
+    [[ -z "$intro_input" ]] && break
+  done
 }
 # 仅接受无副作用的检查／计划选项，不提供绕过正常选择的模式参数。
 parse_options() {

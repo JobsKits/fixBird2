@@ -654,23 +654,19 @@ resolve_machine_paths() {
 show_script_intro_and_wait() {
   prepare_display_context
   parse_options "$@"
-  display_line '1;31' '================ 维修平台双模式部署 ================'
-  display_line '0;34' '1、本地部署：优先提供 Web 调试 Tunnel，也可选仅本机或同一 Wi-Fi 真机 HTTPS 联调。'
-  display_line '0;34' '   默认浏览器访问：打开链接→输入允许的邮箱→收取并填写验证码→进入工作台。'
-  display_line '0;34' '   邮箱只用于公网入口身份验证，与维修业务无关；原生App／API联调请选择公开演示，仅用合成数据。'
-  display_line '0;34' '2、服务器部署：仅构建并运行后端，不建立穿透；保留回环监听与现有数据语义。'
-  display_line '0;34' '3、菜单用健康Go／fzf引导；选定模式后查询官方最新稳定工具，校验下载至本项目机器缓存。'
-  display_line '0;34' '4、不安装系统服务、不改全局网络、PATH或电源；公网联调仅用合成数据。'
-  display_line '0;34' '5、回车后用fzf选择；部署前Esc／空选取消，子菜单←返回。Ctrl+C停止本次子进程，保留业务数据。'
-  display_line '0;34' '6、启动后显示各端URL与离线二维码，fzf可打开公网／本机地址或扫码页面；服务保持运行。'
-  display_line '0;34' '   网页菜单Esc仅收起，原终端回车再选；Linux需桌面会话和xdg-open，无桌面时只提示，不安装桌面或停止服务。'
-  display_line '0;34' "日志：$LOG_FILE（正常确认后才创建）；--check／--plan不写日志。"
+  display_line '1;32' '================ 维修平台双模式部署 ================'
+  display_line '0;32' '本地可选 Web 调试、局域网或回环。公网访问须验证邮箱，公开演示仅用合成数据。'
+  display_line '0;32' '服务器模式仅启动后端。按需准备工具和项目缓存，不修改系统服务或防火墙。'
+  display_line '0;32' '启动后可打开地址或离线扫码页。Ctrl+C 结束本轮服务并保留数据。'
+  display_line '0;32' "日志：$LOG_FILE（正常确认后才创建）；--check／--plan不写日志。"
   if [ "$CHECK_MODE" = 1 ] || [ "$PLAN_MODE" = 1 ]; then return 0; fi
   [ -t 0 ] && [ -t 1 ] || { printf '%s\n' '没有交互终端；正常部署必须在终端使用fzf。只读审阅用--check或--plan。' >&2; exit 1; }
-  local confirmation
-  jobs_prompt_output printf '%s' '已了解本地写入与访问影响，按回车继续；其它输入取消：'
-  IFS= read -r confirmation || exit 0
-  [ -z "$confirmation" ] || exit 0
+  local intro_input
+  while true; do
+    jobs_prompt_render '按回车继续，Ctrl+C 取消。' >&2
+    IFS= read -r intro_input || exit 130
+    [[ -z "$intro_input" ]] && break
+  done
 }
 # 仅接受无副作用的检查／计划选项，不提供绕过正常选择的模式参数。
 parse_options() {

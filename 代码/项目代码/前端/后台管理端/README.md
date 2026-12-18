@@ -19,7 +19,7 @@
 
 | 实现 | 使用 |
 | --- | --- |
-| [Web](./Web/README.md) | 启动 Go 服务后访问 /admin/，不需额外编译网页 |
+| [Web](./Web/README.md#admin-workbench) | 启动 Go 服务后访问 `/admin/`，不需额外编译网页。Web 的首项沿用 overview 标识，显示「工作台」。项目计划、状态图和 JobsIM 监控为 Web 总控入口。 |
 | [Flutter](./Flutter/README.md) | 独立应用；web 构建后访问 /admin-flutter/ |
 
 两者调用同一 `/api/v38` API。业务字段和外观规范一致，具体渲染、有限离线动作及目标端验收见 [测试与验收](../../../../测试/测试与分级验收/测试与分级验收.md)，产品包与未完成范围见 [交付清单](../../../../需求/交付与运维清单/交付与运维清单.md)。

@@ -713,15 +713,22 @@ function Show-UndoPlan {
 }
 # 先显示自述，回车仅进入菜单，不代表授权删除。
 function Confirm-UndoIntroduction {
-    Write-Host '================ Windows维修工作台反部署 ================'
-    Write-Host '按部署前记录停止本项目服务，恢复已有产物并删除本次新增程序/依赖/SDK。'
-    Write-Host '确认本次恢复范围后可执行数据库归零，默认备份后归零；也可跳过并保留业务数据和密钥。'
-    Write-Host '不修改其它项目、系统服务、全局PATH或公共已有SDK；冲突保留并报错。'
-    Write-Host '备份与脱敏结果位于Runtime外的UndeploymentBackups；Esc/Ctrl+C取消。'
+    $introStyle = @{}
+    if (-not [Console]::IsOutputRedirected -and -not (Test-Path Env:NO_COLOR) -and $env:TERM -ne 'dumb' -and $env:PLAIN_OUTPUT -ne '1') {
+        $introStyle.ForegroundColor = 'Green'
+    }
+    Write-Host @introStyle '================ Windows维修工作台反部署 ================'
+    Write-Host @introStyle '按部署前记录停止本项目服务，恢复已有产物并删除本次新增程序/依赖/SDK。'
+    Write-Host @introStyle '确认本次恢复范围后可执行数据库归零，默认备份后归零；也可跳过并保留业务数据和密钥。'
+    Write-Host @introStyle '不修改其它项目、系统服务、全局PATH或公共已有SDK；冲突保留并报错。'
+    Write-Host @introStyle '备份与脱敏结果位于Runtime外的UndeploymentBackups；Esc/Ctrl+C取消。'
     if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected) { throw '实际反部署需要交互终端，审阅请用-Check/-Plan。' }
-    Write-JobsEnterChoiceText '回车进入菜单；其它输入取消：' -NoNewline
-    $answer = [Console]::ReadLine()
-    return $null -ne $answer -and $answer -ceq ''
+    do {
+        [Console]::Write('按回车继续，Ctrl+C 取消。')
+        $answer = [Console]::ReadLine()
+        if ($null -eq $answer) { return $false }
+    } until ($answer.Length -eq 0)
+    return $true
 }
 # 复用已安装fzf，不为卸载重新下载依赖。
 function Find-UndoFzf {

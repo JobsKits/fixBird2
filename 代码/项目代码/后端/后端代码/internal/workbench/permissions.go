@@ -27,6 +27,13 @@ func canResolveObligation(task Task, actor Actor) bool {
 // Apply this after the existing external redaction in Service.view. All list,
 // detail, export and mutation responses then share the same field policy.
 func filterOrderFields(order *Order, actor Actor) {
+	if actor.Role != "admin" {
+		for i := range order.Events {
+			if order.Events[i].Type == "plan_completion" {
+				order.Events[i].Note = ""
+			}
+		}
+	}
 	if !readsFinancialDetails(actor) && !(actor.Role == "customer" && actor.ID == order.CustomerID) {
 		order.AcceptanceRecords = nil
 	}

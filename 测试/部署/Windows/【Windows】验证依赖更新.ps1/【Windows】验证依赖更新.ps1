@@ -7,14 +7,20 @@
 param([switch]$Run, [string]$Resolver, [string]$Go)
 
 function Confirm-TestIntroduction {
-    Write-Host '================ Windows依赖更新隔离验证 ================'
-    Write-Host '使用真实部署函数和本机原生解析器；探针、网络、下载及进程会话均用替身。'
-    Write-Host '仅写临时目录；业务报告使用已有Go与无外部依赖的临时模块，不修改项目锁。'
+    $introStyle = @{}
+    if (-not [Console]::IsOutputRedirected -and -not (Test-Path Env:NO_COLOR) -and $env:TERM -ne 'dumb' -and $env:PLAIN_OUTPUT -ne '1') {
+        $introStyle.ForegroundColor = 'Green'
+    }
+    Write-Host @introStyle '================ Windows依赖更新隔离验证 ================'
+    Write-Host @introStyle '使用真实部署函数和本机原生解析器；探针、网络、下载及进程会话均用替身。'
+    Write-Host @introStyle '仅写临时目录；业务报告使用已有Go与无外部依赖的临时模块，不修改项目锁。'
     if ($Run) { return }
     if ([Console]::IsInputRedirected) { throw '自动化请显式传-Run。' }
-    Write-Host '按回车开始' -ForegroundColor Green -NoNewline
-    Write-Host '；其它输入取消：' -ForegroundColor Red -NoNewline
-    if ([Console]::ReadLine() -cne '') { exit 0 }
+    do {
+        [Console]::Write('按回车继续，Ctrl+C 取消。')
+        $answer = [Console]::ReadLine()
+        if ($null -eq $answer) { throw '输入已结束。' }
+    } until ($answer.Length -eq 0)
 }
 
 function Assert-Test {

@@ -31,6 +31,7 @@
 | [auth.go](../auth.go)、[auth_mail.go](../auth_mail.go) | 普通邮箱验证码、独立客户注册、绑定邮箱重置及安全SMTP投递 | `registerPublicAuth`、`requestAuthCode`、`applyPublicAuth`、`localAuthRequest`、`deliverAuthEmail` |
 | [password_policy.go](../password_policy.go)、[Unicode静态表](../password_emoji_data.go) | 登录／新密码及确认字段统一拒表情，保留普通文字及ASCII；静态表与桌面Unicode18契约全量核对 | `validatePasswordEmoji`、`passwordContainsEmoji` |
 | [http.go](../http.go) | 路由、严格输入解析、鉴权、写包装、导出与附件下载 | `Handler`、`decodeStrict`、`write`、`bootstrap`、`listOrders`、`downloadEvidence` |
+| [admin_workbench.go](../admin_workbench.go) 与 [jobsim_monitor.go](../jobsim_monitor.go) | 管理员工作台工单投影、整单计划与 JobsIM 只读服务监控 | `dashboardData`、`summarizeProject`、`planCompletion`、`jobsIMMonitor`、`readJobsIMMonitor` |
 | [actions.go](../actions.go) | 工单创建及受理、报价、签署历史追加、先款执行门槛、票款与完结动作 | `createOrder`、`act`、`executionReady`、`validSignature`、`acceptance`、`actionPermission`、`allowedActions` |
 | [customer_directory.go](../customer_directory.go) | 客户分组、多账户／企业、授权新建、旧账户目录、客户本人投影与持久约束 | `CustomerProfile`、`registerCustomerDirectoryRoutes`、`mutateCustomerDirectory`、`validateCustomerDirectory` |
 | [order_media.go](../order_media.go) | 创建工单时图片／视频原件校验，无设备大小／数量上限、同事务绑定与旧Base64兼容 | `OrderMediaInput`、`initialOrderMedia`、`validOrderVideo` |

@@ -159,7 +159,7 @@ export class AdminStore {
     if (!this.actor) return;
     try {
       if (!this.token) await this.request('/session');
-      const value = await this.request('/bootstrap');
+      const value = await this.request(this.actor.role === 'admin' ? '/bootstrap?workbench=1' : '/bootstrap');
       if (!sameActor(this.actor, value.actor) || !Array.isArray(value.orders) || !value.orders.every(validOrder) || !Array.isArray(value.parts) || !value.parts.every(p => identity(p) && count(p.available) && count(p.quarantine)) || !Array.isArray(value.loans) || !value.loans.every(validLoan) || !Array.isArray(value.purchases) || !value.purchases.every(validPurchase)) throw new ApiError('工作台响应不完整');
       const list = await this.request(`/orders?pageSize=30&${query}`);
       if (!Array.isArray(list.items) || !list.items.every(validOrder) || !Number.isInteger(list.total)) throw new ApiError('工单分页响应无效');
@@ -243,6 +243,18 @@ export class AdminStore {
       const id = `demo-${crypto.randomUUID()}`, o = { ...payload, id, number: `DEMO-${this.local.orders.length+1}`, version:1,status:'pending_intake',cash:[],invoices:[],evidence:[],events:[],issues:[],obligations:[],costs:[],commissions:[] };
       this.local.orders.unshift(o); return o;
     }, validOrder);
+  }
+  setProjectDate(project,date) {
+    const {id,version} = project;
+    return this.write(`/admin/projects/${encodeURIComponent(id)}/plan`,{version,date},()=>{
+      const row = this.local.orders.find(o=>o.id===id);
+      if (this.actor?.role!=='admin'||!row||row.version!==version||row.status==='completed') throw Error('当前状态或身份不允许此操作');
+      if (date!==row.plannedCompletion) {
+        row.plannedCompletion=date;
+        row.version++;
+      }
+      return {id,version:row.version,date};
+    },value=>value?.id===id && value.date===date && [version,version+1].includes(value.version));
   }
   act(order, type, payload) {
     return this.write(`/orders/${encodeURIComponent(order.id)}/actions`,{type,version:order.version,payload}, () => {

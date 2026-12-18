@@ -326,13 +326,20 @@ $total = 0
 
 # 明确只读加载与替身边界，确认前不创建夹具。
 function Confirm-TestIntroduction {
-    Write-Host '================ Windows网页菜单隔离验证 ================'
-    Write-Host '加载真实部署函数；使用假进程会话和假浏览器，不执行部署、联网或Windows原生API。'
-    Write-Host '仅写系统临时目录；成功清理本次夹具，失败保留。Ctrl+C可取消。'
+    $introStyle = @{}
+    if (-not [Console]::IsOutputRedirected -and -not (Test-Path Env:NO_COLOR) -and $env:TERM -ne 'dumb' -and $env:PLAIN_OUTPUT -ne '1') {
+        $introStyle.ForegroundColor = 'Green'
+    }
+    Write-Host @introStyle '================ Windows网页菜单隔离验证 ================'
+    Write-Host @introStyle '加载真实部署函数；使用假进程会话和假浏览器，不执行部署、联网或Windows原生API。'
+    Write-Host @introStyle '仅写系统临时目录；成功清理本次夹具，失败保留。Ctrl+C可取消。'
     if ($Run) { return }
     if ([Console]::IsInputRedirected) { throw '自动化请显式传-Run，普通运行需交互终端。' }
-    Write-JobsEnterChoiceText '按回车开始；其它输入取消：' -NoNewline
-    if ([Console]::ReadLine() -cne '') { exit 0 }
+    do {
+        [Console]::Write('按回车继续，Ctrl+C 取消。')
+        $answer = [Console]::ReadLine()
+        if ($null -eq $answer) { throw '输入已结束。' }
+    } until ($answer.Length -eq 0)
 }
 # 以失败即停的方式检查可观察结果。
 function Assert-Test {

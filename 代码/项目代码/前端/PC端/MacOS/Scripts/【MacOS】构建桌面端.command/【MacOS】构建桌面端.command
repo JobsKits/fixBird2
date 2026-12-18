@@ -25,14 +25,23 @@ initialize() {
     LOG_FILE="${TMPDIR:-/tmp}/RepairDesktop-build.log"
 }
 # 输出内置自述并取得本次构建确认。
+jobs_intro_text() {
+  if [[ -t 1 && -n "${TERM:-}" && "$TERM" != dumb && -z "${NO_COLOR+x}" &&
+        "${PLAIN_OUTPUT:-0}" != 1 && "${IS_SOURCETREE_RUNTIME:-0}" != 1 ]]; then
+    printf '\033[0;32m%s\033[0m\n' "$@"
+  else
+    printf '%s\n' "$@"
+  fi
+}
 show_intro() {
-    print '原生桌面端构建：需要本机Xcode命令行工具。编译当前源码到本工程Dist，日志在系统临时目录RepairDesktop-build.log。'
-    print '回车继续；其它输入或Ctrl+C取消。'
+    jobs_intro_text '原生桌面端构建：需要本机Xcode命令行工具。编译当前源码到本工程Dist，日志在系统临时目录RepairDesktop-build.log。'
     [[ -t 0 && -t 1 ]] || { print -u2 "请从可交互终端运行构建入口。"; exit 2; }
-    local answer
-    jobs_prompt_print '是否开始构建？[回车继续 / 其它输入取消]：'
-    IFS= read -r answer || exit 130
-    [[ -z "$answer" ]] || exit 0
+    local intro_input
+    while true; do
+      jobs_prompt_print '按回车继续，Ctrl+C 取消。' >&2
+      IFS= read -r intro_input || exit 130
+      [[ -z "$intro_input" ]] && break
+    done
 }
 # 编译双架构、打包自含资源并校验本机签名。
 build() {

@@ -36,7 +36,8 @@
 | --- | --- |
 | [index.html](../index.html) | 页面入口及本地脚本／样式，浏览器原生实现，无 npm 安装步骤。 |
 | [core.mjs](../core.mjs) | AdminStore：API请求、身份锚点、epoch、同键重试和独立合成演示；fieldValue、sameActor、validOrder 为字段与响应入口。 |
-| [app.mjs](../app.mjs) | 原生 DOM、表单、Canvas签署、文件选择、响应式卡片、主题与双环境。 |
+| [app.mjs](../app.mjs) | 原生 DOM、表单、Canvas签署、文件选择、响应式卡片、主题与双环境。管理员从工作台的项目行调用 `planCompletion`，经 `AdminStore.setProjectDate` 提交。 |
+| [workbench.mjs](../workbench.mjs) | `mountWorkbench` 负责管理员工作台、图例筛选、快捷入口、待办与项目分页及 JobsIM 轮询回收。布局见[工作台样式](../workbench.css)，[专用词条](../workbench-i18n.mjs)跟随共享语言选择。 |
 | [styles.css](../styles.css) | 管理端布局、明暗色与响应式样式。 |
 | [localization.js](../localization.js) | 共享十语界面展示层的部署副本；维护源为 `共享组件/Resources/web-l10n.js`，翻译资源通过同源 `/admin-font/ui-l10n.json` 加载，不改业务标识或表单值。 |
 | [admin-ui.json](../../共享契约/admin-ui.json) | 两管理实现共用导航、布局值、字段、43动作与合成种子；协议数据不在本端另建维护源。 |
@@ -46,6 +47,7 @@
 | 文件／目录 | 职责与定位入口 |
 | --- | --- |
 | [core.test.mjs](../../../../../../测试/前端/后台管理端/Web/单元/core.test.mjs) | 加载真实 AdminStore 与同一契约，验证会话、请求、表单、演示与权限边界。 |
+| [workbench.test.mjs](../../../../../../测试/前端/后台管理端/Web/单元/workbench.test.mjs) | 六个统计窗口、十二状态归组、计划临期和监测异常。 |
 | [验证管理端.mjs](../../../../../../测试/前端/后台管理端/Web/验证管理端.mjs) | 显式隔离回环服务下复用真实 AdminStore；登录、创建、读回、动作版本、导出和退出。 |
 | [PC Web离线预览](../../../PC端/Web/离线预览.mjs) | 仅静态预览；分别托管本端、共享契约与字体，不提供真实业务API。 |
 

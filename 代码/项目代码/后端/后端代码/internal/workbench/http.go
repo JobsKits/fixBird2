@@ -128,6 +128,8 @@ func (s *Service) Handler(webDir string) http.Handler {
 	s.registerLoanFileRoutes(protected)
 	s.registerCustomerDirectoryRoutes(protected)
 	s.registerOrderUploadRoutes(protected)
+	protected("GET /api/v38/admin/jobsim", s.jobsIMMonitor)
+	protected("POST /api/v38/admin/projects/{id}/plan", s.planCompletion)
 	protected("GET /api/v38/session", func(w http.ResponseWriter, r *http.Request, actor Actor) { writeJSON(w, 200, actor) })
 	protected("POST /api/v38/logout", func(w http.ResponseWriter, r *http.Request, actor Actor) {
 		s.mu.Lock()
@@ -146,6 +148,10 @@ func (s *Service) Handler(webDir string) http.Handler {
 		actor, err := s.currentActorLocked(actor)
 		if err != nil {
 			writeFailure(w, err)
+			return
+		}
+		if r.URL.Query().Get("workbench") == "1" && actor.Role == "admin" {
+			writeJSON(w, 200, s.dashboardData(actor, true))
 			return
 		}
 		writeJSON(w, 200, s.dashboard(actor))

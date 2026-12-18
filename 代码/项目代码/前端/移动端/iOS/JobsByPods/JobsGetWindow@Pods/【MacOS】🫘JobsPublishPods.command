@@ -579,7 +579,7 @@ jobs_terminal_style_bootstrap "$0" "$@"
 # <<< Jobs terminal style protection v1 <<<
 
 # ================================== 路径 & 日志 ==================================
-# 仅渲染自述：标题红色加粗，编号正文蓝色常规字重；非彩色终端输出纯文本。
+# 仅渲染自述：标题与正文使用绿色；非彩色终端输出纯文本。
 # JOBS_INPUT_CHOICE_STYLE_BEGIN
 # 控制码只发送到支持样式的终端。
 jobs_prompt_color_ready() {
@@ -708,7 +708,7 @@ jobs_intro_style() {
       title = (!numbered && (role == "title" || heading))
       if (role == "auto" && !seen && !numbered) title = 1
       if ($0 !~ /^[[:space:]]*[=━─-]+[[:space:]]*$/) seen = 1
-      printf "%s%s%s\n", esc (title ? "[1;31m" : "[0;34m"), $0, esc "[0m"
+      printf "%s%s%s\n", esc (title ? "[1;32m" : "[0;32m"), $0, esc "[0m"
     }
   '
 }
@@ -738,32 +738,16 @@ init_log() {
 
 # ================================== 自述 & 确认 ==================================
 show_intro_and_wait() {
-  bold_echo "========== CocoaPods 发布辅助脚本 (${SCRIPT_BASENAME}) ==========" | jobs_intro_style title
-  gray_echo "脚本路径: $SCRIPT_PATH" | jobs_intro_style body
-  gray_echo "日志文件: $LOG_FILE" | jobs_intro_style body
-  echo | jobs_intro_style body
-
-  note_echo "本脚本将执行以下步骤：" | jobs_intro_style title
-  note_echo "1) 自检 Homebrew，如无则安装；可选更新。" | jobs_intro_style body
-  note_echo "2) 通过 Homebrew 安装/升级 fzf。" | jobs_intro_style body
-  note_echo "3) 在脚本当前目录查找 *.podspec，多文件时用 fzf 选择；没有就循环让你输入路径。" | jobs_intro_style body
-  note_echo "4) 如果检测到 Git 仓库且当前 HEAD 有 tag，则把该 tag 写入 podspec 的 version 字段。" | jobs_intro_style body
-  note_echo "5) 解析选中的 podspec，读取 name 和 version，仅作为信息展示。" | jobs_intro_style body
-  note_echo "6) 执行 pod lib lint --allow-warnings，仅 lint 通过才继续（可选）。" | jobs_intro_style body
-  note_echo "7) 检测是否已经登录 CocoaPods trunk：" | jobs_intro_style body
-  note_echo "   - 已登录：跳过 pod trunk register，不再询问。" | jobs_intro_style body
-  note_echo "   - 未登录：只在首次时询问是否执行 pod trunk register。" | jobs_intro_style body
-  note_echo "8) 执行 pod trunk push <podspec> --allow-warnings，把 Pod 推到 trunk。" | jobs_intro_style body
-  note_echo "9) 最后执行 pod trunk info <name> 查看远端信息。" | jobs_intro_style body
-  echo | jobs_intro_style body
-  warm_echo "建议先确认：" | jobs_intro_style title
-  warm_echo "1) 当前 git 分支正确，代码已提交。" | jobs_intro_style body
-  warm_echo "2) 如需用 Git tag 控制版本号，HEAD 已打好 tag。" | jobs_intro_style body
-  warm_echo "3) 若之前从未注册过 trunk，本次可能需要进行一次 pod trunk register。" | jobs_intro_style body
-  echo | jobs_intro_style body
-
-  read -r -p "$(jobs_prompt_render "按 [Enter] 继续执行，或按 Ctrl+C 终止脚本... ")" _
-  echo | jobs_intro_style body
+  printf '%s\n' "发布 CocoaPods 组件 · ${SCRIPT_BASENAME}" | jobs_intro_style title
+  printf '%s\n' "准备 Homebrew 和 fzf，选择 podspec。当前 HEAD 有标签时会改写版本号。" | jobs_intro_style body
+  printf '%s\n' "可选本地 lint，核对 trunk 登录后执行 pod trunk push --allow-warnings 公开发布。" | jobs_intro_style body
+  printf '%s\n' "请先核对分支和标签。日志：$LOG_FILE" | jobs_intro_style body
+  local intro_input
+  while true; do
+    jobs_prompt_output printf '%s' '按回车继续，Ctrl+C 取消。'
+    IFS= read -r intro_input || exit 130
+    [[ -z "$intro_input" ]] && break
+  done
 }
 
 # ================================== 工具函数 ==================================
@@ -1198,8 +1182,8 @@ show_trunk_info() {
 
 # ================================== main ==================================
 main() {
-  init_log
   show_intro_and_wait
+  init_log
 
   # 1. 自检 / 安装 Homebrew + fzf
   install_homebrew

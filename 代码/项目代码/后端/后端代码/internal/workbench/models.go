@@ -223,6 +223,7 @@ type Order struct {
 	ReceivableCents     int64              `json:"receivableCents"`
 	DeliveredAt         string             `json:"deliveredAt,omitempty"`
 	AcceptanceDueAt     string             `json:"acceptanceDueAt,omitempty"`
+	PlannedCompletion   string             `json:"plannedCompletion,omitempty"`
 	AcceptedAt          string             `json:"acceptedAt,omitempty"`
 	AcceptanceSignature string             `json:"acceptanceSignature,omitempty"`
 	AcceptanceRecords   []AcceptanceRecord `json:"acceptanceRecords,omitempty"`

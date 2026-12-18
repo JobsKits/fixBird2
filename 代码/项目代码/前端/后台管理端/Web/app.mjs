@@ -1,11 +1,19 @@
 import { AdminStore, allowsDeploymentAdminPrefill, deploymentAdminPrefillHash, fieldValue, money } from './core.mjs';
+import { icon, mountWorkbench } from './workbench.mjs';
+import { localizeWorkbench } from './workbench-i18n.mjs';
+document.addEventListener('repair-locale-change',()=>{
+  if(document.querySelector('.wb-grid')) localizeWorkbench(document.querySelector('.wb-grid'));
+  if(document.querySelector('.sidebar')) localizeWorkbench(document.querySelector('.sidebar'));
+  if(document.querySelector('#businessForm input[type=date]')) localizeWorkbench(document.querySelector('#businessForm'));
+});
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button = (text, action, primary = false) => `<button type="button" class="${primary?'primary':''}" data-action="${escape(action)}">${escape(text)}</button>`;
 let metricObserver;
 const metricWidths = new WeakMap();
-function fitMetricNumbers(force=false){for(const el of document.querySelectorAll('.metric-number')){const width=el.clientWidth,base=innerWidth<900?25:29,key=`${width}:${base}`;if(!force&&metricWidths.get(el)===key)continue;metricWidths.set(el,key);el.style.fontSize=`${base}px`;el.title=el.textContent;const measured=el.scrollWidth;if(measured>width&&width>0)el.style.fontSize=`${base*width/measured}px`;}}
+function fitMetricNumbers(force=false){for(const el of document.querySelectorAll('.metric-number')){const width=el.clientWidth,base=el.closest(".wb-metrics")?23:innerWidth<900?25:29,key=`${width}:${base}`;if(!force&&metricWidths.get(el)===key)continue;metricWidths.set(el,key);el.style.fontSize=`${base}px`;el.title=el.textContent;const measured=el.scrollWidth;if(measured>width&&width>0)el.style.fontSize=`${base*width/measured}px`;}}
 let spec, store, view = 'overview', page = 1, search = '', status = '', noticeTimer;
+let unmount, collapsed = false;
 function notify(text) { $('#notice').textContent = text; clearTimeout(noticeTimer); noticeTimer = setTimeout(() => $('#notice').textContent = '', 6000); }
 const hasRole = (...roles) => roles.includes(store.actor?.role);
 function labelStatus(value) { return spec.states.find(s => s.value === value)?.label || value; }
@@ -16,11 +24,54 @@ function bind(root = $('#app')) {
   root.querySelectorAll('[data-order]').forEach(b => b.onclick = () => detail(b.dataset.order).catch(handleError));
 }
 function render() {
-  if (!store.actor) { loginScreen(); return; }
+  unmount?.();
+  unmount = null;
+  if (!store.actor) {
+    view = 'overview'; page = 1; search = ''; status = '';
+    loginScreen();
+    return;
+  }
   const data = store.snapshot;
-  $('#app').innerHTML = `<aside class="sidebar"><div class="brand"><img src="./assets/RepairLogo.png" width="38" height="38" alt=""><div>${spec.brand}<small>${spec.adminTitle}</small></div></div><nav aria-label="工作空间导航">${spec.navigation.map(n => `<button class="nav ${view===n.id?'active':''}" aria-current="${view===n.id?'page':'false'}" data-action="nav:${n.id}">${n.id==='settings'?'<span aria-hidden="true">⚙</span> ':''}${n.label}</button>`).join('')}</nav></aside><a class="skip-link" href="#content">跳到主要内容</a><main class="workspace"><header class="toolbar"><div><h1>${spec.navigation.find(n=>n.id===view).label}</h1><small><span data-no-translate>${escape(store.actor.name || store.actor.id)}</span></small></div><div class="actions">${hasRole('admin','dispatcher','customer')?button(spec.labels.create,'create',true):''}${button(spec.labels.logout,'logout')}</div></header><div id="content" tabindex="-1"></div></main>`;
+  const home = view==='overview';
+  const menu = spec.navigation.map(n=>n.id==='overview'?{...n,label:'工作台'}:n);
+  $('#app').innerHTML = `<aside class="sidebar">
+    <div class="brand"><img src="./assets/RepairLogo.png" width="38" height="38" alt=""><div>${spec.brand}<small>${spec.adminTitle}</small></div></div>
+    <nav aria-label="工作空间导航">${menu.map(n=>`<button class="nav ${view===n.id?'active':''}" aria-current="${view===n.id?'page':'false'}" aria-label="${n.label}" title="${n.label}" data-action="nav:${n.id}">${icon(n.id)}<span>${n.label}</span></button>`).join('')}</nav>
+    <button id="menu-toggle" class="nav">${icon('collapse')}<span>收起菜单</span></button>
+  </aside>
+  <a class="skip-link" href="#content">跳到主要内容</a>
+  <main class="workspace">
+    <header class="toolbar">
+      <div><h1>${menu.find(n=>n.id===view).label}</h1><small data-no-translate>${escape(store.actor.name || store.actor.id)}</small></div>
+      ${home?`<form class="wb-search" role="search">${icon('search')}<input type="search" name="q" aria-label="搜索工单" placeholder="${spec.labels.search}" maxlength="250"><button>搜索</button></form>`:''}
+      <div class="actions">
+        ${hasRole('admin','dispatcher','customer')?button(spec.labels.create,'create',true):''}
+        <button data-action="reload" class="wb-tool" aria-label="重新加载" title="重新加载">${icon('reload')}</button>
+        <button data-action="theme" class="wb-tool" aria-label="显示主题" title="显示主题">${icon('theme')}</button>
+        ${button(spec.labels.logout,'logout')}
+      </div>
+    </header>
+    <div id="content" tabindex="-1"></div>
+  </main>`;
+  function syncSidebar() {
+    $('#app').classList.toggle('wb-collapsed',collapsed);
+    $('#menu-toggle').setAttribute('aria-expanded',String(!collapsed));
+    $('#menu-toggle').setAttribute('aria-label',collapsed?'展开菜单':'收起菜单');
+    $('#menu-toggle').title = collapsed?'展开菜单':'收起菜单';
+    localizeWorkbench($('.sidebar'));
+  }
+  $('#menu-toggle').onclick=()=>{collapsed=!collapsed;syncSidebar();};
+  syncSidebar();
+  if (home) $('.wb-search').onsubmit = event=>{
+    event.preventDefault();
+    search=event.currentTarget.elements.q.value.trim();
+    status=''; page=1; view='orders';
+    reload().catch(handleError);
+  };
   const content = $('#content');
-  if (view === 'overview') {
+  if (home && hasRole('admin')) {
+    unmount = mountWorkbench(content,store,spec,labelStatus,bind,handleError,planCompletion);
+  } else if (home) {
     content.innerHTML = `<div class="metrics">${spec.metrics.map(m => `<div class="card"><span class="muted">${m.label}</span><div class="metric-number">${m.money?money(data.metrics?.[m.key]):data.metrics?.[m.key] || 0}</div></div>`).join('')}</div><section class="panel"><div class="section-heading"><div><h2>待办工单</h2><p class="muted">按工单阶段查看当前可办理事项。</p></div>${button("查看全部工单","nav:orders")}</div>${orderCards(data.orders.slice(0,5))}</section>`;
   } else if (view === 'orders') {
     let orders = data.orders;
@@ -68,7 +119,7 @@ async function detail(id){
 async function readFile(file){if(file.size>8*1024*1024)throw Error('文件不能超过8MB');return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(Error('文件读取失败'));r.readAsDataURL(file);});}
 function openForm(title,fields,submit,values={}) {
   const d=$('#form'), formEpoch=store.epoch;let signatures={};
-  d.innerHTML=`<header class="toolbar"><h2>${escape(title)}</h2>${button('取消','closeForm')}</header><form id="businessForm">${fields.map(f=>{const value=values[f.key]??f.value;const name=escape(f.key),text=escape(value);if(f.type==='bool')return `<label class="check"><input name="${name}" type="checkbox" ${value?'checked':''}>${f.label}</label>`;if(f.type==='signature')return `<label>${f.label}<canvas class="signature" width="640" height="256" data-key="${name}"></canvas></label><button type="button" data-clear="${name}">清除签名</button>`;return `<label>${f.label}${f.required?' *':''}${f.type==='select'?`<select name="${name}">${f.options.map(x=>`<option value="${x.value}" ${value===x.value?'selected':''}>${x.label}</option>`).join('')}</select>`:f.type==='textarea'?`<textarea name="${name}" ${f.required?'required':''}>${text}</textarea>`:`<input name="${name}" type="${f.type==='file'?'file':f.type==='datetime'?'datetime-local':['int','money'].includes(f.type)?'number':'text'}" ${['int','money'].includes(f.type)?`min="0" step="${f.type==='money'?'0.01':'1'}"`:''} value="${f.type==='money'?Number(value||0)/100:f.type==='file'?'':text}" ${f.required?'required':''}>`}</label>`;}).join('')}<p id="formError" class="error" role="alert"></p><div class="actions"><button class="primary">${spec.labels.submit}</button>${button(spec.labels.cancel,'closeForm')}</div></form>`;
+  d.innerHTML=`<header class="toolbar"><h2>${escape(title)}</h2>${button('取消','closeForm')}</header><form id="businessForm">${fields.map(f=>{const value=values[f.key]??f.value;const name=escape(f.key),text=escape(value);if(f.type==='bool')return `<label class="check"><input name="${name}" type="checkbox" ${value?'checked':''}>${f.label}</label>`;if(f.type==='signature')return `<label>${f.label}<canvas class="signature" width="640" height="256" data-key="${name}"></canvas></label><button type="button" data-clear="${name}">清除签名</button>`;return `<label>${f.label}${f.required?' *':''}${f.type==='select'?`<select name="${name}">${f.options.map(x=>`<option value="${x.value}" ${value===x.value?'selected':''}>${x.label}</option>`).join('')}</select>`:f.type==='textarea'?`<textarea name="${name}" ${f.required?'required':''}>${text}</textarea>`:`<input name="${name}" type="${f.type==='file'?'file':f.type==='date'?'date':f.type==='datetime'?'datetime-local':['int','money'].includes(f.type)?'number':'text'}" ${['int','money'].includes(f.type)?`min="0" step="${f.type==='money'?'0.01':'1'}"`:''} value="${f.type==='money'?Number(value||0)/100:f.type==='file'?'':text}" ${f.required?'required':''}>`}</label>`;}).join('')}<p id="formError" class="error" role="alert"></p><div class="actions"><button class="primary">${spec.labels.submit}</button>${button(spec.labels.cancel,'closeForm')}</div></form>`;
   d.querySelectorAll('canvas').forEach(c=>{const ctx=c.getContext('2d');ctx.lineWidth=3;ctx.lineCap='round';ctx.strokeStyle='#142c35';let down=false;const point=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];};c.onpointerdown=e=>{down=true;c.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo(...point(e));};c.onpointermove=e=>{if(down){ctx.lineTo(...point(e));ctx.stroke();signatures[c.dataset.key]=c.toDataURL('image/png');}};c.onpointerup=c.onpointercancel=()=>down=false;d.querySelector(`[data-clear="${c.dataset.key}"]`).onclick=()=>{ctx.clearRect(0,0,c.width,c.height);delete signatures[c.dataset.key];};});
   bind(d);$('#businessForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button.primary');b.disabled=true;try{const payload={};for(const f of fields){const el=e.target.elements.namedItem(f.key);const raw=f.type==='signature'?signatures[f.key]||'':f.type==='bool'?el.checked:f.type==='file'?(el.files[0]?await readFile(el.files[0]):''):el.value;payload[f.key]=fieldValue(f,raw);if(f.type==='file'&&el.files[0]){payload.name=el.files[0].name;payload.mime=el.files[0].type;}}
     if(formEpoch!==store.epoch)throw Error('身份已改变，请重新办理');await submit(payload);if(formEpoch!==store.epoch){d.close();render();return;}d.close();$('#detail').close();render();notify(store.demo?'已保存到独立合成演示':'服务端已确认保存');
@@ -76,6 +127,22 @@ function openForm(title,fields,submit,values={}) {
   if(!d.open)d.showModal();
 }
 const field=(key,label,value='',type='text')=>({key,label,value,type,required:true});
+function planCompletion(project) {
+  const date = project.plannedCompletion || '';
+  openForm(project.number,[{key:'date',label:'计划完成日期',type:'date',value:date}],p=>store.setProjectDate(project,p.date));
+  const form = $('#businessForm');
+  const input = form.elements.namedItem('date');
+  input.min='0001-01-01';
+  input.max='9999-12-31';
+  if (date) {
+    const clear = document.createElement('button');
+    clear.type='button';
+    clear.textContent='清空日期';
+    clear.onclick=()=>{input.value='';input.focus();};
+    form.querySelector('.actions').append(clear);
+  }
+  localizeWorkbench(form);
+}
 async function perform(action){
   const [type,id,arg]=action.split(':');
   if(type==='nav'){view=id;render();}else if(type==='reload')await reload();

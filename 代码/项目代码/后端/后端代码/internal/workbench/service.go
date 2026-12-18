@@ -632,6 +632,9 @@ func (s *Service) view(order Order, state *State, actor Actor) Order {
 }
 
 func redactOrderView(order Order, actor Actor) Order {
+	if actor.Role != "admin" {
+		order.PlannedCompletion = ""
+	}
 	order.AllowedActions = allowedActions(order, actor)
 	for i := range order.Evidence {
 		order.Evidence[i].Data = ""

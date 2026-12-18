@@ -733,7 +733,11 @@ def main() -> int:
     parser.add_argument('--package', action='append', choices=['./cmd/workbench', './internal/workbench'], help='只执行指定包，可重复；默认两个包')
     args = parser.parse_args()
     mapping = overlay_map()
-    print('维修后端外置测试：临时overlay映射；源码、业务运行数据及已有服务保持独立。', flush=True)
+    intro = "维修后端外置测试 · 用已有 Go 和依赖运行测试，只写临时 overlay 和机器缓存。"
+    if (sys.stdout.isatty() and os.environ.get("TERM") not in (None, "", "dumb")
+            and "NO_COLOR" not in os.environ and os.environ.get("PLAIN_OUTPUT") != "1"):
+        intro = f"\x1b[0;32m{intro}\x1b[0m"
+    print(intro, flush=True)
     if args.list:
         for virtual, source in mapping.items():
             print(f'{Path(virtual).relative_to(MODULE)} <- {Path(source).relative_to(ROOT)}')
@@ -742,9 +746,11 @@ def main() -> int:
     if not args.run:
         if not sys.stdin.isatty():
             raise RuntimeError('未提供--run且没有交互终端；只读使用--list。')
-        if input('将使用已有工具和依赖，缓存位于机器环境；回车执行，其它输入取消：'):
-            print('已取消。')
-            return 0
+        try:
+            while input("按回车继续，Ctrl+C 取消。"):
+                pass
+        except EOFError as error:
+            raise RuntimeError("输入结束，未运行测试。") from error
     environment, target = machine_environment()
     go = find_go(args.go, environment, target)
     cache = environment / 'Go/Cache' / target

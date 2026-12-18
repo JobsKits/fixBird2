@@ -498,18 +498,20 @@ intro_line() {
 show_script_intro_and_wait() {
   parse_options "$@"
   if [ -n "${ZSH_VERSION:-}" ]; then setopt NO_NOMATCH; fi
-  intro_line '1;31' '================ 维修平台配对反部署 ================'
-  intro_line '0;34' '恢复部署原点：停止清单中身份匹配的进程，撤回本项目新增SDK／依赖并恢复原程序。'
-  intro_line '0;34' '确认恢复范围后，可进入归零菜单（默认备份）或跳过并保留业务数据和密钥。'
-  intro_line '0;34' '不会删除其它项目、共享已有SDK、数据库结构或自行配置的DNS／订阅。'
-  intro_line '0;34' '常规原点由双击入口定位。独立同网联调和已登记的仅本机 PostgreSQL 调试原点用 --lan 选择。'
-  intro_line '0;34' 'Esc／空选取消。--check／--plan 只读，不安装或下载 fzf。'
+  intro_line '1;32' '================ 维修平台配对反部署 ================'
+  intro_line '0;32' '恢复部署原点：停止清单中身份匹配的进程，撤回本项目新增SDK／依赖并恢复原程序。'
+  intro_line '0;32' '确认恢复范围后，可进入归零菜单（默认备份）或跳过并保留业务数据和密钥。'
+  intro_line '0;32' '不会删除其它项目、共享已有SDK、数据库结构或自行配置的DNS／订阅。'
+  intro_line '0;32' '常规原点由双击入口定位。独立同网联调和已登记的仅本机 PostgreSQL 调试原点用 --lan 选择。'
+  intro_line '0;32' 'Esc／空选取消。--check／--plan 只读，不安装或下载 fzf。'
   if [ "$CHECK_MODE" = 1 ] || [ "$PLAN_MODE" = 1 ]; then return; fi
   [ -t 0 ] && [ -t 1 ] || fail '正常反部署需要交互终端；只读审阅使用--check或--plan。'
-  local answer
-  jobs_prompt_output printf '%s' '已阅读影响范围，按回车继续；其它输入取消：'
-  IFS= read -r answer || exit 0
-  [ -z "$answer" ] || exit 0
+  local intro_input
+  while true; do
+    jobs_prompt_render '按回车继续，Ctrl+C 取消。' >&2
+    IFS= read -r intro_input || exit 130
+    [[ -z "$intro_input" ]] && break
+  done
 }
 prepare_context() {
   local dir target parent guard=0 current="$SCRIPT_ENTRY"

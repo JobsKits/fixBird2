@@ -805,24 +805,22 @@ function Write-DeployLog {
 }
 # 在任何写入前显示用途并等待回车，EOF与非交互输入均不作为同意。
 function Confirm-Introduction {
-    Write-Host '================ Windows维修工作台部署 ================' -ForegroundColor Red
-    Write-Host '1、fzf选择本地或服务器。本地优先提供 Web 调试 Tunnel，可另选仅本机或同一 Wi-Fi 真机 HTTPS。'
-    Write-Host '2、在临时目录准备 fzf；选定模式后才创建该实例的运行资料并校验所需工具。'
-    Write-Host '3、确认模式后只接管本项目同一运行目录中已核验的旧部署。Ctrl+C关闭本次后端和隧道，保留数据、密钥和备份。'
-    Write-Host '4、服务器模式仍仅回环监听；当前固定账号是合成演示，不等于生产公网服务。'
-    Write-Host '5、默认浏览器访问：打开公网链接→输入允许的邮箱→收取并填写验证码→进入。'
-    Write-Host '   邮箱只验证公网访问者身份，与维修业务无关；原生App/API请选择公开演示，仅用合成数据并输入PUBLIC确认。'
-    Write-Host '6、旧版本不因健康而跳过；网络故障持续重试可取消，来源/摘要错误停止；不改系统PATH或全局工具。'
-    Write-Host '7、启动后fzf列出公网／本机地址，回车用默认浏览器打开；打开后继续选，服务保持运行。'
-    Write-Host '   网页菜单Esc仅收起，在原终端按回车再次显示；Ctrl+C停止本次服务。'
-    Write-Host '   业务Go库只检查并列出更新，升级需单独回归；源码依赖锁与客户端工具链保留。'
-    Write-Host '========================================================'
+    $introStyle = @{}
+    if (-not [Console]::IsOutputRedirected -and -not (Test-Path Env:NO_COLOR) -and $env:TERM -ne 'dumb' -and $env:PLAIN_OUTPUT -ne '1') {
+        $introStyle.ForegroundColor = 'Green'
+    }
+    Write-Host @introStyle '================ Windows维修工作台部署 ================'
+    Write-Host @introStyle '本地可用 Web 调试、回环或同一 Wi-Fi。服务器模式仅运行后端。'
+    Write-Host @introStyle '准备本项目实例及所需工具。公网访问验证邮箱，公开演示只用合成数据并另行确认 PUBLIC。'
+    Write-Host @introStyle 'Ctrl+C 停止本轮后端与隧道，保留数据、密钥和备份。'
     if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected) {
         throw '正常入口需要交互终端；自动检查请使用-Check或-Plan。'
     }
-    Write-JobsEnterChoiceText '已了解用途与影响，直接回车继续；输入其它内容或Ctrl+C取消：' -NoNewline
-    $answer = [Console]::ReadLine()
-    if ($null -eq $answer -or $answer.Length -ne 0) { return $false }
+    do {
+        [Console]::Write('按回车继续，Ctrl+C 取消。')
+        $answer = [Console]::ReadLine()
+        if ($null -eq $answer) { return $false }
+    } until ($answer.Length -eq 0)
     return $true
 }
 # 拒绝缓存、产物或锁路径中的链接，避免写到工程外部。

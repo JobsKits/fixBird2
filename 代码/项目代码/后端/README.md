@@ -91,10 +91,15 @@ Base `/api/v38`，JSON；钱用整数分，版本用正整数。入口为 `代�
 | 接口 | 返回与范围 |
 | --- | --- |
 | `GET /bootstrap` | `{actor,states,orders,orderPage,metrics,capacity,parts,loans,purchases,settings}`；默认首 30 条轻量工单，按当前身份与企业过滤 |
+| `GET /bootstrap?workbench=1` | 仅管理员增加 `projects`，含全部可见工单的编号、名称、经办人、创建日期、当前状态、计划日期、版本和当前待办。原有分页和其他角色响应保持原合同。 |
+| `POST /admin/projects/{id}/plan` | 仅管理员修改未完结工单计划。提交 `{"version":1,"date":"2027-01-10"}`，清空传空字符串。写入需 `Idempotency-Key`，版本冲突返回 409。日期按上海日历全天有效，修改追加内部操作记录，不流转工单。 |
+| `GET /admin/jobsim` | 管理员拉取 [JobsIM 服务状态](#jobsim-monitor)。外部探测不占用工单锁，返回前复查会话。 |
 | `GET /orders?page=1&pageSize=30&q=&status=&filter=&documents=&payment=` | `{items,total,page,pageSize,totalPages}`；服务器搜索、筛选、分页，每页最多 200 条 |
 | `GET /orders/{id}` | 当前授权的完整 Order |
 | `GET /customer-directory` | `{customers:[{id,name,accounts:[Actor],companies:[{id,name}]}],canManage}`；管理员／调度读目录，客户只读本人账户与所属企业，其他角色拒绝 |
 | `GET /export` | 管理员／调度／财务／客户的完整授权数据包；其他角色拒绝 |
+
+<span id="jobsim-monitor"></span>JobsIM 监控为可选能力。在维修后端启动环境指定 `WB_JOBSIM_URL` 为 JobsIM HTTPS 网关根地址，`WB_JOBSIM_MONITOR_TOKEN_FILE` 指向与 JobsIM 端 `JOBS_IM_MONITOR_TOKEN_FILE` 内容一致的独立只读令牌文件绝对路径。使用仅运行账号可读写的普通文件，Unix 权限设为 0600，内容为单行 32 至 256 个可见 ASCII 字符。自签环境可由 `WB_JOBSIM_CA_FILE` 指定公开 CA 的绝对路径。服务端固定访问 `/api/host/monitor`，校验证书，拒绝重定向，不向网页传递令牌。仅在管理员工作台可见时每 5 秒查询，离开或注销即停止。超载和故障标出服务、探测环节及耗时，超过 15 秒的结果不显示正常。未配置、凭据被拒和上游不可达分别提示。
 
 `orderPage` 包含 `page,pageSize,total,totalPages`。`metrics` 包含 `openCount,settlingCount,remainingCents,readyCount,tasksCount,blockedCount`，按完整可见范围计算，不只统计当前页。`capacity` 包含 `requestCount,threshold,warning,mode`，`threshold=10000`、累计 8000 键开始预警；不是停止写入上限。
 

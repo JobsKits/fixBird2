@@ -114,7 +114,18 @@ func (s *Service) queryOrders(actor Actor, query OrderQuery) OrderPage {
 }
 
 func (s *Service) dashboard(actor Actor) map[string]any {
+	return s.dashboardData(actor, false)
+}
+
+func (s *Service) dashboardData(actor Actor, includeProjects bool) map[string]any {
 	result := s.bootstrapMetadata(actor)
+	projects := []projectOverview{}
+	names := map[string]string{}
+	if includeProjects && actor.Role == "admin" {
+		for _, account := range s.state.Accounts {
+			names[account.Actor.ID] = account.Actor.Name
+		}
+	}
 	page := s.queryOrders(actor, OrderQuery{Page: 1, PageSize: 30})
 	result["orders"] = page.Items
 	result["orderPage"] = map[string]int{"page": page.Page, "pageSize": page.PageSize, "total": page.Total, "totalPages": page.TotalPages}
@@ -124,6 +135,9 @@ func (s *Service) dashboard(actor Actor) map[string]any {
 			continue
 		}
 		order := s.derivedOrder(raw)
+		if includeProjects && actor.Role == "admin" {
+			projects = append(projects, summarizeProject(order, names))
+		}
 		metrics["remainingCents"] += order.Summary.RemainingCents
 		if order.Status != "completed" {
 			metrics["openCount"]++
@@ -160,6 +174,9 @@ func (s *Service) dashboard(actor Actor) map[string]any {
 		}
 	}
 	result["metrics"], result["capacity"] = metrics, s.capacity()
+	if includeProjects && actor.Role == "admin" {
+		result["projects"] = projects
+	}
 	return result
 }
 
