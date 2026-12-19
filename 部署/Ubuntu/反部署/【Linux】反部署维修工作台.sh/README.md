@@ -2,7 +2,18 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
-[toc]
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
+
+- [一、入口与交互](#run)
+- [二、业务数据处理](#data-policy)
+- [三、原点、冲突与日志](#ownership)
+- [四、验证与边界](#verification)
+
+</details>
+<!-- jobs-toc:end -->
 
 ---
 

@@ -2,7 +2,19 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
-[toc]
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
+
+- [🔥 前言](#%E5%89%8D%E8%A8%80)
+- [一、运行与只读审阅](#entry)
+- [二、数据备份、清零与原点恢复](#retain)
+- [三、失败、中断与验证边界](#resume)
+- [四、本地部署＋内网穿透的停止与撤回](#local-tunnel)
+
+</details>
+<!-- jobs-toc:end -->
 
 ---
 

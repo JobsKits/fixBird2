@@ -2,7 +2,20 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
-[toc]
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
+
+- [一、启动与选择](#jobs-toc-heading-1)
+- [二、本地部署＋内网穿透](#jobs-toc-heading-2)
+- [三、平台、最低配置与首次准备](#jobs-toc-heading-3)
+- [四、只读检查与计划](#jobs-toc-heading-4)
+- [五、数据、缓存与配置](#jobs-toc-heading-5)
+- [六、停止与故障定位](#jobs-toc-heading-6)
+
+</details>
+<!-- jobs-toc:end -->
 
 ---
 
@@ -12,7 +25,7 @@
 
 **扫码入口：** 启动后保留各端完整 URL，分别显示用户／工程师工作台和管理端的离线二维码。宽度足够且支持颜色时直接在终端扫码；否则用“打开网页”菜单中的“打开扫码页面”打开本次 HTML，页面内嵌 SVG，并保留 PNG／SVG 文件。回环地址只可直接打开；扫码项使用本轮实际已核验的 LAN HTTPS 或公网地址，仍须原有邮箱验证与登录。二维码工具复用已有 Go 和锁定依赖，失败只告警并保留 URL／服务；产物位于本次 Runtime 会话。隧道地址变化会使旧页面失效并生成新码，退出也标记失效；已另存的图片不能撤销，重新部署必须使用新码。来源及参数见[二维码工具](../../../公共组件/地址二维码/README.md)。
 
-## 一、启动与选择 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">一、启动与选择 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 [部署流程图](#deployment-flow)
 
@@ -84,7 +97,7 @@ flowchart TD
     Menu -->|Ctrl+C 或关窗| Exit["回收本轮进程，保留数据和密钥"]
 ```
 
-## 二、本地部署＋内网穿透 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、本地部署＋内网穿透 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 选择本地模式后，还需选择访问范围：
 
@@ -97,7 +110,7 @@ flowchart TD
 
 Quick Tunnel 不要求租用云服务器、固定公网 IP 或购买域名，适合短期低频验证；地址随重启变化，电脑休眠、关机、终端退出或网络中断后不可访问。其连接数、SSE 和服务保证等限制见 [Cloudflare Quick Tunnels 官方说明](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/)。免费工具不包含本机电费、网络费或可用性保证。在中国大陆的实际连通性以本机与访问者网络测试为准。
 
-## 三、平台、最低配置与首次准备 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">三、平台、最低配置与首次准备 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 只有实际需要下载且已锁定 SHA-256 的公开归档才会选路。系统 curl 查询 [Cloudflare](https://www.cloudflare.com/cdn-cgi/trace) 出口地区，仅使用地区码。境外、港澳台和地区未知时只测官方源。确认在中国大陆时，才对官方源及 Go 的[阿里云镜像](https://mirrors.aliyun.com/golang/) 读取 64 KiB 样本。大陆优先使用可用镜像。若首选低于 128 KiB/s 且另一条更快，改用快线。有备选时，首次传输持续 20 秒低速或遇到可重试的网络故障会切换线路。重试前重新核对地区，境外和地区未知时不会沿用大陆镜像。完整归档仍按原有摘要核验，校验失败不执行。 默认 Go 模块源按同一规则测试固定公开模块后排序，保留 `direct` 回退和显式 `GOPROXY`、`GOENV` 配置。
 
@@ -116,7 +129,7 @@ Quick Tunnel 不要求租用云服务器、固定公网 IP 或购买域名，适
 
 下载不需要管理员权限，不修改系统 PATH、系统服务、网络代理或防火墙，不自动开放路由器端口。访问官方来源发生临时网络故障会持续退避，可Ctrl+C取消；不会关闭TLS校验或改用无校验镜像。显式工具仍须完成官方目标确认，不以离线旧锁假称最新版。
 
-## 四、只读检查与计划 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-4" data-jobs-toc="v2">四、只读检查与计划 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 ```powershell
 # 校验工程结构和锁清单，只输出检查结果。
@@ -129,7 +142,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\部署\Windows\部署
 
 `-Check` 和 `-Plan` 不联网、不写目录、日志或配置，不执行工具版本探针，不启动服务。它们可以在非交互环境审阅，成功退出不代表已验证 Windows 目标机的工具、权限或公网网络。`-Mode` 仅能配合 `-Plan`；正常部署必须经过 fzf，不支持用参数静默公开服务。
 
-## 五、数据、缓存与配置 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-5" data-jobs-toc="v2">五、数据、缓存与配置 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 | 位置或变量 | 行为 |
 | --- | --- |
@@ -151,7 +164,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\部署\Windows\部署
 
 相对环境变量路径均以**工程根目录**解析，不依赖启动时所在目录。源码每次构建到本次运行目录，只有本次构建成功才启动；不会启动此前留下的旧程序。入口日志与子进程日志过滤邮箱、常见密码/Token/DSN 和 URL 凭据，仍应妥善保管运行目录，不向外分享密钥、连接配置或整套业务数据。
 
-## 六、停止与故障定位 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-6" data-jobs-toc="v2">六、停止与故障定位 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 保持终端打开；可反复在“打开网页”菜单选择地址，Esc只收起菜单，回车重新显示；按 Ctrl+C 停止。菜单等待期间仍监控本次后端和隧道，后端退出会清理会话。隧道失败会撤销公网入口并保留本机菜单。本入口使用 Windows Job Object 仅跟踪并回收本次启动的菜单、后端、隧道、构建和健康探针进程树，给予有限宽限后终止，不按端口或进程名批量杀进程，不删除数据、密钥或备份。后端退出、隧道退出、地址超时、构建失败或其它异常同样进入清理流程。
 

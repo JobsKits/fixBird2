@@ -2,7 +2,17 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
-[toc]
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
+
+- [🔥 前言](#%E5%89%8D%E8%A8%80)
+- [一、本地部署＋内网穿透与服务器部署](#local-tunnel)
+- [二、数据、验证与停止](#jobs-toc-heading-3)
+
+</details>
+<!-- jobs-toc:end -->
 
 ---
 
@@ -92,7 +102,7 @@ flowchart TD
     Menu -->|Ctrl+C 或关窗| Exit["回收本轮进程，保留数据和密钥"]
 ```
 
-## 二、数据、验证与停止 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、数据、验证与停止 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 默认回环端口为 8098。可用 `WB_POSTGRES_DSN_FILE` 指定私有数据库连接文件的绝对路径。每次成功构建才替换项目运行二进制；失败不启动旧产物。不要让两台机器同时写同一快照，备份须同时保留数据、密钥、附件和配置。
 

@@ -2,13 +2,26 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
-[toc]
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
+
+- [🔥 前言](#jobs-toc-heading-1)
+- [一、运行方式与行为](#script-use)
+- [二、依赖与配置](#script-dependencies)
+  - [2.1、最低支持的机器配置](#minimum-machine)
+- [三、日志、风险与验证](#script-logs)
+- [四、本地部署＋内网穿透](#local-tunnel)
+
+</details>
+<!-- jobs-toc:end -->
 
 ---
 
 **部署快捷入口：** 可在本系统目录直接双击 [【MacOS】双击部署（快捷入口）.command](../../【MacOS】双击部署（快捷入口）.command)；它调用本目录下的规范部署实现，复用同一自述、确认与参数，不另存部署逻辑。
 
-## 🔥 <font id=前言>前言</font>
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
 `./【MacOS】启动维修工作台.command` 通过 fzf 选择访问范围，负责构建 [**Go**](https://go.dev/) 新工作台并在本机回环地址运行。双击本系统快捷入口也进入同一流程。本地部署的回环访问统一为 HTTPS，局域网模式额外绑定实际 Wi-Fi IP 的同端口 HTTPS。服务器部署使用回环 HTTP，供部署方接正式 TLS。[本地调试证书信任](../../../README.md#local-debug-tls)
 
