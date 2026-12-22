@@ -311,6 +311,8 @@ jobs_terminal_style_bootstrap() {
        env | LC_ALL=C grep -qiE '^(SOURCETREE|SOURCE_TREE)'; then
         return 0
     fi
+    # Apple 终端支持 ANSI 文字颜色，跳过可能失答并吞掉按键的调色板查询。
+    [ "${TERM_PROGRAM:-}" = Apple_Terminal ] && return 0
     case ${JOBS_TERMINAL_STYLE_OWNER:-} in
         ''|*[!0-9]*) ;;
         *)
@@ -362,7 +364,13 @@ show_script_intro_and_wait() {
       [[ -t 0 ]] || { printf '%s\n' '请在终端运行，自动化需显式传 --run。' >&2; exit 2; }
       local intro_input
       while true; do
-        printf '%s' '按回车继续，Ctrl+C 取消。' >&2
+        if [[ -t 0 && -t 2 && -n "${TERM:-}" && "$TERM" != dumb && -z "${NO_COLOR+x}" &&
+              "${PLAIN_OUTPUT:-0}" != 1 && "${JOBS_PLAIN_OUTPUT:-0}" != 1 && "${IS_SOURCETREE_RUNTIME:-0}" != 1 ]] &&
+           ! /usr/bin/env | LC_ALL=C /usr/bin/grep -iE '^(SOURCETREE|SOURCE_TREE)' >/dev/null; then
+          printf '\033[1;31m%s\033[0m' '按回车继续，Ctrl+C 取消。' >&2
+        else
+          printf '%s' '按回车继续，Ctrl+C 取消。' >&2
+        fi
         IFS= read -r intro_input || exit 130
         [[ -z "$intro_input" ]] && break
       done;;
@@ -371,7 +379,24 @@ show_script_intro_and_wait() {
 }
 # 同步显示并记录测试结果，不收集调用者环境。
 test_log() {
-  printf '%s\n' "$1" | tee -a "$TEST_LOG"
+  if [[ "$1" == *退出码* && -t 1 && "${TERM:-dumb}" != dumb && -z "${NO_COLOR+x}" &&
+        "${PLAIN_OUTPUT:-0}" != 1 && "${IS_SOURCETREE_RUNTIME:-0}" != 1 ]] &&
+      ! /usr/bin/env | LC_ALL=C /usr/bin/grep -iE '^(SOURCETREE|SOURCE_TREE)' >/dev/null; then
+    local visible="$1" value token tone styled
+    for token in 退出码： 退出码 实际; do
+      if [[ "$visible" =~ "${token}(-?[0-9]+)" ]]; then
+        value="$match[1]"
+        tone=31
+        [[ "$value" == 0 ]] && tone=32
+        printf -v styled '\033[1;%sm%s\033[0m' "$tone" "$value"
+        visible="${visible/$token$value/$token$styled}"
+      fi
+    done
+    print -r -- "$visible"
+    print -r -- "$1" >> "$TEST_LOG"
+  else
+    printf '%s\n' "$1" | tee -a "$TEST_LOG"
+  fi
 }
 # 只清理本次已成功完成的临时夹具；失败保留原始日志。
 cleanup_fixture() {

@@ -34,13 +34,15 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：172（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 本目录提供前台部署与停止说明。本地部署优先提供 Web 调试 Tunnel，可单独选择仅本机或同一 Wi-Fi 真机联调。配对反部署支持原点恢复和数据备份／清零选择。
+
+## 一、<span id="layout">目录与入口</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 **双击部署**可在本系统目录打开 [【MacOS】双击部署（快捷入口）.command](./【MacOS】双击部署（快捷入口）.command)。快捷文件按自身位置转交 `部署/` 内的规范 zsh 脚本，保留参数与退出码，复用内层自述和确认。常规实例的完整反部署使用同目录独立的 [【MacOS】双击反部署（快捷入口）.command](./【MacOS】双击反部署（快捷入口）.command)。真机联调实例的完整反部署通过终端传入 `--lan`，沿用数据备份默认／清零选择和危险确认。[反部署说明](./反部署/README.md#paired-undeployment)
 
 部署结果列出已就绪的工作台 `/`、管理端 `/admin/` 和项目官网 `/website/`。局域网及公网可扫码。窄终端可从网页菜单打开本地扫码页，生成失败仍保留完整 URL。地址变化或退出时旧扫码页失效。[运行菜单](#runtime-result) · [访问二维码](../README.md#access-qr)
-
-## 一、<span id="layout">目录与入口</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 本地部署范围、局域网或穿透确认、可选的部署前归零，在后续页面可按提示用 `←` 返回。
 
@@ -54,7 +56,6 @@
 | [停止说明](./反部署/README.md) | 配对反部署、备份默认／清零选择及停止说明 |
 | [项目部署文档](../README.md) | 既有运行方式、数据、安全和备份约束 |
 | [实现范围](../../需求/技术方案与实现范围/技术方案与实现范围.md) | 业务能力及已验证／未验证边界 |
-| [代码地图](./代码地图/README.md) | 本系统入口、职责与生命周期 |
 | [环境说明](../README.md#machine-environment) | 公共 SDK、依赖缓存与本项目运行资料的机器目录 |
 
 ### 1.1、<span id="minimum-machine">最低支持的机器配置</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
@@ -76,7 +77,7 @@
 
 ### 1.2、<span id="deployment-flow">部署流程图</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-[打开交互部署流程图](../../代码/项目官网/diagrams.html#macos)。本地克隆后可直接在浏览器打开，支持双指捏合、滚轮缩放和拖动平移。运行中的官网也提供同一交互入口。
+[打开交互部署流程图](../../官网/diagrams.html#macos)。本地克隆后可直接在浏览器打开，支持双指捏合、滚轮缩放和拖动平移。运行中的官网也提供同一交互入口。
 
 ```mermaid
 flowchart TD
@@ -335,4 +336,3 @@ Windows若客户端由安装器装在其它位置，先在安装目录或 `Get-C
 工具准备、编译、健康检查和隧道等待期间，交互终端在原行更新已用时间和可取得的下载进度，行尾依次轮换 `| / - \`。窗口过窄时缩短文案。显示普通消息、完成、失败或取消时清除动态行。`NO_COLOR`、`TERM=dumb` 或输出重定向时只显示静态消息。日志中不记录动画帧和光标控制码。
 
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>
-

@@ -2,6 +2,10 @@
 
 ![Jobs倾情奉献](https://picsum.photos/1500/400 "Jobs出品，必属精品")
 
+## 🔥 前言
+
+> 当前总行数：12（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 ## 编者按 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 * 做成[**Cocoapods**](https://cocoapods.org/)比较困难，对于作者来讲，难以维护。经过多番科学评估以后，故决定对此库放弃**Pods**化

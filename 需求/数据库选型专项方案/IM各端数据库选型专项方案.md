@@ -68,6 +68,12 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
+> 当前总行数：283（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+本方案比较维修平台各端的数据库选择、第三方依赖和后续演进条件。
+
+## 一、<span id="conclusion">结论总览</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
 **文档基线**：V3.8 IM 数据存储方案\
 **文档基线日期**：2026-11-03\
 **状态**：工程选型建议，尚未完成真实依赖锁定、五端集成、容量压测、故障恢复和安全验收\
@@ -84,8 +90,6 @@
 4、综合产品目标、平台能力、依赖复杂度、离线能力和后续维护后，为什么采用当前组合。
 
 **重点入口**：[建议组合](#final-plan) · [各端梯队](#ios) · [一端一个数据库](#boundary) · [为什么不是全端 WCDB](#wcdb-boundary) · [验收清单](#acceptance-list)
-
-## 一、<span id="conclusion">结论总览</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 ### 1.1、<span id="recommended-matrix">当前推荐矩阵</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 

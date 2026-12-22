@@ -1,3 +1,4 @@
+# 啄木鸟维修平台 Android 客户端忽略 Gradle 和 Kotlin 缓存、本机 SDK 路径及构建输出。
 .gradle/
 .kotlin/
 local.properties

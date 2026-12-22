@@ -110,11 +110,13 @@ function Get-ResetDatabaseExecutionPlan {
     }
     if ($script:Receipt.PSObject.Properties.Name -contains 'undo') { throw '此部署正在反部署，请先处理其恢复记录。' }
 
-    Write-Host '================ 维修平台数据库数据归零 ================'
-    Write-Host ('运行目录：' + $script:RuntimeRoot)
-    Write-Host ('数据目录：' + $script:Receipt.config.WB_DATA_DIR)
-    Write-Host ('存储模式：' + $(if ($script:Receipt.config.WB_STORAGE_MODE -eq 'postgres') { 'PostgreSQL 19' } elseif ($script:Receipt.config.WB_TIDB_DSN) { 'tidb' } else { 'file' }))
-    Write-Host '仅清零该实例的业务快照，保留部署和密钥。选定后停止对应服务，完成后重新部署可启动。Esc 或 Ctrl+C 取消。'
+    $introStyle = @{}
+    if (Test-JobsEnterChoiceColor) { $introStyle.ForegroundColor = 'Green' }
+    Write-Host @introStyle '================ 维修平台数据库数据归零 ================'
+    Write-Host @introStyle ('运行目录：' + $script:RuntimeRoot)
+    Write-Host @introStyle ('数据目录：' + $script:Receipt.config.WB_DATA_DIR)
+    Write-Host @introStyle ('存储模式：' + $(if ($script:Receipt.config.WB_STORAGE_MODE -eq 'postgres') { 'PostgreSQL 19' } elseif ($script:Receipt.config.WB_TIDB_DSN) { 'tidb' } else { 'file' }))
+    Write-Host @introStyle '仅清零该实例的业务快照，保留部署和密钥。选定后停止对应服务，完成后重新部署可启动。Esc 或 Ctrl+C 取消。'
     $configuration = $script:Receipt.config | ConvertTo-Json -Compress
     $binary = $script:Receipt.binary
     $digestProperty = $script:Receipt.PSObject.Properties['postgresDsnSHA256']
@@ -403,6 +405,8 @@ function Build-ResetDatabaseExecutable {
 # 独立入口和反部署共用同一维护锁下的备份及归零实现。
 function Invoke-LockedResetDatabase {
     param([hashtable]$Plan)
+    $resultStyle = @{}
+    if (Test-JobsEnterChoiceColor) { $resultStyle.ForegroundColor = 'Green' }
     Assert-ResetDatabaseSelection $Plan.Configuration $Plan.Binary -PostgresDsnDigest $Plan['PostgresDsnDigest']
     $config = $script:Receipt.config
     Assert-NoActiveDataWriter $config.WB_DATA_DIR
@@ -431,11 +435,11 @@ function Invoke-LockedResetDatabase {
         }
         if ($Plan.BackupRoot) {
             Backup-UndoData -DatabaseResetRoot $Plan.BackupRoot -StorageExecutable $executable
-            Write-Host ('已验证备份：' + $script:BackupDirectory)
+            Write-Host @resultStyle ('已验证备份：' + $script:BackupDirectory)
             $arguments += @('-clear-storage-backup',(Join-Path $script:BackupDirectory 'database.wbbak'))
         }
         Invoke-UndoStorageCommand $arguments -Executable $executable
-        Write-Host '当前实例的业务快照已归零。重新部署可启动服务。'
+        Write-Host @resultStyle '当前实例的业务快照已归零。重新部署可启动服务。'
     } finally {
         if ($temporary) { Remove-Item -LiteralPath $temporary -Recurse -Force }
     }

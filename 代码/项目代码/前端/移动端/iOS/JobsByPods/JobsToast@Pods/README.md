@@ -7,17 +7,22 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
+- [🔥 前言](#jobs-toc-heading-1)
 - [Jobs DSL 调用约定](#%E5%89%8D%E8%A8%80)
-- [一、架构脉络与关键设计](#jobs-toc-heading-2)
-  - [1.1、设计目的与职责划分](#jobs-toc-heading-3)
-  - [1.2、运行脉络](#jobs-toc-heading-4)
-  - [1.3、关键设计与边界](#jobs-toc-heading-5)
-  - [1.4、阅读与重建顺序](#jobs-toc-heading-6)
-- [二、运行合同与边界](#jobs-toc-heading-7)
-- [三、生产交付与全量门禁](#jobs-toc-heading-8)
+- [一、架构脉络与关键设计](#jobs-toc-heading-3)
+  - [1.1、设计目的与职责划分](#jobs-toc-heading-4)
+  - [1.2、运行脉络](#jobs-toc-heading-5)
+  - [1.3、关键设计与边界](#jobs-toc-heading-6)
+  - [1.4、阅读与重建顺序](#jobs-toc-heading-7)
+- [二、运行合同与边界](#jobs-toc-heading-8)
+- [三、生产交付与全量门禁](#jobs-toc-heading-9)
 
 </details>
 <!-- jobs-toc:end -->
+
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：25（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
 > 中文架构入口：[架构脉络与关键设计](#jobs-architecture)。
 
@@ -29,26 +34,26 @@ Pod 内 Jobs 自维护代码统一采用“一镜到底”：同一配置语义�
 
 <a id="jobs-architecture"></a>
 
-## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、架构脉络与关键设计 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">一、架构脉络与关键设计 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 本节用于用中文快速理解组件，并为按框架重建提供入口；关注职责、运行关系和关键边界，不要求逐行复刻。
 
-### <span id="jobs-toc-heading-3" data-jobs-toc="v2">1.1、设计目的与职责划分 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-4" data-jobs-toc="v2">1.1、设计目的与职责划分 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 通过 Config 描述提示时长、边距、偏移和外观，JobsToast 负责展示、点击与消失。窗口关联记录当前提示，新的提示进入时处理已有实例，便利入口统一调用方式。
 
-### <span id="jobs-toc-heading-4" data-jobs-toc="v2">1.2、运行脉络 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-5" data-jobs-toc="v2">1.2、运行脉络 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 配置文字和样式 → 找到展示窗口 → 处理已有提示并展示 → 点击或超时 → 消失并清理关联
 
-### <span id="jobs-toc-heading-5" data-jobs-toc="v2">1.3、关键设计与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-6" data-jobs-toc="v2">1.3、关键设计与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - 每个窗口的当前提示记录需要与实例保持一致，旧提示的延迟清理不能误清除新提示。
 - 点击回调与完成回调含义不同，自动结束和手动 dismiss 都要明确收尾。
 - 便利字符串入口允许任意线程调用，真正的 UI 操作仍需切回主线程。
 - Toast 只是提示，不负责业务操作成功判定，也不应长期占用窗口或阻断底层交互。
 
-### <span id="jobs-toc-heading-6" data-jobs-toc="v2">1.4、阅读与重建顺序 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-7" data-jobs-toc="v2">1.4、阅读与重建顺序 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 先读 Config 与 show，再跟踪 dismiss、窗口关联清理和回调。
 
@@ -58,12 +63,12 @@ Pod 内 Jobs 自维护代码统一采用“一镜到底”：同一配置语义�
 
 依赖与编译入口：[JobsToast.podspec](<./JobsToast.podspec>)。其中显式依赖声明包括 `SnapKit`、`JobsByUIKit`、`JobsSwiftBlock`、`JobsSwiftBaseDefines`、`JobsSwiftDSL`。源码范围、资源及可选 subspec 以这里的声明为准；辅助脚本动态补充的依赖不在上述摘录中展开。
 
-## <span id="jobs-toc-heading-7" data-jobs-toc="v2">二、运行合同与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-8" data-jobs-toc="v2">二、运行合同与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 窗口强持有当前 Toast，Toast 弱引用实际宿主窗口。自动隐藏任务可取消；替换提示后旧定时任务不再执行，旧动画完成只清理与自身匹配的窗口关联。手动 dismiss 与自动结束采用一次性清理和完成回调。替换旧提示会移除旧视图并取消它的延时任务，旧提示的完成闭包随之释放。不要把 Toast 关闭当作业务请求成功。
 
 
-## <span id="jobs-toc-heading-8" data-jobs-toc="v2">三、生产交付与全量门禁 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-9" data-jobs-toc="v2">三、生产交付与全量门禁 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 生产源码排除 Tests / Test、Demo / Example、build / DerivedData、测试入口及临时文件；回归脚本位于宿主 `.github/tests/JobsPodsUpgrade`，不被 Pod 生产 target 编入。
 

@@ -21,6 +21,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：54（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 本地部署可选仅本机、同网或临时隧道。服务器部署使用回环 HTTP。首次运行按需准备工具，目标系统与外网验收仍须单独完成。
 
 ## 一、<span id="entries">入口与范围</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
@@ -110,4 +112,4 @@ flowchart TD
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>
 
 
-当前公共工具与运行资料寻址见 [环境说明](../../README.md#machine-environment)；入口与生命周期见 [本系统代码地图](../代码地图/README.md)。
+当前公共工具与运行资料寻址见 [环境说明](../../README.md#machine-environment)；入口与生命周期见 [本系统部署说明](../README.md)。

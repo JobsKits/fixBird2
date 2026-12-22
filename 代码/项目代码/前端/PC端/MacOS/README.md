@@ -12,7 +12,7 @@
 - [🔥 前言](#%E5%89%8D%E8%A8%80)
 - [一、运行与构建](#run)
 - [二、功能、数据与生命周期](#features)
-- [三、代码地图与验收](#code-map)
+- [三、源码导航与验收](#code-map)
 
 </details>
 <!-- jobs-toc:end -->
@@ -20,6 +20,8 @@
 ---
 
 ## 🔥 <span id="前言">前言</span>
+
+> 当前总行数：47（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
 <img src="../../../../../icon.png" width="72" alt="啄木鸟维修平台">
 
@@ -51,7 +53,7 @@
 
 当前桌面包含工单主线、财务与余项等原生表单及库存借还；新建工单支持设备图／视频，普通证据办理入口仍以文字归档为主，个人日志、审计导出与采购专项界面仍使用现有 Web。动作具备服务端接口不代表每个复杂动作均能离线演示；未覆盖的演示动作会明确拒绝并要求连接服务。
 
-## 三、<span id="code-map">代码地图与验收</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## 三、<span id="code-map">源码导航与验收</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 | 文件 | 职责 |
 | --- | --- |
@@ -73,6 +75,6 @@
 | [共用业务源码](../../移动端/iOS/App/Data) | WBStore、合同校验、独立演示、模型；构建仅引用自有Foundation源码 |
 | [原生共享契约](../原生共享契约/README.md) | 动作字段、十语补充、合成夹具 |
 
-当前构建、运行与真实HTTP集成结果统一见 [桌面资产盘点](../../../../../项目相关报告/PC原生桌面资产盘点.md)。[测试源码与执行](../../../../../测试/前端/PC端/原生桌面端/README.md)区分业务合同、原生传输及目标系统UI验收。Resources内SourceManifest／ResourceManifest分别核对编译源码与打包资源。本机签名为ad-hoc，尚未进行Developer ID签名、公证、另一台电脑隔离启动或正式发布。
+当前构建、运行与真实HTTP集成结果统一见 [桌面资产盘点](../../../../../.项目相关报告/PC原生桌面资产盘点.md)。[测试源码与执行](../../../../../测试/前端/PC端/原生桌面端/README.md)区分业务合同、原生传输及目标系统UI验收。Resources内SourceManifest／ResourceManifest分别核对编译源码与打包资源。本机签名为ad-hoc，尚未进行Developer ID签名、公证、另一台电脑隔离启动或正式发布。
 
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

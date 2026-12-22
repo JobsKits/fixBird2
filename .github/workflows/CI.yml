@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  GOTOOLCHAIN: local
+  GOWORK: 'off'
+  CGO_ENABLED: '0'
+
+jobs:
+  distribution:
+    name: 分发脚本自检
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - run: go vet .github/Distribution/build.go
+      - run: go test -count=1 .github/Distribution/build.go .github/Distribution/build_test.go
+      - run: node --test .github/Distribution/release.test.mjs
+
+  verify:
+    name: 回归与解包验收 / ${{ matrix.target }}
+    needs: distribution
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, target: linux-amd64}
+          - {runner: ubuntu-24.04-arm, target: linux-arm64}
+          - {runner: macos-15-intel, target: darwin-amd64}
+          - {runner: macos-15, target: darwin-arm64}
+          - {runner: windows-2025, target: windows-amd64}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: 代码/项目代码/后端/后端代码/go.sum
+      - name: 编译、回归、解包并启动成品
+        run: go run .github/Distribution/build.go -target ${{ matrix.target }} -out "${{ runner.temp }}/packages"
+      - name: 本目标验收通过后向 Release 传递成品
+        if: ${{ success() && inputs.release }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-${{ matrix.target }}
+          path: ${{ runner.temp }}/packages/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3

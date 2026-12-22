@@ -135,7 +135,7 @@ func run() error {
 	if pathErr != nil {
 		return pathErr
 	}
-	website, err := loadWebsite(filepath.Join(projectDir, "代码", "项目官网"))
+	website, err := loadWebsite(filepath.Join(projectDir, "官网"))
 	if err != nil {
 		return fmt.Errorf("项目官网资源未就绪：%w", err)
 	}

@@ -7,17 +7,22 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
+- [🔥 前言](#jobs-toc-heading-1)
 - [DSL 迁移说明](#%E5%89%8D%E8%A8%80)
-- [一、架构脉络与关键设计](#jobs-toc-heading-2)
-  - [1.1、设计目的与职责划分](#jobs-toc-heading-3)
-  - [1.2、运行脉络](#jobs-toc-heading-4)
-  - [1.3、关键设计与边界](#jobs-toc-heading-5)
-  - [1.4、阅读与重建顺序](#jobs-toc-heading-6)
-- [二、稳定性与编译验收](#jobs-toc-heading-7)
-- [三、生产交付与全量门禁](#jobs-toc-heading-8)
+- [一、架构脉络与关键设计](#jobs-toc-heading-3)
+  - [1.1、设计目的与职责划分](#jobs-toc-heading-4)
+  - [1.2、运行脉络](#jobs-toc-heading-5)
+  - [1.3、关键设计与边界](#jobs-toc-heading-6)
+  - [1.4、阅读与重建顺序](#jobs-toc-heading-7)
+- [二、稳定性与编译验收](#jobs-toc-heading-8)
+- [三、生产交付与全量门禁](#jobs-toc-heading-9)
 
 </details>
 <!-- jobs-toc:end -->
+
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：29（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
 > 中文架构入口：[架构脉络与关键设计](#jobs-architecture)。
 
@@ -30,25 +35,25 @@
 
 <a id="jobs-architecture"></a>
 
-## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、架构脉络与关键设计 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">一、架构脉络与关键设计 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 本节用于用中文快速理解组件，并为按框架重建提供入口；关注职责、运行关系和关键边界，不要求逐行复刻。
 
-### <span id="jobs-toc-heading-3" data-jobs-toc="v2">1.1、设计目的与职责划分 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-4" data-jobs-toc="v2">1.1、设计目的与职责划分 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 这是 QuartzCore 链式扩展迁移后的模块入口。当前本目录保留 JobsByQuartzCore.swift，实际 DSL 由 JobsSwiftDSL 承载，基础定义和回调类型由相应基础 Pod 提供。
 
-### <span id="jobs-toc-heading-4" data-jobs-toc="v2">1.2、运行脉络 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-5" data-jobs-toc="v2">1.2、运行脉络 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 宿主引入模块 → 找到 JobsSwiftDSL 的 QuartzCore 扩展 → 配置系统图层或动画对象
 
-### <span id="jobs-toc-heading-5" data-jobs-toc="v2">1.3、关键设计与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-6" data-jobs-toc="v2">1.3、关键设计与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - 本 Pod 不包含一套独立动画调度引擎，不应把名称理解成所有动画行为都在这里实现。
 - 重建时保留依赖方向，不要同时在兼容 Pod 和 DSL Pod 中复制相同扩展。
 - 图层对象的配置能力与动画播放、暂停、销毁等行为应按实际实现分别定位。
 
-### <span id="jobs-toc-heading-6" data-jobs-toc="v2">1.4、阅读与重建顺序 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-7" data-jobs-toc="v2">1.4、阅读与重建顺序 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 从模块入口和 podspec 开始，再沿依赖到 JobsSwiftDSL 的 QuartzCore 目录。
 
@@ -59,7 +64,7 @@
 依赖与编译入口：[JobsByQuartzCore.podspec](<./JobsByQuartzCore.podspec>)。其中显式依赖声明包括 `JobsSwiftBlock`、`JobsSwiftBaseDefines`、`JobsSwiftDSL`。源码范围、资源及可选 subspec 以这里的声明为准；辅助脚本动态补充的依赖不在上述摘录中展开。
 
 
-## <span id="jobs-toc-heading-7" data-jobs-toc="v2">二、稳定性与编译验收 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-8" data-jobs-toc="v2">二、稳定性与编译验收 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 继续作为 JobsSwiftDSL 的兼容桥接，实际 Layer / Animation 链式能力以 JobsSwiftDSL 实现为准。生产 target 显式排除测试、Demo 和临时文件；不另外复制动画生命周期实现。
 
@@ -72,7 +77,7 @@ ruby .github/tests/JobsPodsUpgrade/validate_builds.rb --pods JobsByQuartzCore --
 完整入口按 Pod → 宿主顺序构建，日志和 DerivedData 位于临时目录，不能把 Parse 成功视为模块编译成功。最低系统与集成形式以 Podspec / 消费工程为准；当前宿主按 iOS 15.6 构建。
 
 
-## <span id="jobs-toc-heading-8" data-jobs-toc="v2">三、生产交付与全量门禁 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-9" data-jobs-toc="v2">三、生产交付与全量门禁 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 生产源码排除 Tests / Test、Demo / Example、build / DerivedData、测试入口及临时文件；回归脚本位于宿主 `.github/tests/JobsPodsUpgrade`，不被 Pod 生产 target 编入。
 

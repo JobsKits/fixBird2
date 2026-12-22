@@ -10,16 +10,17 @@
 <summary>📚 目录（点击展开 / 收起）</summary>
 
 - [🔥 前言](#%E5%89%8D%E8%A8%80)
-- [一、前端架构](#directory)
-- [二、后端架构](#backend)
-- [三、技术栈与版本](#technology)
-- [四、各系统部署流程](#deployment)
-  - [4.1、MacOS](#jobs-toc-heading-6)
-  - [4.2、Windows](#jobs-toc-heading-7)
-  - [4.3、Ubuntu](#jobs-toc-heading-8)
-  - [4.4、Debian](#jobs-toc-heading-9)
-  - [4.5、Rocky Linux](#jobs-toc-heading-10)
-  - [4.6、Alibaba Cloud Linux](#jobs-toc-heading-11)
+- [一、工单流程与管理工作台](#product-capabilities)
+- [二、前端架构](#directory)
+- [三、后端架构](#backend)
+- [四、技术栈与版本](#technology)
+- [五、各系统部署流程](#deployment)
+  - [5.1、MacOS](#jobs-toc-heading-7)
+  - [5.2、Windows](#jobs-toc-heading-8)
+  - [5.3、Ubuntu](#jobs-toc-heading-9)
+  - [5.4、Debian](#jobs-toc-heading-10)
+  - [5.5、Rocky Linux](#jobs-toc-heading-11)
+  - [5.6、Alibaba Cloud Linux](#jobs-toc-heading-12)
 
 </details>
 <!-- jobs-toc:end -->
@@ -28,15 +29,29 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：136（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 <img src="./代码/项目代码/前端/PC端/Web/维修工作台/assets/RepairLogo.png" width="72" alt="啄木鸟维修平台">
 
-- 客户、调度、工程师、仓库、质检和财务围绕同一工单协作。[产品需求](./需求/项目需求与开发评审/项目需求与开发评审.md)
+客户、调度、工程师、仓库、质检和财务围绕同一工单协作。[产品需求](./需求/项目需求与开发评审/项目需求与开发评审.md)
+
+**支持平台**　工作台覆盖 Web、MacOS、Windows、iOS／iPadOS、Android、鸿蒙和微信小程序。鸿蒙真机验收和小程序发布待完成，服务端有六套系统部署入口。
+
+## 一、<span id="product-capabilities">工单流程与管理工作台</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+- **支持平台** 维修工作台提供桌面和手机网页版，以及 [**MacOS**](https://www.apple.com/macos/) 和 [**Windows**](https://www.microsoft.com/windows/) 原生客户端。
+- **移动端** 提供 [**iOS**](https://developer.apple.com/ios/)／[**iPadOS**](https://developer.apple.com/ipados/)、[**Android**](https://developer.android.com/)、[**鸿蒙**](https://developer.huawei.com/consumer/cn/)原生工程和[**微信小程序**](https://developers.weixin.qq.com/miniprogram/dev/framework/)。[鸿蒙端](./代码/项目代码/前端/移动端/鸿蒙/README.md)已构建未签名 HAP，真机验收和小程序发布仍待完成。
+- **管理端** 提供独立 Web 工作台。另有 [**Flutter**](https://flutter.dev/) 版[用户端和管理端](./代码/项目代码/README.md#unit-code-maps)，均面向 Web、iOS／iPadOS 和 Android。
+- **服务端** [部署脚本](#deployment)覆盖 MacOS、Windows、[**Ubuntu**](https://ubuntu.com/)、[**Debian**](https://www.debian.org/)、[**Rocky Linux**](https://rockylinux.org/) 和 [**Alibaba Cloud Linux**](https://www.aliyun.com/product/alinux)。
+
 - 覆盖报修、派工、检测、报价签署、配件借还、维修、质检、交付、验收与返修。[业务说明](./代码/项目代码/README.md#usage-guide)
 - [Web 管理工作台](./代码/项目代码/前端/后台管理端/Web/README.md#admin-workbench)可查工单、看待办、按时间查看工单状态分布。管理员在项目列表维护整单计划，提前一天预警，逾期标红。可选接入 [JobsIM 服务监控](./代码/项目代码/后端/README.md#jobsim-monitor)。
 - 网页、原生桌面、移动客户端和管理后台共用同一 Go API。业务状态使用 PostgreSQL 19 加密快照，流式原件独立加密存放。
-- [项目官网](./代码/项目官网/README.md)通过三维楼宇展示物业设备维修场景。拖动调整视角，点击通风设备、管线或维修车查看报修、维修与验收说明，也可以进入工作台、管理后台和[部署流程图](./代码/项目官网/diagrams.html)。[验证范围](./项目相关报告/README.md#website-3d)
+- [官网](./官网/README.md)通过三维楼宇展示物业设备维修场景。拖动调整视角，点击通风设备、管线或维修车查看报修、维修与验收说明，也可以进入工作台、管理后台和[部署流程图](./官网/diagrams.html)。[验证范围](./.项目相关报告/README.md#website-3d)
 
-## 一、<span id="directory">前端架构</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
+[接入示例](./代码/接入示例/README.md)展示各端如何查询服务模式，并保留 iOS 网络请求示例。[构建与发布](./.github/Distribution/README.md)按五种系统与架构组合打包工作台服务、PC 网页、管理网页和官网。 `发布包/` 留给本地编译、调试和离线部署，整个目录由 Git 忽略。版本发布默认创建草稿。
+
+## 二、<span id="directory">前端架构</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
 
 ```mermaid
 flowchart LR
@@ -63,7 +78,7 @@ flowchart LR
 | [移动端](./代码/项目代码/README.md#unit-code-maps) | Swift iOS、Kotlin Android、ArkTS 鸿蒙、Flutter 和官方原生微信小程序。 |
 | [管理后台 Web](./代码/项目代码/前端/后台管理端/Web/README.md)／[Flutter](./代码/项目代码/前端/后台管理端/Flutter/README.md) | 两套实现复用导航、字段与动作契约。 |
 
-## 二、<span id="backend">后端架构</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
+## 三、<span id="backend">后端架构</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
 
 ```mermaid
 flowchart LR
@@ -82,9 +97,9 @@ flowchart LR
 
 工单、角色、库存、签署、审计和幂等记录在同一应用快照内提交。原件由独立分块加密存储保护，访问按工单权限核对。会话、版本冲突和跨企业隔离由服务端处理。[后端 API 约定](./代码/项目代码/后端/README.md#api-contract) · [PostgreSQL 配置与迁移](./部署/README.md#postgresql19)
 
-## 三、<span id="technology">技术栈与版本</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
+## 四、<span id="technology">技术栈与版本</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
 
-<span id="databases">[官网 · 数据库与版本](./代码/项目官网/index.html#databases)</span> 列出常规部署的业务库及各端本地存储。各端通过 API 读写工单，本机保存偏好设置，无独立业务库。[客户端和服务端版本依据](./代码/项目官网/README.md#databases)
+<span id="databases">[官网 · 数据库与版本](./官网/index.html#databases)</span> 列出常规部署的业务库及各端本地存储。各端通过 API 读写工单，本机保存偏好设置，无独立业务库。[客户端和服务端版本依据](./官网/README.md#databases)
 
 | 层 | 声明或锁定基线 |
 | --- | --- |
@@ -93,13 +108,13 @@ flowchart LR
 | 原生桌面 | MacOS SwiftUI 最低 MacOS 13。Windows WPF 目标框架为 net10.0-windows。 |
 | 原生移动端 | iOS 最低 15.0，Swift 5 语言模式。Android 使用 Kotlin 2.2.20、AGP 8.9.1、Gradle 8.14、Android SDK 35、JVM 17。鸿蒙兼容和目标 SDK 均为 5.0.0、API 12。 |
 | Flutter 与图表 | Flutter 双端声明 Dart >=3.10.0、<4.0.0。官网图表由 [**Mermaid**](https://mermaid.js.org/) 12.4.1 生成。 |
-| 官网三维场景 | [**Three.js**](https://threejs.org/) 0.180.0 通过 [**esbuild**](https://esbuild.github.io/) 0.25.12 打包，由同源服务提供。[构建依赖](./代码/项目官网/package.json) · [锁文件](./代码/项目官网/package-lock.json) |
+| 官网三维场景 | [**Three.js**](https://threejs.org/) 0.180.0 通过 [**esbuild**](https://esbuild.github.io/) 0.25.12 打包，由同源服务提供。[构建依赖](./官网/package.json) · [锁文件](./官网/package-lock.json) |
 
-## 四、<span id="deployment">各系统部署流程</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
+## 五、<span id="deployment">各系统部署流程</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
 
-[交互流程图](./代码/项目官网/diagrams.html)支持缩放和平移。[部署说明](./部署/README.md)集中维护 HTTPS、备份、归零和停机边界。
+[交互流程图](./官网/diagrams.html)支持缩放和平移。[部署说明](./部署/README.md)集中维护 HTTPS、备份、归零和停机边界。
 
-### <span id="jobs-toc-heading-6" data-jobs-toc="v2">4.1、MacOS</span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-7" data-jobs-toc="v2">5.1、MacOS</span><!-- jobs-toc:heading-end -->
 
 [部署说明](./部署/MacOS/README.md#deployment-flow)
 
@@ -123,7 +138,7 @@ flowchart LR
 
 </details>
 
-### <span id="jobs-toc-heading-7" data-jobs-toc="v2">4.2、Windows</span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-8" data-jobs-toc="v2">5.2、Windows</span><!-- jobs-toc:heading-end -->
 
 [部署说明](./部署/Windows/README.md#deployment-flow)
 
@@ -144,7 +159,7 @@ flowchart LR
 
 </details>
 
-### <span id="jobs-toc-heading-8" data-jobs-toc="v2">4.3、Ubuntu</span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-9" data-jobs-toc="v2">5.3、Ubuntu</span><!-- jobs-toc:heading-end -->
 
 [部署说明](./部署/Ubuntu/README.md#deployment-flow)
 
@@ -163,7 +178,7 @@ flowchart LR
 
 </details>
 
-### <span id="jobs-toc-heading-9" data-jobs-toc="v2">4.4、Debian</span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-10" data-jobs-toc="v2">5.4、Debian</span><!-- jobs-toc:heading-end -->
 
 [部署说明](./部署/Debian/README.md#deployment-flow)
 
@@ -182,7 +197,7 @@ flowchart LR
 
 </details>
 
-### <span id="jobs-toc-heading-10" data-jobs-toc="v2">4.5、Rocky Linux</span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-11" data-jobs-toc="v2">5.5、Rocky Linux</span><!-- jobs-toc:heading-end -->
 
 [部署说明](./部署/RockyLinux/README.md#deployment-flow)
 
@@ -202,7 +217,7 @@ flowchart LR
 
 </details>
 
-### <span id="jobs-toc-heading-11" data-jobs-toc="v2">4.6、Alibaba Cloud Linux</span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-12" data-jobs-toc="v2">5.6、Alibaba Cloud Linux</span><!-- jobs-toc:heading-end -->
 
 [部署说明](./部署/AlibabaCloudLinux/README.md#deployment-flow)
 

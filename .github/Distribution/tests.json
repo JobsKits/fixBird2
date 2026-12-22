@@ -1,0 +1,196 @@
+{
+  "files": {
+    "cmd/workbench/clear_storage_test.go": [
+      "TestClearStorageRejectsMissingConfirmationAndMixedOperations"
+    ],
+    "cmd/workbench/database_storage_test.go": [
+      "TestReadPostgresDSNMatchesRecordedBytes"
+    ],
+    "cmd/workbench/web_test.go": [
+      "TestClientRoutes",
+      "TestPublicUIResources",
+      "TestWebsiteHome"
+    ],
+    "internal/workbench/acceptance_history_test.go": [
+      "TestAcceptanceHistoryHTTPReplayRestartAndRestore",
+      "TestAcceptanceSignatureSaveFailureIsAtomic"
+    ],
+    "internal/workbench/admin_demo_gate_test.go": [
+      "TestAdminDemoCredentialsAndEnvironmentGate"
+    ],
+    "internal/workbench/admin_workbench_test.go": [
+      "TestAdminCompletionPlan",
+      "TestAdminJobsIMAuthorization",
+      "TestAdminWorkbenchScopeAndPagination",
+      "TestJobsIMHTTPSProjection"
+    ],
+    "internal/workbench/auth_test.go": [
+      "TestPublicAuthCodeBoundsAndDelivery",
+      "TestPublicAuthPersistenceFailureAndSingleUseConcurrency",
+      "TestPublicAuthRegistrationResetAndIsolation"
+    ],
+    "internal/workbench/business_test.go": [
+      "TestAutomaticAcceptanceCalendarAndRestartReview",
+      "TestContactHandoverIsPerOrderAndPreservesSignature",
+      "TestFailureRequiresRefundAndReturnWithoutFakeAcceptance",
+      "TestHTTPPermissionsPrivateDownloadAndRevocation",
+      "TestInvoiceExactAmountRealFilesAndDeletion",
+      "TestLoansConservationTransferAndConcurrentBorrow",
+      "TestReenabledAccountCannotReviveOldSession",
+      "TestRepairWorkflowAndFinalManualCompletion",
+      "TestSignaturesAndExpiredAcceptedQuote",
+      "TestVersionIdempotencyAndFailedSaveAreAtomic"
+    ],
+    "internal/workbench/calendar_acceptance_regression_test.go": [
+      "TestR4BackendAutoWarrantyCalendar",
+      "TestR4BackendCompetingRefundsAndRetryAtomicity",
+      "TestR4BackendFailureCannotTriggerAutoAcceptance",
+      "TestR4BackendInvoiceDeletionReplacementBeforeCompletion",
+      "TestR4BackendManualWarrantyCalendar",
+      "TestR4BackendRejectedAcceptanceRetainsSubmittedSignature",
+      "TestR4BackendWarrantyInclusiveFinalDay"
+    ],
+    "internal/workbench/clear_storage_test.go": [
+      "TestClearApplicationSnapshotScopeAndFailureBoundaries",
+      "TestClearFromBackupRefusesUnbackedChangesAndCorruptEvidence"
+    ],
+    "internal/workbench/customer_directory_test.go": [
+      "TestCustomerDirectoryAuthorizedRelationsAndPersistence",
+      "TestCustomerDirectoryHTTPPermissionsAndAtomicFailure"
+    ],
+    "internal/workbench/inventory_files_test.go": [
+      "TestInventoryDetailsKeepOriginalRoleFilters",
+      "TestPurchaseFilesRejectExecutablePathsAndSurviveRestart",
+      "TestPurchasePrivateFilesProjectionVersionAndDownload"
+    ],
+    "internal/workbench/loan_created_at_test.go": [
+      "TestLegacyLoanMissingCreatedAtStaysUnknownAfterReadAndRestart",
+      "TestLoanCreatedAtPersistsAcrossRetryActionsAndLists"
+    ],
+    "internal/workbench/loan_files_test.go": [
+      "TestLoanFilesAtomicWorkflowAndAuthorization",
+      "TestLoanFilesLegacyAndLimits"
+    ],
+    "internal/workbench/order_counts_test.go": [
+      "TestOrderTabCountsAreSerializedByExistingListAPI",
+      "TestOrderTabCountsCoverAllAuthorizedPages",
+      "TestOrderTabCountsRespectCommonFiltersAndActiveStage"
+    ],
+    "internal/workbench/order_media_test.go": [
+      "TestInitialOrderMediaAtomicityPermissionsAndReplay",
+      "TestInitialOrderMediaHTTPAboveStandardBodyLimit"
+    ],
+    "internal/workbench/order_uploads_test.go": [
+      "TestOrderMediaFramesAuthenticationAndCancellation",
+      "TestOrderOriginalDeletionCommitsBeforeCleanupAndCannotRestore",
+      "TestOrderUploadBindingRollbackRestartAndPortableBackup",
+      "TestOrderUploadFailedPersistenceAndAuthorization"
+    ],
+    "internal/workbench/password_policy_test.go": [
+      "TestCustomerDirectoryPasswordEmojiRejectedAtomically",
+      "TestLoginPasswordEmojiRejectsLegacyHashWithoutChangingCredentials",
+      "TestPasswordEmojiDataMatchesSharedContract",
+      "TestPasswordEmojiPolicyPreservesTextAndRejectsSequences",
+      "TestPublicPasswordEmojiRejectionKeepsCodeCredentialsAndSessions"
+    ],
+    "internal/workbench/permissions_cross_test.go": [
+      "TestSecondPassPermissionsAuditPaginationBounds",
+      "TestSecondPassPermissionsDownloadAuditAndOldAuthorization",
+      "TestSecondPassPermissionsGlobalMetricsAndPages",
+      "TestSecondPassPermissionsHiddenObligationRequiresOwner",
+      "TestSecondPassPermissionsHiddenRemarkPatchPreservesStoredValue",
+      "TestSecondPassPermissionsQueryAndPendingCashScope",
+      "TestSecondPassPermissionsReplayRequiresPersistedReadAudit"
+    ],
+    "internal/workbench/permissions_test.go": [
+      "TestCanReadEvidenceRoleStageMatrix",
+      "TestCanReadEvidenceUnpublishedFinancialReferences",
+      "TestFieldPermissionsHTTPViewsAndDownloads",
+      "TestFilterOrderFieldsRoleMatrix"
+    ],
+    "internal/workbench/permissions_write_test.go": [
+      "TestInternalRemarkExplicitClearAndOmission",
+      "TestInternalRemarkFieldPatchRoleMatrix",
+      "TestInternalRemarkMaskedEmptyAndOmittedField",
+      "TestObligationResolutionOwnerAndDelegationMatrix",
+      "TestObligationResolutionResponseAndRetryRemainRedacted"
+    ],
+    "internal/workbench/personal_test.go": [
+      "TestPersonalEncryptedFileRestartAndRevocation",
+      "TestPersonalJournalAllHistoryPaginationAndPrivacy",
+      "TestPersonalJournalDeleteAndSaveSerialize",
+      "TestPersonalJournalDeleteAtomicMediaAndStaleRequests",
+      "TestPersonalJournalMediaPrivateAndAtomic",
+      "TestPersonalJournalOwnershipHistoryAndVersions",
+      "TestPersonalReminderConcurrentClaimOwnershipAndRestart",
+      "TestPersonalReminderFailureAndDSTInstants"
+    ],
+    "internal/workbench/prepayment_contract_test.go": [
+      "TestRepairStartOnlyRequiresExplicitPrepaymentAgreement",
+      "TestSalesPaymentGateUnchangedByRepairAgreement",
+      "TestWarrantyAndPrepaymentInputBoundsAreAtomic",
+      "TestWarrantyDateRangeFailureIsAtomicForManualAndAuto",
+      "TestWarrantyLeapCutoffAndHistoricalEndDate"
+    ],
+    "internal/workbench/recovery_boundary_test.go": [
+      "TestAccountsRequireValidStructureAndExplicitActiveAtEveryBoundary",
+      "TestRecoveryFenceSurvivesRepeatedRestoreAndMissingResource",
+      "TestRecoveryRejectsConflictingOrMissingConsumedIntentLedger",
+      "TestRecoveryRejectsMissingDuplicateOrInvalidLatestAccounts",
+      "TestRecoveryRequestScopeCannotComeFromClientKeyText"
+    ],
+    "internal/workbench/recovery_regression_test.go": [
+      "TestRestoreSecondBackupKeysAndRollbackFactsStayCoherent",
+      "TestRestoreSecondCorruptionRefusedBeforeExposure",
+      "TestRestoreSecondFailedCashTransactionLeavesNoMutationOrConsumedKey",
+      "TestRestoreSecondMalformedCurrentAccountCannotAuthorizeWrites",
+      "TestRestoreSecondMutationRetryCannotReadNewPrivateDataWhenAuditFails",
+      "TestRestoreSecondPostBackupAuthorizationKeysRemainConsumed"
+    ],
+    "internal/workbench/regression_fix_test.go": [
+      "TestAccountStatusAuditAtomicAndIdempotent",
+      "TestCompactIdempotencyBeyondOldCapacityAndRestart",
+      "TestExportDownloadAuditDurableAndFailClosed",
+      "TestLegacyResponseCompactionPreservesKeysAndAuthorization",
+      "TestPagedBootstrapOmitsGraphsAndKeepsGlobalMetrics",
+      "TestPendingCashFiltersRespectFinancialReadScope",
+      "TestReadAuthorizationRecheckedAfterRevocation"
+    ],
+    "internal/workbench/retry_audit_test.go": [
+      "TestReviewAuditFailureWithholdsDetailAndLoginCredential",
+      "TestReviewCompactedCashAndInventoryRetriesAfterRestart",
+      "TestReviewQueryEmptyPaginationAndHiddenPendingCashSideChannels"
+    ],
+    "internal/workbench/storage_audit_test.go": [
+      "TestFileRestoreKeepsFailedLoginAndAnonymousDenialAudit",
+      "TestRecoveryKeepsAuditBeforeAndAfterBackupAndRecordsRestore",
+      "TestRecoveryRejectsMalformedAudit"
+    ],
+    "internal/workbench/storage_authorization_test.go": [
+      "TestFileBackupRestoreKeepsCurrentOrderAuthorizationAndHistoricalSigner",
+      "TestMergeRestrictionsUsesCurrentCompanyAndExplicitUnassignedPeople",
+      "TestRestoreRefusesMissingOrMalformedOrderConstraintsBeforeWritingTarget"
+    ],
+    "internal/workbench/storage_test.go": [
+      "TestCompleteBackupRestoreKeepsNewDeletionAndRevocation",
+      "TestEncryptedSnapshotRestartTamperAndExclusiveWriter",
+      "TestMissingHistoricalKeyNeverCreatesReplacement"
+    ],
+    "internal/workbench/storage_tidb_test.go": [
+      "TestTiDBPersistenceEncryptedCASAndRestart",
+      "TestTiDBTLSRejectsUnsafeConfigurationBeforeNetwork"
+    ],
+    "internal/workbench/writer_lock_test.go": [
+      "TestWriterLockCloseReopensAndKeepsGuard",
+      "TestWriterLockConcurrentProcessesHaveOneOwner",
+      "TestWriterLockPreservesEmptyAndMalformedLegacyRecords",
+      "TestWriterLockRecoversAfterKilledProcess",
+      "TestWriterLockRecoversDeadLegacyPID",
+      "TestWriterLockRejectsLiveLegacyPIDWithoutChangingRecord",
+      "TestWriterLockSubprocess"
+    ]
+  },
+  "optional": [
+    "TestTiDBPersistenceEncryptedCASAndRestart"
+  ]
+}

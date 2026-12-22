@@ -9,12 +9,17 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
+- [🔥 前言](#jobs-toc-heading-1)
 - [一、不懂代码怎么开始](#section-1)
 - [二、维护者生成网页包](#section-2)
 - [三、两套后台如何保持一致](#section-3)
 
 </details>
 <!-- jobs-toc:end -->
+
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：24（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
 ## 一、<span id="section-1">不懂代码怎么开始</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
@@ -55,6 +60,6 @@ flutter build web \
 
 金额按元输入、API使用整数分。签名由手写画板生成 PNG；文件从本机选取后以 base64 上传。支持空态重载、真实分页、导出身份核对、未知提交请求键重试、401全局撤销和旧会话迟到响应隔离。深浅主题、完整功能和验证范围见 [共享 Flutter 包](../../共享组件/Flutter/README.md)。
 
-Android 工程配置采用 Gradle 8.14、AGP 8.13.2、Kotlin 2.2.20、SDK 36、NDK 28.2.13676358，目标 API 24—36。兼容性与工具链维护提示需在实际构建时核对。`build/app/outputs/flutter-apk/app-debug.apk` 为本地生成的调试包，源码交接须重建；正式签名、实体设备安装与移动端界面尚需验收，iOS Flutter 也需独立构建与签名。各端证据与状态见 [测试与验收](../../../../../测试/测试与分级验收/测试与分级验收.md)，分发范围见 [交付清单](../../../../../需求/交付与运维清单/交付与运维清单.md)。
+Android 工程固定 Gradle 9.5.0、AGP 9.3.1 和 Kotlin 2.4.20，使用 Flutter 3.50.2 默认的 SDK 36、NDK 28.2.13676358 和最低 API 24。隔离构建已生成 `build/app/outputs/flutter-apk/app-debug.apk`，源码交接须重建。正式签名、实体设备安装与移动端界面尚需验收。各端证据与状态见 [测试与验收](../../../../../测试/测试与分级验收/测试与分级验收.md)，分发范围见 [交付清单](../../../../../需求/交付与运维清单/交付与运维清单.md)。
 
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

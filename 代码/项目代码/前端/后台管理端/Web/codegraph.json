@@ -17,7 +17,6 @@
     "**/.hvigor/**",
     "**/.runtime/**",
     "**/.cache/**",
-    "**/代码地图/**",
     "**/工程说明/**",
     "**/私库说明/**",
     "**/*阅读版.html",
@@ -26,6 +25,14 @@
     "**/*.g.dart",
     "**/*.freezed.dart",
     "**/GeneratedPluginRegistrant.*",
-    "**/*.log"
+    "**/*.log",
+    "**/.tools/**",
+    "**/.deployment-state/**",
+    "**/.venv/**",
+    "**/.build-venv/**",
+    "**/__pycache__/**",
+    "**/bin/**",
+    "**/obj/**",
+    "**/ephemeral/**"
   ]
 }

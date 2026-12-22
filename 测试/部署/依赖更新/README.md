@@ -7,14 +7,19 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
-- [一、入口](#jobs-toc-heading-1)
+- [🔥 前言](#jobs-toc-heading-1)
+- [一、入口](#jobs-toc-heading-2)
 
 </details>
 <!-- jobs-toc:end -->
 
 ---
 
-## <span id="jobs-toc-heading-1" data-jobs-toc="v2">一、入口 <a href="#前言">🔼</a> <a href="#🔚">🔽</a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：9（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、入口 <a href="#前言">🔼</a> <a href="#🔚">🔽</a></span><!-- jobs-toc:heading-end -->
 
 - [Shell五平台专项](./验证依赖更新.mjs/README.md)：官方目标采用、语义择新、摘要错误、取消与只读边界，以及真实解析器的业务模块报告。
 - [Windows专项](../Windows/【Windows】验证依赖更新.ps1/README.md)：PowerShell原生入口的隔离依赖策略；跨宿主替身和Windows实机分开记录。

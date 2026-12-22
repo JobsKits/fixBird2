@@ -21,6 +21,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：55（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 这里保留现有本机启动脚本。它构建项目内服务并以前台进程运行，不负责系统服务安装或生产发布。
 
 ## 一、<span id="entries">入口与范围</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
@@ -112,4 +114,4 @@ flowchart TD
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>
 
 
-当前公共工具与运行资料寻址见 [环境说明](../../README.md#machine-environment)；入口与生命周期见 [本系统代码地图](../代码地图/README.md)。
+当前公共工具与运行资料寻址见 [环境说明](../../README.md#machine-environment)；入口与生命周期见 [本系统部署说明](../README.md)。

@@ -7,6 +7,7 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
+- [🔥 前言](#jobs-toc-heading-1)
 - [一、入口与交互](#run)
 - [二、业务数据处理](#data-policy)
 - [三、原点、冲突与日志](#ownership)
@@ -16,6 +17,10 @@
 <!-- jobs-toc:end -->
 
 ---
+
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：60（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
 > 配对反部署从首次部署保存的原点清单核验归属。已登记的后端、隧道与菜单按PID、启动时间及完整命令匹配后停止；本项目新增的程序、SDK、依赖和构建缓存撤回，原有程序／专属环境恢复原件。复用的共享SDK与其它项目始终保留。
 

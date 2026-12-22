@@ -20,6 +20,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：79（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 本入口与[Windows 部署脚本](../../部署/【Windows】部署.ps1/README.md)配对，依据首次部署原点停止本项目进程、处理当前业务数据、恢复已有程序及依赖，并撤回本次新增的专属 SDK 与缓存。需要 [**Windows PowerShell**](https://learn.microsoft.com/powershell/) 5.1 或更新版本和已有 [**fzf**](https://formulae.brew.sh/formula/fzf)。普通停止仍在部署终端按 `Ctrl+C`，与反部署的数据处理分开。
 
 ## 一、<span id="usage">运行与菜单</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>

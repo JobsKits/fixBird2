@@ -20,11 +20,13 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：56（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 配对反部署从首次部署保存的原点清单核验归属。已登记的后端、隧道与菜单按PID、启动时间及完整命令匹配后停止；本项目新增的程序、SDK、依赖和构建缓存撤回，原有程序／专属环境恢复原件。复用的共享SDK与其它项目始终保留。
 
-在上一级系统目录双击 [【MacOS】双击反部署（快捷入口）.command](../【MacOS】双击反部署（快捷入口）.command)，只转交本目录内唯一的配对反部署实现，复用原有自述、原点核验、数据备份默认／清零选择和危险确认。另一个 [【MacOS】双击部署（快捷入口）.command](../【MacOS】双击部署（快捷入口）.command) 用于部署；按名称选择，两个入口不互相替代。
-
 ## 一、<span id="paired-undeployment">配对反部署入口</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+在上一级系统目录双击 [【MacOS】双击反部署（快捷入口）.command](../【MacOS】双击反部署（快捷入口）.command)，只转交本目录内唯一的配对反部署实现，复用原有自述、原点核验、数据备份默认／清零选择和危险确认。另一个 [【MacOS】双击部署（快捷入口）.command](../【MacOS】双击部署（快捷入口）.command) 用于部署；按名称选择，两个入口不互相替代。
 
 在本目录打开终端执行：
 
@@ -115,4 +117,4 @@ lsof -nP -iTCP:8098 -sTCP:LISTEN
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>
 
 
-当前公共工具与运行资料寻址见 [环境说明](../../README.md#machine-environment)；入口与生命周期见 [本系统代码地图](../代码地图/README.md)。
+当前公共工具与运行资料寻址见 [环境说明](../../README.md#machine-environment)；入口与生命周期见 [本系统部署说明](../README.md)。

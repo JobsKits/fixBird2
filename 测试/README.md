@@ -7,16 +7,21 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
-- [一、网页和HTTP](#jobs-toc-heading-1)
-- [二、各端与范围](#jobs-toc-heading-2)
-- [三、部署入口](#jobs-toc-heading-3)
+- [🔥 前言](#jobs-toc-heading-1)
+- [一、网页和HTTP](#jobs-toc-heading-2)
+- [二、各端与范围](#jobs-toc-heading-3)
+- [三、部署入口](#jobs-toc-heading-4)
 
 </details>
 <!-- jobs-toc:end -->
 
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：19（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 所有测试使用合成资料。用例、目标环境、三级验收和执行状态统一见 [测试与验收](测试与分级验收/测试与分级验收.md)；待处理边界见 [当前问题清单](../需求/当前问题清单/当前问题清单.md)。微信端专项核心和隔离Go合成接口结果见[微信端验证](前端/微信小程序/README.md)；完整业务与平台验收仍按目标环境执行。
 
-## <span id="jobs-toc-heading-1" data-jobs-toc="v2">一、网页和HTTP <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、网页和HTTP <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 从项目根运行：
 
@@ -28,7 +33,7 @@ node 测试/后端/接口/验证工作台.mjs
 
 `验证工作台.mjs` 创建临时后端、独立回环端口和合成数据，退出时停止并清理自身资源，不连接日常实例。`验证管理端.mjs` 使用显式 `WB_INTEGRATION_URL`，只允许 `127.0.0.1` 的独立端口且拒绝 8098／8099，调用真实 Web 管理 Store 验证登录、工单、库存、权限等链路；执行前先准备独立合成服务。
 
-## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、各端与范围 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、各端与范围 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 [**微信小程序**](前端/微信小程序/README.md)、[**Go**](https://go.dev/)、[**Flutter**](https://flutter.dev/)、[**Android**](https://developer.android.com/)、[**鸿蒙**](https://developer.huawei.com/consumer/cn/) 和 [**iOS**](https://developer.apple.com/ios/) 的工具要求与命令见各端 README。核心合同、真实网络联调、原生构建和设备 UI 分别验收；当前问题须关联专门复现与合法对照，不能用其他通过项抵消。
 
@@ -36,7 +41,7 @@ node 测试/后端/接口/验证工作台.mjs
 
 Flutter 共享包的[单元与 Widget 用例](./前端/共享组件/Flutter/单元/workbench_test.dart)从共享包工程运行，命令见[共享包说明](../代码/项目代码/前端/共享组件/Flutter/README.md#section-2)。390／1200 宽度的管理页及登录页截图写入 `测试/前端/共享组件/Flutter/证据/`；用例从运行目录向上查找共享包配置与测试入口标记，定位项目根后自动创建证据目录，每次覆盖同名当前截图，不向代码目录或日期化目录写入证据。
 
-## <span id="jobs-toc-heading-3" data-jobs-toc="v2">三、部署入口 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-4" data-jobs-toc="v2">三、部署入口 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 [访问二维码隔离验证](./部署/二维码/验证访问二维码.mjs/README.md)在临时目录调用真实二维码工具及各平台部署函数，检查各端地址、离线页面、窄终端回退、二维码失败保留服务、URL变化后旧页失效与反部署会话归属；不连接日常服务或真实隧道。
 

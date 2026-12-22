@@ -7,48 +7,53 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
-- [Jobs DSL 调用约定](#jobs-toc-heading-1)
-- [一、架构脉络与关键设计](#jobs-toc-heading-2)
-  - [1.1、设计目的与职责划分](#jobs-toc-heading-3)
-  - [1.2、运行脉络](#jobs-toc-heading-4)
-  - [1.3、关键设计与边界](#jobs-toc-heading-5)
-  - [1.4、阅读与重建顺序](#jobs-toc-heading-6)
-- [二、运行合同与边界](#jobs-toc-heading-7)
-- [三、生产交付与全量门禁](#jobs-toc-heading-8)
+- [🔥 前言](#jobs-toc-heading-1)
+- [Jobs DSL 调用约定](#jobs-toc-heading-2)
+- [一、架构脉络与关键设计](#jobs-toc-heading-3)
+  - [1.1、设计目的与职责划分](#jobs-toc-heading-4)
+  - [1.2、运行脉络](#jobs-toc-heading-5)
+  - [1.3、关键设计与边界](#jobs-toc-heading-6)
+  - [1.4、阅读与重建顺序](#jobs-toc-heading-7)
+- [二、运行合同与边界](#jobs-toc-heading-8)
+- [三、生产交付与全量门禁](#jobs-toc-heading-9)
 
 </details>
 <!-- jobs-toc:end -->
+
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：28（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
 # <span id="前言">JobsNavBar</span>
 
 > 中文架构入口：[架构脉络与关键设计](#jobs-architecture)。
 
-## <span id="jobs-toc-heading-1" data-jobs-toc="v2">Jobs DSL 调用约定 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">Jobs DSL 调用约定 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 Pod 内 Jobs 自维护代码统一采用“一镜到底”：同一配置语义的主对象只作为链起点出现一次；子对象通过宿主级 `byXxx` 或配置闭包继续收口。缺少链式入口时，先在低层补齐返回 `Self` 的 DSL，再改调用端。
 
 <a id="jobs-architecture"></a>
 
-## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、架构脉络与关键设计 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">一、架构脉络与关键设计 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 本节用于用中文快速理解组件，并为按框架重建提供入口；关注职责、运行关系和关键边界，不要求逐行复刻。
 
-### <span id="jobs-toc-heading-3" data-jobs-toc="v2">1.1、设计目的与职责划分 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-4" data-jobs-toc="v2">1.1、设计目的与职责划分 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 提供独立的自定义导航栏视图，以样式与布局组织左右区域、标题及加载提示，并保留与网页标题等外部状态联动的入口。它是页面内的导航 UI，不单独拥有应用导航栈。
 
-### <span id="jobs-toc-heading-4" data-jobs-toc="v2">1.2、运行脉络 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-5" data-jobs-toc="v2">1.2、运行脉络 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 配置样式和按钮 → 安装导航栏约束 → 绑定标题或加载状态 → 用户操作交给宿主处理
 
-### <span id="jobs-toc-heading-5" data-jobs-toc="v2">1.3、关键设计与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-6" data-jobs-toc="v2">1.3、关键设计与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - 标题定位需要考虑左右容器的实际宽度，不能只用整屏居中造成文字与按钮重叠。
 - 布局约束的首次安装和配置变化后的更新应分开，避免每次刷新都叠加约束。
 - 网页标题提供者、加载兜底文案和返回行为属于独立配置点，不能假设任意返回按钮都等于直接 pop。
 - 安全区与导航栏内容高度应在宿主布局中保持一致，避免重复补顶部间距。
 
-### <span id="jobs-toc-heading-6" data-jobs-toc="v2">1.4、阅读与重建顺序 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-7" data-jobs-toc="v2">1.4、阅读与重建顺序 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 先读 JobsNavBar 的样式和公开配置，再看布局、标题刷新与按钮动作。
 
@@ -61,12 +66,12 @@ Pod 内 Jobs 自维护代码统一采用“一镜到底”：同一配置语义�
 
 依赖与编译入口：[JobsNavBar.podspec](<./JobsNavBar.podspec>)。其中显式依赖声明包括 `SnapKit`、`JobsSwiftBlock`、`JobsSwiftBaseDefines`、`SwiftMessages`、`JobsSwiftDSL`。源码范围、资源及可选 subspec 以这里的声明为准；辅助脚本动态补充的依赖不在上述摘录中展开。
 
-## <span id="jobs-toc-heading-7" data-jobs-toc="v2">二、运行合同与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-8" data-jobs-toc="v2">二、运行合同与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 导航栏配置、标题刷新与布局在主线程；旋转、分屏和长标题时同时验证左右按钮及标题不重叠。使用系统导航栏、GK 导航栏或 Jobs 导航栏的页面由宿主选择配置策略，标题刷新回调不要强持有网页/控制器。页面退出后的返回按钮动作仍需服从真实导航栈。
 
 
-## <span id="jobs-toc-heading-8" data-jobs-toc="v2">三、生产交付与全量门禁 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-9" data-jobs-toc="v2">三、生产交付与全量门禁 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 生产源码排除 Tests / Test、Demo / Example、build / DerivedData、测试入口及临时文件；回归脚本位于宿主 `.github/tests/JobsPodsUpgrade`，不被 Pod 生产 target 编入。
 

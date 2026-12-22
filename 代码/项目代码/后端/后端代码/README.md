@@ -9,17 +9,22 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
-- [一、入口与运行](#jobs-toc-heading-1)
-- [二、检查与数据](#jobs-toc-heading-2)
+- [🔥 前言](#jobs-toc-heading-1)
+- [一、入口与运行](#jobs-toc-heading-2)
+- [二、检查与数据](#jobs-toc-heading-3)
   - [2.1、备份、恢复与反部署存储命令](#storage-maintenance)
 - [三、本地部署＋内网穿透](#local-tunnel)
 
 </details>
 <!-- jobs-toc:end -->
 
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：54（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 服务接口为 `/api/v38`。一份通用服务代码供不同系统构建，不按平台复制。
 
-## <span id="jobs-toc-heading-1" data-jobs-toc="v2">一、入口与运行 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、入口与运行 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 cmd/workbench负责服务启动、静态客户端、定时任务与备份恢复；internal/workbench负责业务权限、报价签署、履约、财务库存、账号审计及加密快照；PostgreSQL 19.x 是常规数据库。旧 TiDB 表资料保留在 `MigrationsWorkbench`，用于核对迁移来源。
 
@@ -45,7 +50,7 @@ go build -o /明确指定的仓外目录/workbench ./cmd/workbench
 
 Flutter未构建时对应入口返回503并提示构建。API仍走同源 /api/v38，避免本地浏览器跨源阻止请求。
 
-## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、检查与数据 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、检查与数据 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 ```sh
 python3 '../../../../测试/后端/运行测试.py/运行测试.py' --run --race --vet
@@ -107,6 +112,6 @@ python3 '../../../../测试/后端/运行测试.py/运行测试.py' --run --race
 
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>
 
-本工程定位见 [代码地图](./代码地图/README.md)，机器目录与手工启动配置见 [环境说明](../../../../部署/README.md#machine-environment)。
+AI 在本工程使用 `.codegraph/` 定位符号。机器目录与手工启动配置见 [环境说明](../../../../部署/README.md#machine-environment)。
 
 配置字段见 [.env.example](./.env.example)。程序与部署入口不会自动读取该文件，须在当前终端或部署环境显式传入；空字段沿用真实入口默认值，真实数据库地址、凭据和邮箱由运行者另行安全配置。

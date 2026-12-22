@@ -146,6 +146,12 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
+> 当前总行数：1449（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+本册说明啄木鸟维修平台 V3.8 的业务范围、工单流程和分阶段交付要求。
+
+## 一、<span id="project-overview">项目概述与三阶段范围</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
 **需求基线**：V3.8（Jobs规范版）\
 **文档基线日期**：2026-11-03\
 **技术基线**：[**Go**](https://go.dev/)后端 + [**TiDB**](https://docs.pingcap.com/tidb/stable/)数据库  
@@ -166,8 +172,6 @@
 **重点入口**：[12 个工单主状态](#primary-states) · [人工动作表](#manual-actions) · [整单完结条件](#order-completion) · [订单列表示例](#order-dashboard) · [效率与工作列表](#operation-efficiency) · [主表与明细职责](#work-order-read-model) · [三阶段矩阵](#phase-matrix) · [报价与维修一次确认](#written-confirmation) · [失败结果](#failure-outcome) · [借用归还](#parts-borrow-return) · [工单备注](#order-remarks) · [过账待讨论](#posting-boundary) · [数据安全](#data-security) · [备份恢复](#backup-recovery) · [证据删除](#evidence-deletion) · [内部上门待办](#onsite-todo) · [多级外包](#outsource-chain) · [个人预付款](#advance-payment) · [质保](#warranty-rules) · [AI 客服](#ai-service) · [验收用例](#phase-one-acceptance)
 
 ---
-
-## 一、<span id="project-overview">项目概述与三阶段范围</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 ### 1.1、<span id="background">业务背景与目标</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 

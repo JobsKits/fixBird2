@@ -7,16 +7,21 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
-- [一、运行方式](#jobs-toc-heading-1)
-- [二、验证范围](#jobs-toc-heading-2)
-- [三、日志与结果](#jobs-toc-heading-3)
+- [🔥 前言](#jobs-toc-heading-1)
+- [一、运行方式](#jobs-toc-heading-2)
+- [二、验证范围](#jobs-toc-heading-3)
+- [三、日志与结果](#jobs-toc-heading-4)
 
 </details>
 <!-- jobs-toc:end -->
 
 ---
 
-## <span id="jobs-toc-heading-1" data-jobs-toc="v2">一、运行方式 <a href="#前言">🔼</a> <a href="#🔚">🔽</a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：26（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、运行方式 <a href="#前言">🔼</a> <a href="#🔚">🔽</a></span><!-- jobs-toc:heading-end -->
 
 在本文所在目录执行：
 
@@ -32,7 +37,7 @@
 
 脚本从自身位置定位[部署入口](../../../../部署/MacOS/部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command)，支持从其它工作目录运行。需要系统自带的 [**zsh**](https://www.zsh.org/)、`sed`、`grep`、`tee`、`cmp` 等基础命令，不需要安装 [**Go**](https://go.dev/)、fzf 或隧道工具。
 
-## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、验证范围 <a href="#前言">🔼</a> <a href="#🔚">🔽</a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、验证范围 <a href="#前言">🔼</a> <a href="#🔚">🔽</a></span><!-- jobs-toc:heading-end -->
 
 - 未自定义模块源时，模拟大陆首选镜像、境外慢速和地区未知。检查探测记录及最终 `GOPROXY`，后两者均不自动请求大陆站点。
 - 保留进程显式自定义、空值、`off`；保留用户配置文件中的自定义、默认或空值；`GOENV=off` 与其它有效下载策略分别验证。
@@ -50,7 +55,7 @@
 
 本组在临时目录使用真实原点清单与 `ps` 身份记录，菜单监督子进程先登记再启动实际选择器，核验父进程 `TERM` 时菜单与假服务一并回收；PID 复用、失效锁恢复、父进程异常结束和并发交接由[配对反部署回归](../../反部署/验证反部署.mjs/README.md)独立核验。测试不下载依赖、不调用真实后端、不建立公网连接或打开真实浏览器，不写入项目运行目录或公共工具缓存。
 
-## <span id="jobs-toc-heading-3" data-jobs-toc="v2">三、日志与结果 <a href="#前言">🔼</a> <a href="#🔚">🔽</a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-4" data-jobs-toc="v2">三、日志与结果 <a href="#前言">🔼</a> <a href="#🔚">🔽</a></span><!-- jobs-toc:heading-end -->
 
 开始时显示系统临时目录中的 `repair-build-check.*` 位置。成功返回 `0` 并清理夹具；失败返回 `1`，保留 `suite.log`、每组 `console.log`、构建日志、假 Go 捕获结果、菜单选项与假浏览器 URL，便于核对。`Ctrl+C` 返回 `130`，回收当前菜单夹具进程并保留已生成诊断。
 

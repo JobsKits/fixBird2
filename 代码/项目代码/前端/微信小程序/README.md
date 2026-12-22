@@ -23,6 +23,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：38（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 本目录是本期独立交付的[**微信小程序**](https://developers.weixin.qq.com/miniprogram/dev/framework/)官方原生工程，采用JavaScript、WXML、WXSS与JSON，调用现有V3.8服务；不是H5嵌入页面。
 
 ## 一、<span id="status">当前状态</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
@@ -83,6 +85,6 @@
 node --test ../../../../测试/前端/微信小程序/mini.test.cjs/mini.test.cjs
 ```
 
-核心验证使用受控传输替身；配置 `REPAIR_TEST_BASE` 可运行实际隔离Go服务联调。微信开发者工具编译、文件选择器、Canvas触控、手机、体验版本、审核与正式发布分别执行，源码检查和Node运行不代表这些平台项已通过。AppID、主体归属、合法域名、工具及基础库版本按实际项目填写。
+核心验证使用受控传输替身。配置 `REPAIR_TEST_BASE` 接入实际隔离 Go 回环服务后，11 项测试全部通过。离线 WCC 编译 1 份 WXML、WCSC 编译 2 份 WXSS 通过。微信开发者工具编译、文件选择器、Canvas触控、手机、体验版本、审核与正式发布分别执行，源码检查和Node运行不代表这些平台项已通过。AppID、主体归属、合法域名、工具及基础库版本按实际项目填写。
 
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

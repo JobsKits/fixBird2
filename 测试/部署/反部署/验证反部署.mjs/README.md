@@ -7,17 +7,22 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
-- [一、运行](#jobs-toc-heading-1)
-- [二、覆盖与边界](#jobs-toc-heading-2)
+- [🔥 前言](#jobs-toc-heading-1)
+- [一、运行](#jobs-toc-heading-2)
+- [二、覆盖与边界](#jobs-toc-heading-3)
 
 </details>
 <!-- jobs-toc:end -->
 
 ---
 
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：27（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 > 使用临时项目、假程序与数据核验MacOS和四Linux入口；不下载工具、不连接数据库、不操作真实Runtime。
 
-## <span id="jobs-toc-heading-1" data-jobs-toc="v2">一、运行 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、运行 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 需要已有[**Node.js**](https://nodejs.org/)及本机Bash、zsh、SHA256基础工具。在本目录执行：
 
@@ -43,7 +48,7 @@ node './验证媒体备份.mjs' --run
 
 每组子进程清除继承的 `WB_*` 配置，显式注入本组临时路径，并使用系统基础命令 PATH，避免操作者已有部署参数进入夹具。
 
-## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、覆盖与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、覆盖与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - 五系统部署／反部署脚本语法，以及中文空格项目路径、首次原点和原程序／依赖恢复。
 - 文件数据及32字节匹配密钥默认备份并校验；显式清零及本项目新增SDK撤回，既有共享SDK保持。

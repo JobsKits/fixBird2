@@ -17,6 +17,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：7（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 [访问二维码隔离验证](./验证访问二维码.mjs/README.md)覆盖独立工具构建、各系统真实部署函数、菜单映射、地址变化、旧码失效与失败保留服务。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->

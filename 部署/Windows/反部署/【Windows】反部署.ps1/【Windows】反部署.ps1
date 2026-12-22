@@ -714,7 +714,7 @@ function Show-UndoPlan {
 # 先显示自述，回车仅进入菜单，不代表授权删除。
 function Confirm-UndoIntroduction {
     $introStyle = @{}
-    if (-not [Console]::IsOutputRedirected -and -not (Test-Path Env:NO_COLOR) -and $env:TERM -ne 'dumb' -and $env:PLAIN_OUTPUT -ne '1') {
+    if (Test-JobsEnterChoiceColor) {
         $introStyle.ForegroundColor = 'Green'
     }
     Write-Host @introStyle '================ Windows维修工作台反部署 ================'
@@ -724,7 +724,7 @@ function Confirm-UndoIntroduction {
     Write-Host @introStyle '备份与脱敏结果位于Runtime外的UndeploymentBackups；Esc/Ctrl+C取消。'
     if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected) { throw '实际反部署需要交互终端，审阅请用-Check/-Plan。' }
     do {
-        [Console]::Write('按回车继续，Ctrl+C 取消。')
+        Write-JobsEnterChoiceText '按回车继续，Ctrl+C 取消。' -NoNewline
         $answer = [Console]::ReadLine()
         if ($null -eq $answer) { return $false }
     } until ($answer.Length -eq 0)

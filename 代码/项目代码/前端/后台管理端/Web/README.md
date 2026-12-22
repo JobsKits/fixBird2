@@ -9,16 +9,21 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
-- [一、启动](#jobs-toc-heading-1)
-- [二、能力](#jobs-toc-heading-2)
-- [三、验证与源码](#jobs-toc-heading-3)
+- [🔥 前言](#jobs-toc-heading-1)
+- [一、启动](#jobs-toc-heading-2)
+- [二、能力](#jobs-toc-heading-3)
+- [三、验证与源码](#jobs-toc-heading-4)
 
 </details>
 <!-- jobs-toc:end -->
 
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：24（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 使用浏览器原生 [**JavaScript、HTML、CSS**](https://developer.mozilla.org/en-US/docs/Web) 实现，直接读取 [共享界面规范](../共享契约/admin-ui.json)。
 
-## <span id="jobs-toc-heading-1" data-jobs-toc="v2">一、启动 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、启动 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 运行 [MacOS 部署入口](../../../../../部署/MacOS/部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command)，选择“本地部署 → 仅本机／模拟器”。网页直接由后端提供。配置浏览器信任公开 CA，打开终端显示的管理端 HTTPS 地址，默认是 `https://127.0.0.1:8098/admin/`。[本地调试证书](../../../../../部署/README.md#local-debug-tls) · [演示账号与使用步骤](../../../README.md#usage-guide)
 
@@ -32,7 +37,7 @@ node './代码/项目代码/前端/PC端/Web/离线预览.mjs'
 
 后台进入登录表单后须由操作者提交。MacOS 部署机的本地桌面菜单打开回环 HTTPS 管理端，且健康接口确认是同源合成演示时，可为当次表单预填演示账号和密码。页面消费本次打开的标记后从地址栏清除。直接访问、同网、Tunnel、正式部署及离线预览使用普通登录表单。停用账号和拒绝登录仍由对应服务状态处理。[MacOS 部署菜单](../../../../../部署/MacOS/README.md#runtime-result)
 
-## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、能力 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、能力 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 <span id="admin-workbench"></span>登录后默认进入左侧首项「工作台」，桌面可在左下收起菜单，窄屏顶部横向导航。管理员从快捷入口打开工单、库存借还、采购、账号管理和审计。顶部搜索按单号、客户、项目或设备查询。右侧刷新会重读业务数据。其他角色保留已有授权视图。
 
@@ -51,7 +56,7 @@ node './代码/项目代码/前端/PC端/Web/离线预览.mjs'
 
 默认同源 API，2500ms 可配置超时覆盖连接与响应正文。测试／线上地址分别保存；跨源服务需其明确配置 CORS，当前Go演示不开放跨源。仅内存保存token。服务恢复后刷新重新采用服务端资料。离线是独立合成副本，支持主链与部分台账；复杂动作提示联网，不会自动上传演示改动。
 
-## <span id="jobs-toc-heading-3" data-jobs-toc="v2">三、验证与源码 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-4" data-jobs-toc="v2">三、验证与源码 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 ```sh
 node --test 测试/前端/后台管理端/Web/单元/*.test.mjs

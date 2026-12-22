@@ -18,7 +18,7 @@ export class DemoLedger {
     part.sku = 'DEMO-POWER';
     part.available = 12;
     this.snapshot.parts = [part];
-    const first = this.create({ type: 'mail', customer: '演示物业公司', project: '一号楼机房', device: '门禁电源', description: '设备断电，需检测维修。' });
+    const first = this.create({ 'type': 'mail', 'customer': '演示物业公司', 'project': '一号楼机房', 'device': '门禁电源', 'description': '设备断电，需检测维修。' });
     actor.role = role;
     if (role === 'engineer') {
       first.status = 'pending_arrangement';
@@ -77,13 +77,13 @@ export class DemoLedger {
     } else {
       actions.push('remark');
       if (role === 'admin') {
-        const next: Record<string, string> = { pending_intake: 'intake', diagnosis_quotation: 'approve_quote', pending_quality_check: 'qc', pending_delivery: 'deliver' };
+        const next: Record<string, string> = { 'pending_intake': 'intake', 'diagnosis_quotation': 'approve_quote', 'pending_quality_check': 'qc', 'pending_delivery': 'deliver' };
         if (next[order.status]) {
           actions.push(next[order.status]);
         }
       }
       if (['engineer', 'admin'].indexOf(role) >= 0) {
-        const next: Record<string, string> = { pending_arrangement: 'diagnose', diagnosis_quotation: 'quote', pending_execution: 'start', repairing: 'finish' };
+        const next: Record<string, string> = { 'pending_arrangement': 'diagnose', 'diagnosis_quotation': 'quote', 'pending_execution': 'start', 'repairing': 'finish' };
         if (next[order.status]) {
           actions.push(next[order.status]);
         }

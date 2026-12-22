@@ -27,7 +27,9 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-本目录按前端、后端分工；部署入口在项目根的独立 `部署/` 中维护。每个具体端／语言工程及操作系统部署单元维护自己的代码地图，上级只提供导航。
+> 当前总行数：97（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+本目录按前端、后端分工；部署入口在项目根的独立 `部署/` 中维护。各端和部署公共 Go 组件分别维护本地 `.codegraph/`，各操作系统脚本按部署目录定位。
 
 ## 一、<span id="contents">目录职责</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
@@ -40,35 +42,35 @@
 
 ## 二、<span id="unit-code-maps">开发单元导航</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-每份代码地图只锚定一个独立开发单元，具体文件、符号、职责及就近测试在单元内维护；跨单元合作通过接口、共享包或相对链接说明。
+以下链接打开各工程说明。跨单元合作通过接口、共享包或相对链接说明。
 
 ### <span id="jobs-toc-heading-4" data-jobs-toc="v2">2.1、前端与后端单元导航 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
-- [PC Web 代码地图](./前端/PC端/Web/代码地图/README.md)
-- [移动 Flutter 代码地图](./前端/移动端/Flutter/代码地图/README.md)
-- [iOS 工程与代码地图](./前端/移动端/iOS/README.md#ios-map)
+- [PC Web](./前端/PC端/Web/README.md)
+- [移动 Flutter](./前端/移动端/Flutter/README.md)
+- [iOS 工程与源码导航](./前端/移动端/iOS/README.md#ios-map)
 - [MacOS 原生桌面](./前端/PC端/MacOS/README.md)
 - [WindowsOS 原生桌面](./前端/PC端/WindowsOS/README.md)
-- [Android 代码地图](./前端/移动端/Android/代码地图/README.md)
-- [鸿蒙 代码地图](./前端/移动端/鸿蒙/代码地图/README.md)
-- [微信小程序 代码地图](./前端/微信小程序/代码地图/README.md)
-- [后台 Web 代码地图](./前端/后台管理端/Web/代码地图/README.md)
-- [后台 Flutter 代码地图](./前端/后台管理端/Flutter/代码地图/README.md)
-- [共享 Flutter 代码地图](./前端/共享组件/Flutter/代码地图/README.md)
-- [Go 后端 代码地图](./后端/后端代码/代码地图/README.md)
+- [Android](./前端/移动端/Android/README.md)
+- [鸿蒙](./前端/移动端/鸿蒙/README.md)
+- [微信小程序](./前端/微信小程序/README.md)
+- [后台 Web](./前端/后台管理端/Web/README.md)
+- [后台 Flutter](./前端/后台管理端/Flutter/README.md)
+- [共享 Flutter](./前端/共享组件/Flutter/README.md)
+- [Go 后端](./后端/后端代码/README.md)
 
 ### <span id="jobs-toc-heading-5" data-jobs-toc="v2">2.2、部署单元导航 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
-- [MacOS 部署地图](../../部署/MacOS/代码地图/README.md)
-- [Windows 部署地图](../../部署/Windows/代码地图/README.md)
-- [Ubuntu 部署地图](../../部署/Ubuntu/代码地图/README.md)
-- [Debian 部署地图](../../部署/Debian/代码地图/README.md)
-- [RockyLinux 部署地图](../../部署/RockyLinux/代码地图/README.md)
-- [AlibabaCloudLinux 部署地图](../../部署/AlibabaCloudLinux/代码地图/README.md)
+- [MacOS 部署说明](../../部署/MacOS/README.md)
+- [Windows 部署说明](../../部署/Windows/README.md)
+- [Ubuntu 部署说明](../../部署/Ubuntu/README.md)
+- [Debian 部署说明](../../部署/Debian/README.md)
+- [RockyLinux 部署说明](../../部署/RockyLinux/README.md)
+- [AlibabaCloudLinux 部署说明](../../部署/AlibabaCloudLinux/README.md)
 
-[**CodeGraph**](https://github.com/colbymchenry/codegraph) 的 `.codegraph/` 索引与 `codegraph.json` 配置只放在具体代码开发单元内；项目根及本目录只负责导航。先选定上方具体端／语言工程，再以该单元路径查询和同步索引；单元尚无索引时使用就近地图及局部搜索，不在上层初始化混合索引。
+[**CodeGraph**](https://github.com/colbymchenry/codegraph) 的 `.codegraph/` 索引与 `codegraph.json` 配置只放在具体代码开发单元内；项目根及本目录只负责导航。先选定上方具体端／语言工程，再以该单元路径查询和同步索引；单元尚无索引时使用局部搜索，不在上层初始化混合索引。
 
-当前 CodeGraph 不解析部署入口使用的 Shell／PowerShell；这些脚本按上方操作系统地图和局部搜索定位，不创建空索引。
+当前 CodeGraph 不解析部署入口使用的 Shell／PowerShell；这些脚本按上方操作系统部署说明和局部搜索定位，不创建空索引。
 
 <a id="demo-accounts"></a>
 

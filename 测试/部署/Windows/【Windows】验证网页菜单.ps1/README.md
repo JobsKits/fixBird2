@@ -7,16 +7,21 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
-- [一、运行方式](#jobs-toc-heading-1)
-- [二、验证范围](#jobs-toc-heading-2)
-- [三、结果与日志](#jobs-toc-heading-3)
+- [🔥 前言](#jobs-toc-heading-1)
+- [一、运行方式](#jobs-toc-heading-2)
+- [二、验证范围](#jobs-toc-heading-3)
+- [三、结果与日志](#jobs-toc-heading-4)
 
 </details>
 <!-- jobs-toc:end -->
 
 ---
 
-## <span id="jobs-toc-heading-1" data-jobs-toc="v2">一、运行方式 <a href="#前言">🔼</a> <a href="#🔚">🔽</a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：22（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、运行方式 <a href="#前言">🔼</a> <a href="#🔚">🔽</a></span><!-- jobs-toc:heading-end -->
 
 在本目录的 PowerShell 终端执行：
 
@@ -32,7 +37,7 @@
 
 入口从自身位置定位[真实部署脚本](../../../../部署/Windows/部署/【Windows】部署.ps1/【Windows】部署.ps1)。支持 Windows PowerShell 5.1；也可用现有 PowerShell 7 在其他系统进行隔离检查。先解析并编译进程管理器类型，再点载真实函数；点载不会执行部署入口。
 
-## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、验证范围 <a href="#前言">🔼</a> <a href="#🔚">🔽</a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、验证范围 <a href="#前言">🔼</a> <a href="#🔚">🔽</a></span><!-- jobs-toc:heading-end -->
 
 - 实际公网地址和本机地址映射、连续选择，以及服务器模式只列本机地址。
 - 默认浏览器打开失败后仍可继续选择，服务状态不变。
@@ -42,7 +47,7 @@
 
 假会话、假fzf结果和假浏览器只在系统临时目录写夹具，不下载、不联网、不打开真实浏览器，也不启动后端／隧道。服务和菜单进程均为状态替身；不能据此声称 Windows 实机的控制台、Job Object、ACL、浏览器或公网已验收。
 
-## <span id="jobs-toc-heading-3" data-jobs-toc="v2">三、结果与日志 <a href="#前言">🔼</a> <a href="#🔚">🔽</a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-4" data-jobs-toc="v2">三、结果与日志 <a href="#前言">🔼</a> <a href="#🔚">🔽</a></span><!-- jobs-toc:heading-end -->
 
 开始时显示本次临时夹具目录，各组通过后输出 `PASS`。成功清理本次夹具；失败保留目录、`deployment.log`、菜单选项及结果文件供排查。没有清理项目数据或公共工具缓存的行为。
 

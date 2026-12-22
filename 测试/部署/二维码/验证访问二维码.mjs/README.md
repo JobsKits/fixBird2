@@ -18,6 +18,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：17（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 `./验证访问二维码.mjs` 运行各系统真实部署二维码函数，使用临时目录和已准备的 [**Go**](https://go.dev/) 依赖；不连接日常业务、隧道或真实浏览器。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、执行方式 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->

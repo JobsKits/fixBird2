@@ -23,6 +23,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：53（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 本目录使用 [**ArkTS**](https://developer.huawei.com/consumer/cn/arkts/)／[**ArkUI**](https://developer.huawei.com/consumer/cn/arkui/) 编写 [**HarmonyOS**](https://developer.huawei.com/consumer/cn/) Stage 原生工程，面向手机和平板，直接连接 `/api/v38` 服务。目录包含源码、工程配置和合同检查程序；HAP 构建、签名与鸿蒙设备运行需要官方 SDK 环境，当前未完成目标环境验收。
 
 想先熟悉业务且暂不安装开发工具，可从 [项目首页](../../../README.md) 打开网页工作台。运行鸿蒙原生 App 按下文操作。
@@ -35,7 +37,7 @@
 
 3、在 **Tools → Device Manager** 新建／启动 HarmonyOS 手机或平板模拟器；也可连接已开启开发者模式的鸿蒙手机。真机运行需在 **File → Project Structure → Signing Configs** 登录华为开发者账号并按 IDE 指引配置自动签名。证书与本机 SDK 目录不放入仓库。
 
-4、顶部选择 `entry` 和目标设备，点击绿色运行三角。当前环境缺少鸿蒙 SDK，这一步仍需在装有官方工具的机器上编译验收；遇到错误请保留 Build 面板日志。
+4、顶部选择 `entry` 和目标设备，点击绿色运行三角。纯英文路径的隔离副本已运行 `hvigorw --mode module -p product=default -p module=entry@default -p buildMode=debug assembleHap --no-daemon`，产出未签名 HAP。若出现路径错误 00306003，请复制工程到纯英文路径后重试。
 
 5、App 出现后，直接点 **客户演示／工程师演示／公司演示** 即可查看合成资料。进入工单，点“查看与办理”，按实际阶段操作。演示角色各自使用独立台账，切换角色会重新开始。
 
@@ -106,7 +108,7 @@ REPAIR_TEST_BASE=http://127.0.0.1:18938 \
 
 合同程序覆盖身份、金额、动作、响应校验、回退与故障恢复；显式配置隔离服务时还检查真实 HTTP。合同检查运行于 Node.js，不能替代 ArkTS／ArkUI 编译、HAP 安装及设备交互。测试与安装产物分别收口 [测试与验收](../../../../../测试/测试与分级验收/测试与分级验收.md)和[交付清单](../../../../../需求/交付与运维清单/交付与运维清单.md)。
 
-待目标环境验证：DevEco导入、SDK插件同步、ArkTS／ArkUI编译、签名HAP、手机／平板启动、Canvas手势和PNG、文件供应商URI、网络权限、前后台／系统返回、无障碍与暗色主题。当前没有已签名安装包。
+目标环境仍需验证 DevEco 导入、SDK 插件同步、HAP 签名、手机／平板启动、Canvas 手势和 PNG、文件供应商 URI、网络权限、前后台／系统返回、无障碍与暗色主题。当前没有已签名安装包。
 
 官方参考：[网络请求](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/js-apis-http)、[Stage/UIAbility](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/uiability-overview)、[原生HTTP接口](https://github.com/openharmony/docs/blob/master/en/application-dev/reference/apis-network-kit/js-apis-http.md)、[Canvas接口](https://github.com/openharmony/docs/blob/master/en/application-dev/reference/apis-arkui/arkui-ts/ts-canvasrenderingcontext2d.md)、[系统文件Picker](https://github.com/openharmony/docs/blob/master/en/application-dev/reference/apis-core-file-kit/js-apis-file-picker.md)。
 

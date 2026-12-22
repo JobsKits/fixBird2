@@ -30,18 +30,18 @@ export class Field {
 }
 
 const TITLES: Record<string, string> = {
-  intake: '受理工单', receive: '收件登记', assign: '改派责任人', diagnose: '开始检测', report: '检测结论',
-  quote: '制定报价', approve_quote: '审核报价', sign_quote: '签署报价', start: '开始维修', finish: '维修完工',
-  qc: '质量检查', stock_ready: '销售备货', dispatch: '发运登记', deliver: '完整交付', accept: '客户验收',
-  requirements: '票据资料要求', documents: '制作及发送资料', cash: '登记现金', verify_cash: '核实现金',
-  handover_cash: '内部现金交接', invoice: '登记发票', void_invoice: '作废发票', adjust_receivable: '调整应收',
-  remark: '备注与客户说明', evidence: '归档文字资料', delete_evidence: '删除资料', issue: '提出异议',
-  resolve_issue: '协商处理异议', failure: '停止履约', obligation: '登记内部余项', resolve_obligation: '办理余项',
-  visit: '安排上门', start_visit: '到场登记', outsource: '登记外包', cost: '登记成本', approve_cost: '审核成本',
-  commission: '登记提成', settle_commission: '结算提成', complete: '整单完结', reopen: '重开工单',
-  rework: '关联返修', review_acceptance: '复核验收窗口', handover_contact: '交接客户经办人',
-  create: '新增工单', loan: '借出配件', purchase: '新增采购', return: '归还配件', consume: '转维修耗用',
-  dispose: '批准处置', transfer: '转独立跟踪', receive_purchase: '分批收货'
+  'intake': '受理工单', 'receive': '收件登记', 'assign': '改派责任人', 'diagnose': '开始检测', 'report': '检测结论',
+  'quote': '制定报价', 'approve_quote': '审核报价', 'sign_quote': '签署报价', 'start': '开始维修', 'finish': '维修完工',
+  'qc': '质量检查', 'stock_ready': '销售备货', 'dispatch': '发运登记', 'deliver': '完整交付', 'accept': '客户验收',
+  'requirements': '票据资料要求', 'documents': '制作及发送资料', 'cash': '登记现金', 'verify_cash': '核实现金',
+  'handover_cash': '内部现金交接', 'invoice': '登记发票', 'void_invoice': '作废发票', 'adjust_receivable': '调整应收',
+  'remark': '备注与客户说明', 'evidence': '归档文字资料', 'delete_evidence': '删除资料', 'issue': '提出异议',
+  'resolve_issue': '协商处理异议', 'failure': '停止履约', 'obligation': '登记内部余项', 'resolve_obligation': '办理余项',
+  'visit': '安排上门', 'start_visit': '到场登记', 'outsource': '登记外包', 'cost': '登记成本', 'approve_cost': '审核成本',
+  'commission': '登记提成', 'settle_commission': '结算提成', 'complete': '整单完结', 'reopen': '重开工单',
+  'rework': '关联返修', 'review_acceptance': '复核验收窗口', 'handover_contact': '交接客户经办人',
+  'create': '新增工单', 'loan': '借出配件', 'purchase': '新增采购', 'return': '归还配件', 'consume': '转维修耗用',
+  'dispose': '批准处置', 'transfer': '转独立跟踪', 'receive_purchase': '分批收货'
 };
 
 export function actionTitle(action: string): string {

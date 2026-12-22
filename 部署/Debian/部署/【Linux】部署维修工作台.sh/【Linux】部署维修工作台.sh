@@ -689,13 +689,14 @@ display_line() {
 }
 # 进度只写终端。普通消息一次写完整行，先清除同一行的上一帧。
 log_message() {
-  local log_file='' line
+  local log_file='' line color=0
   if [ -n "$RUN_DIR" ]; then log_file="$LOG_FILE"; fi
-  if [ -n "$DEPLOY_STAGE_PID" ] && [ -t 1 ]; then
-    line="$(printf '\033[%sm%s\033[0m\n' "$1" "$2" | jobs_url_format "$OUTPUT_COLOR" 1 "$log_file")" || return 1
+  if [ -t 1 ] && jobs_prompt_color_ready; then color=1; fi
+  if [ -n "$DEPLOY_STAGE_PID" ] && [ "$color" = 1 ]; then
+    line="$(printf '\033[%sm%s\033[0m\n' "$1" "$2" | jobs_url_format "$color" 1 "$log_file")" || return 1
     printf '\r\033[2K%s\n' "$line"
   else
-    printf '\033[%sm%s\033[0m\n' "$1" "$2" | jobs_url_format "$OUTPUT_COLOR" 1 "$log_file"
+    printf '\033[%sm%s\033[0m\n' "$1" "$2" | jobs_url_format "$color" 1 "$log_file"
   fi
 }
 # 外部工具的正常输出逐行保留，归档采样只在结束后记最后一个真实值。

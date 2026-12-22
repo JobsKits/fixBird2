@@ -19,6 +19,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：23（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 本目录提供独立 JVM 合同检查，复用客户端的 Repository／DemoStore，通过临时 HTTP 夹具验证身份、业务边界和故障恢复，不要求 Android 设备。客户端构建与操作见 [Android 说明](../../../../代码/项目代码/前端/移动端/Android/README.md)，项目级验收见 [测试与验收](../../../测试与分级验收/测试与分级验收.md)。
 
 ## 一、<span id="coverage">覆盖范围</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>

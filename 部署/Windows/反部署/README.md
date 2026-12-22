@@ -20,11 +20,13 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：47（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 本目录提供与部署入口配对的可执行反部署脚本。只处理记录在当前项目原点内的资源；普通停止、公网撤回和完整反部署分别选择，未知历史部署不猜测归属。
 
-在上一级系统目录双击 [【Windows】双击反部署（快捷入口）.cmd](../【Windows】双击反部署（快捷入口）.cmd)，只转交本目录内唯一的配对反部署实现，复用原有自述、原点核验、数据备份默认／清零选择和危险确认。另一个 [【Windows】双击部署（快捷入口）.cmd](../【Windows】双击部署（快捷入口）.cmd) 用于部署；按名称选择，两个入口不互相替代。
-
 ## 一、<span id="entry">运行与只读审阅</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+在上一级系统目录双击 [【Windows】双击反部署（快捷入口）.cmd](../【Windows】双击反部署（快捷入口）.cmd)，只转交本目录内唯一的配对反部署实现，复用原有自述、原点核验、数据备份默认／清零选择和危险确认。另一个 [【Windows】双击部署（快捷入口）.cmd](../【Windows】双击部署（快捷入口）.cmd) 用于部署；按名称选择，两个入口不互相替代。
 
 在本目录的 PowerShell 终端执行，完整参数及前置条件见[反部署脚本说明](./【Windows】反部署.ps1/README.md)：
 
@@ -98,6 +100,6 @@ Get-NetTCPConnection -LocalPort 8098 -State Listen -ErrorAction SilentlyContinue
 
 以上是停止和撤回指引，未实际停用公网隧道、取消订阅、删除DNS或执行系统服务操作；逐项完成后才记录本机与外网复查结果。
 
-当前公共工具与运行资料寻址见[环境说明](../../README.md#machine-environment)，入口与生命周期见[本系统代码地图](../代码地图/README.md)。
+当前公共工具与运行资料寻址见[环境说明](../../README.md#machine-environment)，入口与生命周期见[本系统部署说明](../README.md)。
 
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

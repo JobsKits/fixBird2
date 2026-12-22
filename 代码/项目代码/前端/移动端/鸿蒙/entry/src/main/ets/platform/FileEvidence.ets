@@ -15,9 +15,9 @@ export async function chooseEvidence(context: common.UIAbilityContext): Promise<
   const name = decodeURIComponent(uri.split('/').pop() || '归档原件');
   const extension = name.split('.').pop()?.toLowerCase() || '';
   const types: Record<string, string> = {
-    png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
-    pdf: 'application/pdf', txt: 'text/plain', mp3: 'audio/mpeg', wav: 'audio/wav',
-    ogg: 'audio/ogg', mp4: 'video/mp4'
+    'png': 'image/png', 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'gif': 'image/gif',
+    'pdf': 'application/pdf', 'txt': 'text/plain', 'mp3': 'audio/mpeg', 'wav': 'audio/wav',
+    'ogg': 'audio/ogg', 'mp4': 'video/mp4'
   };
   const mime = types[extension];
   if (!mime) {
@@ -35,7 +35,7 @@ export async function chooseEvidence(context: common.UIAbilityContext): Promise<
       throw new ClientError('未完整读取文件，请重新选择。');
     }
     const kind = mime.indexOf('image/') === 0 ? 'image' : mime.indexOf('audio/') === 0 ? 'audio' : mime.indexOf('video/') === 0 ? 'video' : 'document';
-    return { name: name, kind: kind, mime: mime, data: new util.Base64Helper().encodeToStringSync(new Uint8Array(buffer)) };
+    return { 'name': name, 'kind': kind, 'mime': mime, 'data': new util.Base64Helper().encodeToStringSync(new Uint8Array(buffer)) };
   } finally {
     fs.closeSync(file.fd);
   }

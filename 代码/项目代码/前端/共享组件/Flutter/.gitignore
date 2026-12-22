@@ -1,3 +1,4 @@
+# 啄木鸟维修平台 Flutter 共享组件忽略本地依赖登记、构建目录与 IDE 状态。
 .dart_tool/
 build/
 .flutter-plugins

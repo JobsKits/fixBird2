@@ -17,6 +17,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：21（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 本目录只包含两个原生工程共同使用的数据定义，不包含兼容层或界面源码。MacOS用SwiftUI、WindowsOS用WPF，分别构建、运行和验证。
 
 ## 一、<span id="assets">资产与维护入口</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>

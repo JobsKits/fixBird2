@@ -7,16 +7,21 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
-- [一、架构脉络与关键设计](#jobs-toc-heading-1)
-  - [1.1、设计目的与职责划分](#jobs-toc-heading-2)
-  - [1.2、运行脉络](#jobs-toc-heading-3)
-  - [1.3、关键设计与边界](#jobs-toc-heading-4)
-  - [1.4、阅读与重建顺序](#jobs-toc-heading-5)
-- [二、运行合同与边界](#jobs-toc-heading-6)
-- [三、生产交付与全量门禁](#jobs-toc-heading-7)
+- [🔥 前言](#jobs-toc-heading-1)
+- [一、架构脉络与关键设计](#jobs-toc-heading-2)
+  - [1.1、设计目的与职责划分](#jobs-toc-heading-3)
+  - [1.2、运行脉络](#jobs-toc-heading-4)
+  - [1.3、关键设计与边界](#jobs-toc-heading-5)
+  - [1.4、阅读与重建顺序](#jobs-toc-heading-6)
+- [二、运行合同与边界](#jobs-toc-heading-7)
+- [三、生产交付与全量门禁](#jobs-toc-heading-8)
 
 </details>
 <!-- jobs-toc:end -->
+
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：32（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
 # <span id="前言">JobsGetWindow</span>
 
@@ -27,26 +32,26 @@
 
 <a id="jobs-architecture"></a>
 
-## <span id="jobs-toc-heading-1" data-jobs-toc="v2">一、架构脉络与关键设计 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、架构脉络与关键设计 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 本节用于用中文快速理解组件，并为按框架重建提供入口；关注职责、运行关系和关键边界，不要求逐行复刻。
 
-### <span id="jobs-toc-heading-2" data-jobs-toc="v2">1.1、设计目的与职责划分 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-3" data-jobs-toc="v2">1.1、设计目的与职责划分 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 封装多场景下的窗口选择与可见控制器查找。全局便利函数委托 UIApplication 和 UIWindowScene 扩展，在不同窗口和容器控制器之间寻找适合业务操作的入口。
 
-### <span id="jobs-toc-heading-3" data-jobs-toc="v2">1.2、运行脉络 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-4" data-jobs-toc="v2">1.2、运行脉络 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 指定场景或使用默认选择 → 筛选并排序窗口 → 遍历展示和容器关系 → 返回可选窗口或控制器
 
-### <span id="jobs-toc-heading-4" data-jobs-toc="v2">1.3、关键设计与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-5" data-jobs-toc="v2">1.3、关键设计与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - 多窗口环境不能永久缓存第一次获取的 keyWindow；需要确定场景时优先使用显式 scene 入口。
 - 前台状态、窗口层级、主屏偏好与可见性共同影响选择，不能简化成 connectedScenes 的第一个元素。
 - 可见控制器查找涉及导航、标签、分栏、分页与 presented 关系，并有忽略提示框的选项。
 - 获取结果可能为空，调用方应保留降级路径，不能强制解包假定应用始终存在活动窗口。
 
-### <span id="jobs-toc-heading-5" data-jobs-toc="v2">1.4、阅读与重建顺序 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+### <span id="jobs-toc-heading-6" data-jobs-toc="v2">1.4、阅读与重建顺序 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 先看 Inlines 中的公开入口，再看 UIApplication 的默认选择和 UIWindowScene 的局部查找。
 
@@ -58,7 +63,7 @@
 
 依赖与编译入口：[JobsGetWindow.podspec](<./JobsGetWindow.podspec>)。源码范围、资源及可选 subspec 以这里的声明为准；辅助脚本动态补充的依赖不在上述摘录中展开。
 
-## <span id="jobs-toc-heading-6" data-jobs-toc="v2">二、运行合同与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-7" data-jobs-toc="v2">二、运行合同与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 所有 UI 查询在主线程调用。多 Scene 页面优先使用显式 `in: scene` 或 `from: controller`；全局入口只能按当前可观察的窗口状态择优，无法判断业务的唯一正确窗口。没有窗口时返回 nil。空导航、标签、分栏和分页容器返回容器自身，查找会终止；已展示控制器优先，`ignoreAlert` 可以跳过提示框。
 
@@ -71,7 +76,7 @@
 `UIWindowScene.keyWindowCompat` 和已弃用的 `legacyKeyWindowPreiOS13` 也由本模块唯一承接，[JobsByUIKit](<../JobsByUIKit@Pods/README.md>) 通过直接依赖和再导出保持源码入口。使用这些符号的预编译客户端同样需要重编。
 
 
-## <span id="jobs-toc-heading-7" data-jobs-toc="v2">三、生产交付与全量门禁 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-8" data-jobs-toc="v2">三、生产交付与全量门禁 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 生产源码排除 Tests / Test、Demo / Example、build / DerivedData、测试入口及临时文件；回归脚本位于宿主 `.github/tests/JobsPodsUpgrade`，不被 Pod 生产 target 编入。
 

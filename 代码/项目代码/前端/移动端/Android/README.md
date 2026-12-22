@@ -24,6 +24,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：54（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 本目录是可构建的 [**Android**](https://developer.android.com/) 原生工程，使用 [**Kotlin**](https://kotlinlang.org/) 与系统原生控件。客户、工程师及公司各岗位使用同一客户端，界面按身份展示授权资料和办理入口，接口沿用 [V3.8 合同](../../../后端/README.md#api-contract)。
 
 ## 一、<span id="quickstart">第一次使用：不需要看代码</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>

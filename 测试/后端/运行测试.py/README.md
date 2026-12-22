@@ -7,17 +7,22 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
-- [一、运行方式](#jobs-toc-heading-1)
-- [二、依赖与输出](#jobs-toc-heading-2)
+- [🔥 前言](#jobs-toc-heading-1)
+- [一、运行方式](#jobs-toc-heading-2)
+- [二、依赖与输出](#jobs-toc-heading-3)
 
 </details>
 <!-- jobs-toc:end -->
 
 ---
 
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：19（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 > 通过临时 overlay 保持原包上下文，业务源码与测试源码分别存放。
 
-## <span id="jobs-toc-heading-1" data-jobs-toc="v2">一、运行方式 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、运行方式 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 从项目根执行，只读列出映射：
 
@@ -33,7 +38,7 @@ python3 './测试/后端/运行测试.py/运行测试.py' --run --race --vet
 ```
 
 `--go` 指定已有 Go 路径；相对路径以项目根为准。`--package ./cmd/workbench` 或 `--package ./internal/workbench` 限定包，可重复。默认执行两个包。无参数时先展示自述并等待回车；无交互输入则停止，CI 使用 `--run` 明确执行。
-## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、依赖与输出 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、依赖与输出 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 运行器只使用 Python 标准库及现存健康 [**Go**](https://go.dev/)；按 `--go`、`GO_BIN`、PATH、`WB_ENV_ROOT` 机器 SDK 查找，不安装或下载。测试以 `GOPROXY=off`、`GOSUMDB=off`、`GOTOOLCHAIN=local` 和 `-mod=readonly` 执行，缺少已锁定依赖直接失败；已有显式 Go 缓存变量优先，默认缓存为机器公共环境。
 

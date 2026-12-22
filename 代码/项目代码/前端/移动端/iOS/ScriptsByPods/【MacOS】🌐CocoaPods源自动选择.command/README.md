@@ -21,15 +21,17 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
+> 当前总行数：62（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 本模块在 [**CocoaPods**](https://cocoapods.org/) 解析依赖前测试当前网络，根据官方 CDN 与 [**GitHub**](https://github.com/) Specs 的实际访问结果选择公共规格源。本项目使用相同实现，统一放在项目的 `ScriptsByPods` 中管理。
+
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、目录与挂载 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 测速只决定本次安装使用哪个公共 Specs 源；后续规格获取、源码下载和安装结果仍由 CocoaPods 处理。
 
 本项目的 Podfile 会先调用独立的 [CocoaPods 网络适配包](<../【MacOS】🌐CocoaPods网络适配.command/README.md>)，测试当前链路及机器上已启用的系统代理，再进入本包的 Specs 测试；本包继承同一安装进程的环境。网络适配包还针对已核验的 `AMPopTip 4.12.0` 提供官方源码归档回退。该源码层能力与 Specs 选源分开处理，不会为本项目新增任何依赖。
 
 自动选源时，大陆出口优先使用本机已登记且样本匹配的[清华 Specs 镜像](https://mirrors.tuna.tsinghua.edu.cn/help/CocoaPods/)和可用 CDN。境外和地区未知时，只比较官方 CDN 与 GitHub。即使官方超时或不可用，也不会自动探测本机已登记的大陆镜像。指定 `cdn` 或 `git` 时保持指定源。地区探测最多 3 秒，仅从 Cloudflare trace 读取地区码。清华镜像仅在已缓存指定版本的有效 podspec 且远端 HEAD 可用时参与，GitHub HEAD 同时可核验却不一致时跳过镜像。不会主动添加镜像仓库。
-
-## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、目录与挂载 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 | 文件 | 职责 |
 | --- | --- |

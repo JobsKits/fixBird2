@@ -806,7 +806,7 @@ function Write-DeployLog {
 # 在任何写入前显示用途并等待回车，EOF与非交互输入均不作为同意。
 function Confirm-Introduction {
     $introStyle = @{}
-    if (-not [Console]::IsOutputRedirected -and -not (Test-Path Env:NO_COLOR) -and $env:TERM -ne 'dumb' -and $env:PLAIN_OUTPUT -ne '1') {
+    if (Test-JobsEnterChoiceColor) {
         $introStyle.ForegroundColor = 'Green'
     }
     Write-Host @introStyle '================ Windows维修工作台部署 ================'
@@ -817,7 +817,7 @@ function Confirm-Introduction {
         throw '正常入口需要交互终端；自动检查请使用-Check或-Plan。'
     }
     do {
-        [Console]::Write('按回车继续，Ctrl+C 取消。')
+        Write-JobsEnterChoiceText '按回车继续，Ctrl+C 取消。' -NoNewline
         $answer = [Console]::ReadLine()
         if ($null -eq $answer) { return $false }
     } until ($answer.Length -eq 0)

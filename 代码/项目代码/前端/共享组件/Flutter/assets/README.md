@@ -2,6 +2,14 @@
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
+## 🔥 前言
+
+> 当前总行数：10（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+这里记录维修平台共享界面资源的来源和使用范围。
+
+## 一、<span id="标志、字体与本地化资源">标志、字体与本地化资源</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
 - `RepairLogo.png`：复用本仓库 `代码/项目代码/前端/PC端/Web/维修工作台/assets/RepairLogo.png`，各端启动图标由该图等比缩放生成，不引入网络图片。
 - `NotoSansSC.ttf`：Google Fonts 官方 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc)，2026-10-30 获取；SIL Open Font License 1.1，全文见同目录 `NotoSansSC-OFL.txt`。字体随包加载，中文显示不依赖字体 CDN。
 - Material 控件与字体来自 Flutter SDK；页面未引入第三方图标或远程装饰图。

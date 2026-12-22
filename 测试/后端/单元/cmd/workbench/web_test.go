@@ -59,7 +59,7 @@ func TestClientRoutes(t *testing.T) {
 
 func TestWebsiteHome(t *testing.T) {
 	// Overlay 测试的工作目录是 Go 包目录，直接核对实际发布页面和脚本。
-	website, err := loadWebsite(filepath.Join("..", "..", "..", "..", "..", "项目官网"))
+	website, err := loadWebsite(filepath.Join("..", "..", "..", "..", "..", "..", "官网"))
 	if err != nil {
 		t.Fatal(err)
 	}

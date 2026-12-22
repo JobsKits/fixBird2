@@ -4,10 +4,10 @@ import { createRequire } from "node:module";
 import { mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-const site = new URL("../../../代码/项目官网/", import.meta.url);
+const site = new URL("../../../官网/", import.meta.url);
 const { chromium } = createRequire(new URL("package.json", site))("playwright-core");
 const home = new URL("index.html", site).href;
-const reports = new URL("../../../项目相关报告/测试/前端/项目官网/", import.meta.url);
+const reports = new URL("../../../.项目相关报告/测试/前端/项目官网/", import.meta.url);
 
 test("物业楼宇与维修说明", async t => {
   const browser = await chromium.launch({ channel:"chrome", args:["--enable-unsafe-swiftshader"] });
@@ -106,6 +106,43 @@ test("物业楼宇与维修说明", async t => {
       } finally { await page.close(); }
     });
   }
+  await t.test("顶栏逐项对应正文，部署图返回项目内部架构",async () => {
+    const page = await open(390,844,true);
+    try {
+      const sections = await page.locator("main > section:not(.hero)").evaluateAll(items =>
+        items.map(section => ["#" + section.id, section.querySelector("h2").textContent.trim()]));
+      const links = page.locator('#sections a[href^="#"]');
+      assert.deepEqual(await links.evaluateAll(items =>
+        items.map(link => [link.hash,link.textContent.trim()])),sections);
+      const menu = page.locator(".menu");
+      const visit = async link => {
+        if (await menu.isVisible()) await menu.tap();
+        assert.ok(await link.evaluate(a => {
+          const style = getComputedStyle(a);
+          const height = a.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+          return height <= Math.ceil(parseFloat(style.lineHeight));
+        }));
+        await link.click();
+      };
+      for (const width of [1440,1101,961,960,390,320]) {
+        await page.setViewportSize({width,height:780});
+        for (const [index,[hash]] of sections.entries()) {
+          await visit(links.nth(index));
+          await page.waitForFunction(expected => {
+            const title = document.querySelector(expected + " h2").getBoundingClientRect();
+            return location.hash === expected && title.top >= document.querySelector("header").getBoundingClientRect().bottom &&
+              title.bottom <= innerHeight && !document.querySelector("#sections.open");
+          }, hash);
+        }
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width);
+      }
+      await visit(page.locator('#sections [href="diagrams.html"]'));
+      const back = page.locator('header a[href="index.html#architecture"]');
+      assert.equal(await back.innerText(),sections.find(([hash]) => hash === "#architecture")[1]);
+      await back.click();
+      await page.waitForURL(home + "#architecture");
+    } finally { await page.close(); }
+  });
   await t.test("窄屏无 WebGL 回退",async () => {
     const page = await open(320,700,true);
     await page.locator(".hero-photo img").waitFor();

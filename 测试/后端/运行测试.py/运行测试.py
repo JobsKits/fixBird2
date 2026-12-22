@@ -79,6 +79,10 @@ jobs_terminal_style_run() {
          LC_ALL=C awk 'NF == 2 && $1 == $2 && $1 > 0 { foreground = 1 } END { exit !foreground }'; then
         jobs_terminal_style_plain "$@"
     fi
+    # Terminal.app 保留原配色，避免 OSC 探测影响按键和 ANSI 文本样式。
+    if [ "${TERM_PROGRAM:-}" = Apple_Terminal ]; then
+        exec "$@"
+    fi
     case ${JOBS_TERMINAL_STYLE_OWNER:-} in
         ''|*[!0-9]*) ;;
         *)
@@ -723,6 +727,25 @@ def overlay_map() -> dict[str, str]:
     return result
 
 
+# 颜色只写到当前交互终端，不改变日志、重定向或机器输出。
+def terminal_text(text, color, *, file=None):
+    stream = sys.stdout if file is None else file
+    if (not sys.stdin or not sys.stdin.isatty() or not stream or not stream.isatty()
+            or "NO_COLOR" in os.environ or os.environ.get("PLAIN_OUTPUT") == "1"
+            or os.environ.get("IS_SOURCETREE_RUNTIME") == "1"
+            or any(key.upper().startswith(("SOURCETREE", "SOURCE_TREE")) for key in os.environ)
+            or os.environ.get("TERM") == "dumb" or (os.name != "nt" and not os.environ.get("TERM"))):
+        return text
+    if os.name == "nt":
+        import ctypes
+        import msvcrt
+        mode = ctypes.c_ulong()
+        handle = ctypes.c_void_p(msvcrt.get_osfhandle(stream.fileno()))
+        if not ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)) or not mode.value & 4:
+            return text
+    return "\n".join(f"\x1b[{color}m{line}\x1b[0m" if line else "" for line in text.split("\n"))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--list', action='store_true', help='只显示映射，不启动Go或写文件')
@@ -734,20 +757,17 @@ def main() -> int:
     args = parser.parse_args()
     mapping = overlay_map()
     intro = "维修后端外置测试 · 用已有 Go 和依赖运行测试，只写临时 overlay 和机器缓存。"
-    if (sys.stdout.isatty() and os.environ.get("TERM") not in (None, "", "dumb")
-            and "NO_COLOR" not in os.environ and os.environ.get("PLAIN_OUTPUT") != "1"):
-        intro = f"\x1b[0;32m{intro}\x1b[0m"
-    print(intro, flush=True)
+    print(terminal_text(intro, "1;32"), flush=True)
     if args.list:
         for virtual, source in mapping.items():
             print(f'{Path(virtual).relative_to(MODULE)} <- {Path(source).relative_to(ROOT)}')
-        print(f'共{len(mapping)}份测试；未启动Go、未创建文件。')
+        print(terminal_text(f'共{len(mapping)}份测试；未启动Go、未创建文件。', "1;32"))
         return 0
     if not args.run:
         if not sys.stdin.isatty():
             raise RuntimeError('未提供--run且没有交互终端；只读使用--list。')
         try:
-            while input("按回车继续，Ctrl+C 取消。"):
+            while input(terminal_text("按回车继续，Ctrl+C 取消。", "1;31")):
                 pass
         except EOFError as error:
             raise RuntimeError("输入结束，未运行测试。") from error
@@ -789,5 +809,5 @@ if __name__ == '__main__':
     try:
         raise SystemExit(main())
     except (OSError, RuntimeError, subprocess.SubprocessError) as error:
-        print(f'失败：{error}', file=sys.stderr)
+        print(terminal_text(f'失败：{error}', "1;31", file=sys.stderr), file=sys.stderr)
         raise SystemExit(1)

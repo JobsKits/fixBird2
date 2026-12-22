@@ -9,21 +9,26 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
-- [一、启动与演示](#jobs-toc-heading-1)
-- [二、个人工作日志与事件提醒](#jobs-toc-heading-2)
+- [🔥 前言](#jobs-toc-heading-1)
+- [一、启动与演示](#jobs-toc-heading-2)
+- [二、个人工作日志与事件提醒](#jobs-toc-heading-3)
 - [三、库存明细与采购附件](#inventory-purchase-usage)
-- [四、验证](#jobs-toc-heading-4)
+- [四、验证](#jobs-toc-heading-5)
 
 </details>
 <!-- jobs-toc:end -->
 
 ---
 
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：26（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 浏览器维修协同工作台调用 `/api/v38`，提供完整业务操作和独立合成演示。
 
-页面同时支持桌面与手机竖屏。600px 及以下使用顶部横向滑动导航、工单字段卡片、全屏详情和单列表单；输入字号16px、触控关闭按钮44px，并预留设备安全区。语言、主题、筛选、工作日志及全部业务入口保留。原生桌面另见 [PC 端导航](../README.md)，当前截图与验证边界见[客户端资产盘点](../../../../../项目相关报告/README.md#web-portrait)。
+页面同时支持桌面与手机竖屏。600px 及以下使用顶部横向滑动导航、工单字段卡片、全屏详情和单列表单；输入字号16px、触控关闭按钮44px，并预留设备安全区。语言、主题、筛选、工作日志及全部业务入口保留。原生桌面另见 [PC 端导航](../README.md)，当前截图与验证边界见[客户端资产盘点](../../../../../.项目相关报告/README.md#web-portrait)。
 
-## <span id="jobs-toc-heading-1" data-jobs-toc="v2">一、启动与演示 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、启动与演示 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 运行 [MacOS 部署入口](../../../../../部署/MacOS/部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command)，选择“本地部署 → 仅本机／模拟器”。配置浏览器信任公开 CA，再使用终端显示的 HTTPS 基址访问工作台 `/` 或 Web 管理端 `/admin/`，默认端口为 8098。[调试证书与浏览器信任](../../../../../部署/README.md#local-debug-tls)
 
@@ -41,7 +46,7 @@ node './离线预览.mjs'
 
 左侧导航悬停时可播放本机合成的四次短木质敲击，无需下载音频。按 [Chrome 自动播放策略](https://developer.chrome.com/blog/autoplay)，先在页面点击或使用键盘，之后悬停才可播放；移动触摸不触发悬停音效。侧栏底部的“导航音效”可随时关闭，窄屏显示为顶栏声音按钮；只在本机保存开关偏好。音效有节流且不叠响，页面隐藏或离开立即停止，浏览器不支持或拒绝音频时仍可正常导航。
 
-## <span id="jobs-toc-heading-2" data-jobs-toc="v2">二、个人工作日志与事件提醒 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-3" data-jobs-toc="v2">二、个人工作日志与事件提醒 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 “工作日志”默认打开今天，可切换上／下月、选择历史或未来日期记录，按“今天”回到当日。日期切换保留当前账号内存草稿；“放弃草稿并重新加载”才明确丢弃该日期未保存内容。普通账号只看本人，管理员可通过“查看账户”只读查看他人；查看他人日志不会取得其提醒权限。
 
@@ -61,7 +66,7 @@ node './离线预览.mjs'
 
 读取原件使用当前会话，关闭或替换明细、切换账号会释放预览并阻止旧响应重开弹窗；写失败或未知结果保留文件与表单，原请求键用于显式重试，不把真实采购／文件自动复制到演示。独立演示附件只留合成内存副本，刷新不保留。新接口与去原件视图需重部署当前后端构建后使用。
 
-## <span id="jobs-toc-heading-4" data-jobs-toc="v2">四、验证 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-5" data-jobs-toc="v2">四、验证 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 从当前端根目录运行外置测试：
 

@@ -7,6 +7,7 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
+- [🔥 前言](#jobs-toc-heading-1)
 - [一、隔离执行](#version-test-run)
 - [二、覆盖与边界](#version-test-scope)
 
@@ -14,6 +15,10 @@
 <!-- jobs-toc:end -->
 
 ---
+
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：23（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
 本目录的 `main_test.go`、`module_report_test.go` 及平台限定测试是[版本解析组件](../../../部署/公共组件/依赖版本/README.md)的同包正式测试。测试文件保留在外层；通过复制源码与测试到项目外临时目录运行，不把测试或二进制写入部署源目录。
 

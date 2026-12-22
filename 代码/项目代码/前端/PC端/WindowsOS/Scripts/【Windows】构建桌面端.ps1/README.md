@@ -17,6 +17,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：10（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 使用目标机器.NET 10或以上SDK发布WPF客户端；只写本工程obj／bin／Dist和公共NuGet缓存。自述后回车确认，其它输入或Ctrl+C取消；不安装SDK、不修改系统服务或执行策略。
 
 ## 一、<span id="usage">执行与产物</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>

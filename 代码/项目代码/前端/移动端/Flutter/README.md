@@ -9,6 +9,7 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
+- [🔥 前言](#jobs-toc-heading-1)
 - [一、普通使用者先看这里](#section-1)
 - [二、交给维护者的启动步骤](#section-2)
 - [三、功能与范围](#section-3)
@@ -16,6 +17,10 @@
 
 </details>
 <!-- jobs-toc:end -->
+
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：26（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
 ## 一、<span id="section-1">普通使用者先看这里</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
@@ -62,6 +67,6 @@ flutter build web \
 
 共享包的测试与真实 API 验证方法见 [共享包说明](../../共享组件/Flutter/README.md)。本应用与管理后台采用独立入口，业务实现、视觉参数与表单定义保持同源，二者默认登录身份与导航范围不同。
 
-Android 调试包构建入口为 `flutter build apk --debug`，产物位于 `build/app/outputs/flutter-apk/app-debug.apk`。工程配置采用 Gradle 8.14、AGP 8.13.2、Kotlin 2.2.20、Android SDK 36、NDK 28.2.13676358，最低 API 24；锁定配置见 `android/`。调试签名、正式签名、设备安装、原生权限和完整界面分别验收，当前交付范围见 [交付清单](../../../../../需求/交付与运维清单/交付与运维清单.md)，测试要求见 [测试与验收](../../../../../测试/测试与分级验收/测试与分级验收.md)。
+Android 调试包构建入口为 `flutter build apk --debug`，产物位于 `build/app/outputs/flutter-apk/app-debug.apk`。工程在 `android/` 固定 Gradle 9.5.0、AGP 9.3.1 和 Kotlin 2.4.20，使用 Flutter 3.50.2 默认的 Android SDK 36、NDK 28.2.13676358 和最低 API 24，隔离构建已生成调试 APK。正式签名、设备安装、原生权限和完整界面分别验收，当前交付范围见 [交付清单](../../../../../需求/交付与运维清单/交付与运维清单.md)，测试要求见 [测试与验收](../../../../../测试/测试与分级验收/测试与分级验收.md)。
 
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

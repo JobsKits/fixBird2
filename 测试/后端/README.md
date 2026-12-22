@@ -7,16 +7,21 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
-- [一、入口](#jobs-toc-heading-1)
+- [🔥 前言](#jobs-toc-heading-1)
+- [一、入口](#jobs-toc-heading-2)
 
 </details>
 <!-- jobs-toc:end -->
 
 ---
 
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：14（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 > 单元测试保持原 Go 包上下文；HTTP 验证使用独立合成数据和临时端口。
 
-## <span id="jobs-toc-heading-1" data-jobs-toc="v2">一、入口 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、入口 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - [Go 单元运行器](./运行测试.py/README.md)：外置Go测试，默认覆盖启动静态路由包及业务包。
 - [HTTP 验证](./接口/验证工作台.mjs)：构建独立后端并验证真实回环业务；执行前需已有 Go、Node.js 及锁定依赖。本轮目录整理未运行此服务流程。

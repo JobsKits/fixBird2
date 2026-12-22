@@ -1,3 +1,5 @@
+# 啄木鸟维修平台根目录及各端忽略运行环境、依赖和构建产物。
+# 系统元数据、服务运行目录、编译输出及日志。
 .DS_Store
 .runtime/
 work/
@@ -5,19 +7,23 @@ node_modules/
 build/
 DerivedData/
 *.log
+# 环境变量只保存在本机，保留供协作者填写的 .env.example 样例。
 .env
 .env.*
 !.env.example
+# 本机 Go 工具、代码索引与 CocoaPods 依赖。
 Tools/go/
 .codegraph/
 Pods/
 
+# Flutter、Android 的依赖缓存、本机 SDK 及 IDE 配置。
 .dart_tool/
 .gradle/
 .kotlin/
 local.properties
 .idea/
 *.iml
+# 鸿蒙依赖、Hvigor 缓存与客户端应用包。
 oh_modules/
 .hvigor/
 *.hap
@@ -29,12 +35,34 @@ dist/
 .tools/
 .venv/
 .build-venv/
+# Flutter 为当前机器生成的插件和 iOS 构建配置。
 .flutter-plugins-dependencies
 **/Generated.xcconfig
 **/flutter_export_environment.sh
 **/ios/Flutter/ephemeral/
+# 调试包、安装包和符号文件由构建生成。
 *.dmg
 *.ipa
 *.apk
 *.aab
 *.dSYM/
+
+# 本地项目技能与编译、调试、离线部署产物
+/.agents/skills/
+/发布包/
+/代码/项目依赖/*/发布包/
+/代码/项目依赖/*/.agents/skills/
+# Node.js 依赖与 Python 字节码缓存。
+node_modules
+__pycache__/
+*.pyc
+
+# Windows 桌面工程的 .NET 编译输出和中间文件
+/代码/项目代码/前端/PC端/WindowsOS/bin/
+/代码/项目代码/前端/PC端/WindowsOS/obj/
+/测试/前端/PC端/原生桌面端/Windows/bin/
+/测试/前端/PC端/原生桌面端/Windows/obj/
+
+# 各级项目报告仅保留在本机，含接入示例和内嵌依赖。
+.项目相关报告/
+项目相关报告/

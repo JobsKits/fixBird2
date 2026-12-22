@@ -1,4 +1,6 @@
+# 啄木鸟维修平台移动端的 Flutter 工程忽略本机工具配置、缓存及分模式编译产物。
 # Miscellaneous
+# 开发工具临时文件、日志和迁移工作目录。
 *.class
 *.log
 *.pyc
@@ -24,6 +26,7 @@ migrate_working_dir/
 #.vscode/
 
 # Flutter/Dart/Pub related
+# Flutter 与 Dart 工具生成的依赖索引、构建目录和覆盖率报告。
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
@@ -34,6 +37,7 @@ migrate_working_dir/
 /coverage/
 
 # Symbolication related
+# 符号文件和混淆映射需随对应版本单独留存，避免放入源码仓库。
 app.*.symbols
 
 # Obfuscation related

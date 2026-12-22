@@ -7,18 +7,23 @@
 <details>
 <summary>📚 目录（点击展开 / 收起）</summary>
 
-- [一、客户端](#jobs-toc-heading-1)
+- [🔥 前言](#jobs-toc-heading-1)
+- [一、客户端](#jobs-toc-heading-2)
 
 </details>
 <!-- jobs-toc:end -->
 
 ---
 
+## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
+
+> 当前总行数：19（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 用户与工程师端按平台独立组织，共同调用 `/api/v38`。
 
 对外产品名称为“啄木鸟维修平台”。用户端的系统显示名、网页标题与页面品牌统一使用该名称；管理端显示为“啄木鸟维修平台 · 管理工作台”，宿主短名为“啄木鸟维修平台管理端”。产品名称不附带版本号；技术版本、应用标识与既有偏好存储键按各工程配置保留。
 
-## <span id="jobs-toc-heading-1" data-jobs-toc="v2">一、客户端 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
+## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、客户端 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 | 目录 | 实现 |
 | --- | --- |

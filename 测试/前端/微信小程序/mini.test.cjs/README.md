@@ -17,6 +17,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：8（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 此脚本运行实际Store与表单模块，另静态核对WXML动态指令、事件处理与包内资源。路径从脚本实际位置解析，不依赖启动工作目录。
 
 ## 一、<span id="run">运行与影响</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>

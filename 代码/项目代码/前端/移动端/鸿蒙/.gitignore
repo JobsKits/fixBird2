@@ -1,10 +1,13 @@
+# 啄木鸟维修平台鸿蒙客户端忽略 Hvigor 缓存、IDE 设置和本机依赖。
 .hvigor/
 .idea/
 oh_modules/
 **/build/
 local.properties
+# 签名与密钥材料只能在开发机或发布环境使用。
 *.p12
 *.p7b
 *.cer
 *.keystore
+# 保留 validation 下的验收日志，覆盖上级通用日志规则。
 !validation/*.log

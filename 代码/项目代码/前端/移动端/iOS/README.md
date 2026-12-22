@@ -18,7 +18,7 @@
   - [4.1、依赖与工程维护](#dependencies)
   - [4.2、随项目私库](#private-libraries)
 - [五、验证与已知边界](#verification)
-- [六、代码地图](#ios-map)
+- [六、源码导航](#ios-map)
   - [6.1、工程与外置测试定位](#external-test-references)
   - [6.2、定位与验收边界](#verification-boundary)
 
@@ -29,9 +29,11 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-本目录为 [**iOS**](https://developer.apple.com/ios/) 原生客户端，使用 [**Swift**](https://www.swift.org/) 和 [**UIKit**](https://developer.apple.com/documentation/uikit) 编写，连接现有 `/api/v38` 服务。主入口是 `RepairWorkbench.xcworkspace`，最低系统版本为 iOS 15.0。工程架构、代码地图、依赖清单与验证方法在本文统一维护，各端验收状态统一见 [测试与验收](../../../../../测试/测试与分级验收/测试与分级验收.md)。
+> 当前总行数：157（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
-[结构与能力](#architecture) · [构建入口](#build) · [API 与演示](#fallback) · [依赖与私库](#dependencies) · [验证边界](#verification) · [代码地图](#ios-map)
+本目录为 [**iOS**](https://developer.apple.com/ios/) 原生客户端，使用 [**Swift**](https://www.swift.org/) 和 [**UIKit**](https://developer.apple.com/documentation/uikit) 编写，连接现有 `/api/v38` 服务。主入口是 `RepairWorkbench.xcworkspace`，最低系统版本为 iOS 15.0。工程架构、源码导航、依赖清单与验证方法在本文统一维护，各端验收状态统一见 [测试与验收](../../../../../测试/测试与分级验收/测试与分级验收.md)。
+
+[结构与能力](#architecture) · [构建入口](#build) · [API 与演示](#fallback) · [依赖与私库](#dependencies) · [验证边界](#verification) · [源码导航](#ios-map)
 
 ## 一、<span id="architecture">结构与能力</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
@@ -220,7 +222,7 @@ pod install
 
 公共 SDK、依赖和缓存按目标机器准备；本地模块与维护边界见[随项目私库](#private-libraries)。
 
-## 六、<span id="ios-map">代码地图</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## 六、<span id="ios-map">源码导航</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 源码根目录为 `代码/项目代码/前端/移动端/iOS/`；优先查下表中的 App 自维护文件，复用库再按具体符号查 `JobsByPods`，不扫描根 `Pods`。构建使用 `RepairWorkbench.xcworkspace` 与 `RepairWorkbench` Scheme；当前架构和工程边界见 [结构与能力](#architecture)，验收要求见 [测试与验收](../../../../../测试/测试与分级验收/测试与分级验收.md)。
 
@@ -257,10 +259,10 @@ UIKit 页面与真实网络需单独验证；20 场景两种运行方式不累�
 
 ### 6.2、<span id="verification-boundary">定位与验收边界</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-先按本图选文件与符号，再使用本代码开发单元已有 [**CodeGraph**](https://github.com/colbymchenry/codegraph) 索引查询；缺边或工具不可用时局部检索，不自动初始化或安装工具。跨单元只沿必要依赖链接进入对应地图，不在本图复制其它端或后端实现。
+使用本代码开发单元已有 [**CodeGraph**](https://github.com/colbymchenry/codegraph) 索引查询；缺边或工具不可用时局部检索，不自动初始化或安装工具。跨单元查询时切换到对应的依赖工程。
 
-测试方法与执行状态统一见 [测试与分级验收](../../../../../测试/测试与分级验收/测试与分级验收.md)，尚未处理的问题见 [当前问题清单](../../../../../需求/当前问题清单/当前问题清单.md)。源码、静态检查、合同测试、目标系统构建及设备运行分别记录；本地图不代表这些项已经执行。
+测试方法与执行状态统一见 [测试与分级验收](../../../../../测试/测试与分级验收/测试与分级验收.md)，尚未处理的问题见 [当前问题清单](../../../../../需求/当前问题清单/当前问题清单.md)。源码、静态检查、合同测试、目标系统构建及设备运行分别记录；此处的说明不代表这些项已经执行。
 
-本地图对应的索引位于 `./.codegraph/`，配置为 [codegraph.json](./codegraph.json)。查询的 `projectPath` 指向该代码单元，源码变更后只同步这个单元；项目根不维护混合索引。索引排除第三方、手工私库、生成产物、缓存及文档，地图本身继续保留外置测试和跨端入口。
+本地索引位于 `./.codegraph/`，配置为 [codegraph.json](./codegraph.json)。查询的 `projectPath` 指向该代码单元，源码变更后只同步这个单元；项目根不维护混合索引。索引排除第三方、手工私库、生成产物、缓存及文档，本文保留外置测试和跨端入口。
 
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

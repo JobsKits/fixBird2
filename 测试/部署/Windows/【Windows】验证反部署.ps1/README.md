@@ -19,6 +19,8 @@
 
 ## 🔥 <span id="前言">前言</span>
 
+> 当前总行数：33（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
 验证[部署脚本](../../../../部署/Windows/部署/【Windows】部署.ps1/README.md)与[反部署脚本](../../../../部署/Windows/反部署/【Windows】反部署.ps1/README.md)的首次原点、数据处理和恢复行为。全部对象来自测试创建的临时完整工程，不下载工具，不连接真实数据库，不读取或删除日常 Runtime。
 
 ## 一、<span id="run">运行</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>

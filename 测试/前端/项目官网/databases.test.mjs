@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../../../代码/' + path, import.meta.url), 'utf8');
-const home = await read('项目官网/index.html');
+const home = await readFile(new URL('../../../官网/index.html', import.meta.url), 'utf8');
 const report = home.match(/<section\b[^>]*id="databases"[^>]*>([\s\S]*?)<\/section>/)?.[1];
 
 test('官网首页直接提供数据库报告和各客户端的本地存储说明', () => {
