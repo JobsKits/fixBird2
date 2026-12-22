@@ -87,7 +87,15 @@ test("物业楼宇与维修说明", async t => {
           await page.locator("#local-info button").click();
         }
         await page.locator(".page-jump a[href='#page-top']").click();
-        await page.waitForFunction(() => window.scrollY === 0);
+        assert.equal(await page.evaluate(() => window.scrollY), 0);
+        const arrows = page.locator(".page-jump a");
+        assert.equal(await arrows.first().isVisible(), false);
+        const jump = await arrows.last().boundingBox();
+        assert.ok(jump.x + jump.width >= width - 24 && jump.y + jump.height >= height - 24);
+        await arrows.last().click();
+        assert.ok(await page.evaluate(() => Math.abs(scrollY + innerHeight - document.scrollingElement.scrollHeight) <= 1));
+        assert.equal(await arrows.last().isVisible(), false);
+        await arrows.first().click();
         await canvas.evaluate(el => {
           window.testContext = el.getContext("webgl2").getExtension("WEBGL_lose_context");
           window.testContext.loseContext();

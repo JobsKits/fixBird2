@@ -90,7 +90,12 @@ h1 em { color:var(--accent); font-style:normal; }
 }
 .equipment p { font-size:14px; color:#ddeeff; margin-top:4px; }
 .equipment button { position:absolute; top:4px; right:4px; font-size:24px; width:44px; height:44px; }
-.section { scroll-margin-top:80px; padding-block:clamp(42px,4.7vw,84px); }
+html { scroll-padding-top:var(--bar-height,81px); }
+.section > h2 {
+  position:sticky; top:var(--bar-height,81px); z-index:3;
+  padding-block:7px; background:var(--paper);
+}
+.section { padding-block:clamp(42px,4.7vw,84px); }
 .section + .section { border-top:1px solid var(--border); }
 h2 { font-weight:750; font-size:clamp(30px,2.7vw,45px); line-height:1.35; letter-spacing:-.03em; }
 h3 { font-size:clamp(19px,1.4vw,23px); }
@@ -164,7 +169,6 @@ h3 { font-size:clamp(19px,1.4vw,23px); }
   .top .admin-link { gap:6px; padding-inline:12px; }
 }
 @media (max-width:960px) {
-  .site-header:has(.menu[hidden]) { position:static; }
   .top { min-height:67px; flex-wrap:wrap; }
   .top nav { flex-wrap:wrap; padding-block:10px; }
   .menu:not([hidden]) { display:grid; place-items:center; width:44px; height:44px; margin-right:-9px; }
@@ -176,7 +180,6 @@ h3 { font-size:clamp(19px,1.4vw,23px); }
   }
   .top nav.open a { padding-block:10px; }
   .top nav.open .admin-link { width:fit-content; margin-top:8px; }
-  .section { scroll-margin-top:67px; }
   .hero-layout { grid-template-columns:45% 55%; min-height:0; }
   .hero-copy { padding-block:65px; }
   .building { height:490px; }

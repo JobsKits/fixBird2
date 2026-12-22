@@ -2,15 +2,24 @@ const pageJump = document.querySelector(".page-jump");
 
 if (pageJump) {
   const scroller = document.scrollingElement;
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const header = document.querySelector(".site-header");
   const [up, down] = pageJump.querySelectorAll("a");
   const updateVisibility = () => {
+    const focused = document.activeElement;
     const remaining = scroller.scrollHeight - scroller.clientHeight;
     pageJump.hidden = remaining <= 1;
     up.hidden = scroller.scrollTop <= 1;
     down.hidden = scroller.scrollTop >= remaining - 1;
+    if (pageJump.hidden) return;
+    if (focused === up && up.hidden) down.focus({ preventScroll: true });
+    if (focused === down && down.hidden) up.focus({ preventScroll: true });
   };
-  const observer = new ResizeObserver(updateVisibility);
+  const layout = () => {
+    document.documentElement.style.setProperty("--bar-height", header.offsetHeight + "px");
+    updateVisibility();
+  };
+  const observer = new ResizeObserver(layout);
+  observer.observe(header);
   observer.observe(document.documentElement);
   observer.observe(document.body);
   window.addEventListener("resize", updateVisibility);
@@ -21,10 +30,11 @@ if (pageJump) {
     event.preventDefault();
     window.scrollTo({
       top: target.hash === "#page-top" ? 0 : scroller.scrollHeight,
-      behavior: reducedMotion.matches ? "instant" : "smooth",
+      behavior: "instant",
     });
+    updateVisibility();
   });
-  updateVisibility();
+  layout();
 }
 
 const menu = document.querySelector(".menu");

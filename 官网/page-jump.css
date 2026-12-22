@@ -22,7 +22,7 @@
 .page-jump a:hover,.page-jump a:focus-visible { color:var(--accent); }
 .page-jump[hidden],.page-jump a[hidden] { display:none; }
 @media (max-width:760px) {
-  .page-jump { top:76px; bottom:auto; right:8px; }
+  .page-jump { right:max(8px,env(safe-area-inset-right)); }
   .page-jump a { width:36px; height:36px; font-size:18px; }
 }
 @media print {
