@@ -11,6 +11,7 @@
     /// token 安装、同步完成、任务提前取消都争抢同一个终态。
     @available(iOS 13.0, *)
     final class JobsAsyncResultBox<Value>: @unchecked Sendable {
+
         private let lock = NSLock()
         private var token: JobsRequestToken?
         private var continuation: CheckedContinuation<Value, Error>?
@@ -60,8 +61,10 @@
             lock.unlock()
             withExtendedLifetime(retiredToken) {}
             switch result {
+            /// 用成功结果恢复等待中的异步调用。
             case .success(let value):
                 continuation?.resume(returning: value)
+            /// 将失败原因抛回等待中的异步调用。
             case .failure(let error):
                 continuation?.resume(throwing: error)
             }

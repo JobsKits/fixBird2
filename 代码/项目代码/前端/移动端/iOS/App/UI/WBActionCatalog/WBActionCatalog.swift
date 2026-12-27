@@ -6,10 +6,11 @@
 //
 
 import Foundation
-import JobsSwiftBlock
-import JobsSwiftDSL
+import JobsSwiftDSL    // 链式配置扩展
+import JobsSwiftBlock  // 闭包类型封装
 
 enum WBActionCatalog {
+
     static let titles = [
         "handover_contact": "交接客户经办人", "review_acceptance": "核实线下异议", "intake": "确认受理",
         "receive": "确认公司收件", "assign": "安排 / 改派", "diagnose": "开始检测 / 询价",
@@ -33,7 +34,8 @@ enum WBActionCatalog {
     }
 
     static func amount(_ cents: Int64) -> String {
-        return String(format: "%.2f", Double(cents) / 100)
+        return String(format: "%.2f",
+                      Double(cents) / 100)
     }
 
     static var businessCalendar: Calendar {
@@ -42,18 +44,25 @@ enum WBActionCatalog {
         return calendar
     }
 
-    static func date(_ days: Int = 0, now: Date = Date()) -> String {
+    static func date(
+        _ days: Int = 0,
+        now: Date = Date()
+    ) -> String {
         let calendar = businessCalendar
-        let result = calendar.date(byAdding: .day, value: days, to: now) ?? now
+        let result = calendar.date(byAdding: .day,
+                                   value: days,
+                                   to: now) ?? now
         return DateFormatter.jobsMake { formatter in
             formatter.byLocale(Locale(identifier: "en_US_POSIX"))
                 .byCalendar(calendar)
                 .byTimeZone(calendar.timeZone)
                 .byDateFormat("yyyy-MM-dd")
-        }.string(from: result)
+        }
+            .string(from: result)
     }
 
     static func instant() -> String {
-        return ISO8601DateFormatter.jobsMake { _ in }.string(from: Date())
+        return ISO8601DateFormatter.jobsMake { _ in }
+            .string(from: Date())
     }
 }

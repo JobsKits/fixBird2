@@ -8,6 +8,7 @@
 import Foundation
 
 public final class JobsRequestToken: @unchecked Sendable {
+
     private let lock = NSLock()
     private var cancelHandler: (() -> Void)?
     private var cancelled = false
@@ -52,7 +53,8 @@ public final class JobsRequestToken: @unchecked Sendable {
     public func cancel() {
         var retiredRetry: DispatchWorkItem?
         let handler = locked { () -> (() -> Void)? in
-            guard !cancelled, !finished else {
+            guard !cancelled,
+                  !finished else {
                 return nil
             }
             cancelled = true
@@ -94,7 +96,10 @@ public final class JobsRequestToken: @unchecked Sendable {
         return accepted
     }
 
-    func scheduleRetry(after delay: TimeInterval, _ action: @escaping () -> Void) {
+    func scheduleRetry(
+        after delay: TimeInterval,
+        _ action: @escaping () -> Void
+    ) {
         let currentGeneration = UUID()
         let item = DispatchWorkItem { [weak self] in
             guard let self else {
@@ -117,7 +122,8 @@ public final class JobsRequestToken: @unchecked Sendable {
         }
         var retiredRetry: DispatchWorkItem?
         let accepted = locked { () -> Bool in
-            guard !cancelled, !finished else {
+            guard !cancelled,
+                  !finished else {
                 return false
             }
             retiredRetry = retryItem
@@ -130,8 +136,11 @@ public final class JobsRequestToken: @unchecked Sendable {
         guard accepted else {
             return
         }
-        let safeDelay = delay.isFinite ? min(86_400, max(0, delay)) : 0
-        DispatchQueue.global().asyncAfter(deadline: .now() + safeDelay, execute: item)
+        let safeDelay = delay.isFinite ? min(86_400,
+                                             max(0,
+                                                 delay)) : 0
+        DispatchQueue.global().asyncAfter(deadline: .now() + safeDelay,
+                                          execute: item)
     }
 
     private func locked<T>(_ action: () -> T) -> T {

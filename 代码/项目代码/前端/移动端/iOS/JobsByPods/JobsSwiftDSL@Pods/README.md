@@ -30,9 +30,68 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
-> 当前总行数：120（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：158（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
-`JobsSwiftDSL` 用于集中管理 Swift 工程里的点语法 / 链式语法糖，例如 `byTitle(...)`、`byFrame(...)`、`dsl { ... }`。
+<!-- component-guide -->
+<span id="component-guide"></span>**链式控件配置**　[组件官网](https://jobskits.github.io/JobsSwiftBaseConfigDemo/JobsByPods/JobsSwiftDSL/) · [本地官网](./官网/index.html) · [AI 维护规约](./AGENTS.md)
+
+让不同 Apple 框架的配置操作沿同一对象连续书写。
+
+**适用环境**　`JobsSwiftDSL 0.1.0` · `iOS 12.0 及以上 · Swift 5.0`　[JobsSwiftDSL.podspec](./JobsSwiftDSL.podspec)
+
+最低系统按组件清单列出。宿主还需满足所选子模块及传递依赖的要求。
+
+**清单依赖**　[JobsGetWindow](../JobsGetWindow@Pods/官网/index.html)、[JobsSwiftBlock](../JobsSwiftBlock@Pods/官网/index.html)、[JobsSwiftBaseDefines](../JobsSwiftBaseDefines@Pods/官网/index.html)、[JobsTextTools](../JobsTextTools@Pods/官网/index.html)、[RxSwift](https://github.com/ReactiveX/RxSwift)、[RxCocoa](https://github.com/ReactiveX/RxSwift)、[SnapKit](https://github.com/SnapKit/SnapKit)、[BMPlayer](https://github.com/BrikerMan/BMPlayer)、[GKNavigationBarSwift](https://github.com/QuintGao/GKNavigationBarSwift)。
+
+**接入示例**　在宿主 Podfile 的目标内声明本地路径，补齐本地依赖后运行 pod install，打开生成的工作空间。
+
+```ruby
+pod 'JobsSwiftDSL', :path => 'JobsByPods/JobsSwiftDSL@Pods'
+```
+
+**调用示例**　titleLabel 是已有 UILabel。各步骤继续返回同一标签，值类型的配置链则需要保存返回结果。
+
+```swift
+import UIKit
+import JobsSwiftDSL
+
+titleLabel.byText("订单详情")
+    .byNumberOfLines(2)
+    .byTextAlignment(.center)
+```
+
+**架构图**　[**Mermaid**](https://mermaid.js.org)
+
+```mermaid
+flowchart TD
+  H["iOS 宿主"] --> P["JobsSwiftDSL"]
+  P --> A["UILabel.byText"]
+  A --> B["连续设置行数与对齐"]
+  P -.-> D["JobsGetWindow · JobsSwiftBlock 等"]
+```
+
+**关键流程图**
+
+```mermaid
+flowchart LR
+  A["已有标签"] --> B["UILabel.byText"] --> C["连续设置行数与对齐"] --> D["返回同一标签"]
+```
+
+**数据库与版本**　按钮图片使用进程内缓存，网页的持久化范围由传入的 WebKit 数据存储决定，不独立建业务库。
+
+**工程评分 · 接入就绪度 90/100**　清单、入口、接入与说明共 70 分。可复核检查占 5 分，自动化通过率占 15 分，全过且无跳过再得 5 分，应用联验占 5 分。网页模拟不计分。 [验证记录](./官网/验证记录.json)
+
+| 维度 | 得分 / 满分 | 证据与扣分原因 |
+| --- | ---: | --- |
+| 发布信息 | 20 / 20 | JobsSwiftDSL.podspec 标明版本和适用环境。 |
+| 入口与授权 | 10 / 15 | JobsSwiftDSL.podspec 可查。 **包根未见独立许可证。** |
+| 宿主接入 | 20 / 20 | JobsByPods/JobsSwiftDSL@Pods 已出现在宿主依赖清单。 |
+| 使用说明 | 15 / 15 | 提供安装、调用、边界说明和两张可编辑图。 |
+| 自动化验证 | 25 / 25 | 2026-12-26 · Apple Swift 6.4.4 · Swift 5 语言模式。语法解析 通过 69 份源码，失败 0，跳过 0。独立核验「链式控件配置」本地源码。 2026-12-26 · Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64。消费方独立 XCTest 通过 2 项，失败 0，跳过 0。链式配置保留视图子类并修正圆角半径，控件状态可按配置切换。 |
+| 应用联验 | 0 / 5 |  **待验证宿主流程「连续设置行数与对齐 → 返回同一标签」。** |
+<!-- /component-guide -->
+
+`JobsSwiftDSL` 用于集中管理 Swift 工程里的点语法 / 链式语法糖，例如 `byTitle(...)`、`byFrame(...)`、`dsl(_:)`。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、适用场景 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
@@ -97,7 +156,9 @@ func show(view: UIView) {
   UIView.jobsAnimateWithOptions(
     0.25,
     options: [.curveEaseOut],
-    animations: { view.byAlpha(1) }
+    animations: {
+        view.byAlpha(1)
+    }
   )
 }
 
@@ -130,7 +191,7 @@ let motionManager = CMMotionManager.make()
 
 Pod 内 Jobs 自维护代码统一采用“一镜到底”：同一配置语义的主对象只作为链起点出现一次；子对象通过宿主级 `byXxx` 或配置闭包继续收口。缺少链式入口时，先在低层补齐返回 `Self` 的 DSL，再改调用端。
 
-- `NSObject` 子类的无参创建使用 `Type.jobsMake { object in ... }`；通用创建 Block 的底层实现位于 `JobsSwiftBlock`，由本 Pod 公开转出。
+- `NSObject` 子类的无参创建使用 `Type.jobsMake(_:)`；通用创建 Block 的底层实现位于 `JobsSwiftBlock`，由本 Pod 公开转出。
 - 带参系统初始化由真实类型提供 `make(arguments, configure:)`，例如 `NSUserActivity.make(activityType:configure:)`；系统构造器只留在工厂实现内。
 - 实例创建后，属性、无参实例方法和单参实例方法统一使用返回 `Self` 的 `byXxx(...)`；查询与明确终止动作除外。
 
@@ -144,7 +205,9 @@ return cell
     .byTitleFont(JobsFont.systemFont(ofSize: 16, weight: .semibold))
     .byDetailText(nil)
     .bySelectionStyle(.default)
-    .byContentView { $0.byBackgroundColor(JobsCor.systemBackground) }
+    .byContentView {
+        $0.byBackgroundColor(JobsCor.systemBackground)
+    }
 ```
 
 - `UITableViewCell` 子对象闭包：`byTextLabel`、`byDetailTextLabel`、`byImageView`、`byContentView`。

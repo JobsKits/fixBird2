@@ -1,0 +1,40 @@
+{
+  "package": "JobsSwiftStandardLibrary@Pods",
+  "hostTests": [
+    "Podfile",
+    "Podfile.deps",
+    "Podfile.lock",
+    "JobsByPods/官网/验证/复验消费方.rb",
+    "JobsByPods/官网/验证/用例/JobsSwiftStandardLibrary/JobsStandardLibraryStabilityTests.swift.txt"
+  ],
+  "digest": "3572a58e06a8d515ffee0f9686210fa69a031d8ec95907cfebfd8ac131ef0ff8",
+  "runs": [
+    {
+      "date": "2026-12-26",
+      "environment": "Apple Swift 6.4.4 · Swift 5 语言模式",
+      "kind": "语法解析",
+      "scope": "独立核验「数组与标准库扩展」本地源码。",
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0,
+      "root": "组件目录",
+      "command": "xcrun swiftc -frontend -parse -swift-version 5 'Optional.swift' '容器/Array.swift' '容器/Collection.swift' '容器/Dictionary.swift' '容器/Sequence.swift' '整形/BinaryInteger.swift' '整形/Int.swift' '整形/Int16.swift' '整形/Int32.swift' '整形/Int64.swift' '整形/Int8.swift' '整形/UInt.swift' '整形/UInt16.swift' '整形/UInt32.swift' '整形/UInt64.swift' '整形/UInt8.swift' '浮点类型/CGFloat.swift' '浮点类型/Double.swift' '浮点类型/Float.swift' '浮点类型/Float16.swift' '浮点类型/Float80.swift'"
+    },
+    {
+      "date": "2026-12-26",
+      "environment": "Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64",
+      "kind": "消费方独立 XCTest",
+      "scope": "保留构建器后再追加元素不会改动已返回的数组。时长格式化和可选值回退符合预期。",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        "JobsStandardLibraryStabilityTests/testDurationFormattingClampsNegativeAndPreservesHourBoundary()",
+        "JobsStandardLibraryStabilityTests/testEscapedBuilderCannotMutateReturnedArray()",
+        "JobsStandardLibraryStabilityTests/testOptionalFallbackPreservesExistingValues()"
+      ],
+      "root": "啄木鸟维修平台 iOS 工程根目录",
+      "command": "ruby JobsByPods/官网/验证/复验消费方.rb \"$SIMULATOR_UDID\""
+    }
+  ]
+}

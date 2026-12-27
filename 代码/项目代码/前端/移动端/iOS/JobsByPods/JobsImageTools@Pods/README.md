@@ -21,7 +21,67 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
 
-> 当前总行数：28（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：63（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+<!-- component-guide -->
+<span id="component-guide"></span>**图片加载与缓存**　[组件官网](https://jobskits.github.io/JobsSwiftBaseConfigDemo/JobsByPods/JobsImageTools/) · [本地官网](./官网/index.html) · [AI 维护规约](./AGENTS.md)
+
+从资源目录或远程地址加载图片，按缓存命中情况刷新列表缩略图。
+
+**适用环境**　`JobsImageTools 0.1.14` · `iOS 12.0 及以上 · Swift 5.0`　[JobsImageTools.podspec](./JobsImageTools.podspec)
+
+最低系统按组件清单列出。宿主还需满足所选子模块及传递依赖的要求。
+
+**清单依赖**　[Kingfisher](https://github.com/onevcat/Kingfisher)、[SDWebImage](https://github.com/SDWebImage/SDWebImage)、[JobsSwiftBlock](../JobsSwiftBlock@Pods/官网/index.html)、[JobsSwiftBaseDefines](../JobsSwiftBaseDefines@Pods/官网/index.html)、[JobsSwiftDSL](../JobsSwiftDSL@Pods/官网/index.html)。
+
+**接入示例**　在宿主 Podfile 的目标内声明本地路径，补齐本地依赖后运行 pod install，打开生成的工作空间。
+
+```ruby
+pod 'JobsImageTools', :path => 'JobsByPods/JobsImageTools@Pods'
+```
+
+**调用示例**　imageURL 为有效的图片 URL。在可复用单元格中保留请求令牌，复用前调用 token.cancel()，回填前核对当前 URL。
+
+```swift
+import JobsImageTools
+
+let token = JobsImageLoader.shared.load(.remote(imageURL)) { result in
+    if case let .success(value) = result {
+        print(value.image.size)
+    }
+}
+```
+
+**架构图**　[**Mermaid**](https://mermaid.js.org)
+
+```mermaid
+flowchart TD
+  H["iOS 宿主"] --> P["JobsImageTools"]
+  P --> A["JobsImageLoader"]
+  A --> B["查询缓存并加载图片"]
+  P -.-> D["Kingfisher · SDWebImage 等"]
+```
+
+**关键流程图**
+
+```mermaid
+flowchart LR
+  A["图片 URL"] --> B["JobsImageLoader"] --> C["查询缓存并加载图片"] --> D["完成回调返回结果"]
+```
+
+**数据库与版本**　网络图片按选用的 SDWebImage 或 Kingfisher 配置使用内存和磁盘缓存，清理接口作用于对应图片库，不独立建业务库。
+
+**工程评分 · 接入就绪度 95/100**　清单、入口、接入与说明共 70 分。可复核检查占 5 分，自动化通过率占 15 分，全过且无跳过再得 5 分，应用联验占 5 分。网页模拟不计分。 [验证记录](./官网/验证记录.json)
+
+| 维度 | 得分 / 满分 | 证据与扣分原因 |
+| --- | ---: | --- |
+| 发布信息 | 20 / 20 | JobsImageTools.podspec 标明版本和适用环境。 |
+| 入口与授权 | 15 / 15 | JobsImageTools.podspec 可查。LICENSE 可查。 |
+| 宿主接入 | 20 / 20 | JobsByPods/JobsImageTools@Pods 已出现在宿主依赖清单。 |
+| 使用说明 | 15 / 15 | 提供安装、调用、边界说明和两张可编辑图。 |
+| 自动化验证 | 25 / 25 | 2026-12-26 · Apple Swift 6.4.4 · Swift 5 语言模式。语法解析 通过 3 份源码，失败 0，跳过 0。独立核验「图片加载与缓存」本地源码。 2026-12-26 · Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64。消费方独立 XCTest 通过 2 项，失败 0，跳过 0。空白图片来源会被拒绝，网址和本地资源名可正确区分，重复取消仅触发一次回调。 |
+| 应用联验 | 0 / 5 |  **待验证宿主流程「查询缓存并加载图片 → 完成回调返回结果」。** |
+<!-- /component-guide -->
 
 # <span id="前言">`JobsImageTools`</span>
 

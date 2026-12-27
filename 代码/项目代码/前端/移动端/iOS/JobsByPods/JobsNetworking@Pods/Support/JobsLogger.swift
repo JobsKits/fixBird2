@@ -7,7 +7,9 @@
 
 import Foundation
 
-public enum JobsLogLevel: String, Sendable {
+public enum JobsLogLevel: String,
+                          Sendable {
+
     case debug
     case info
     case warn
@@ -15,6 +17,7 @@ public enum JobsLogLevel: String, Sendable {
 }
 
 public struct JobsLogger: Sendable {
+
     public typealias Handler = @Sendable (_ level: JobsLogLevel, _ message: String, _ meta: [String: String]) -> Void
 
     public var isEnabled: Bool
@@ -24,8 +27,10 @@ public struct JobsLogger: Sendable {
         isEnabled: Bool = true,
         handler: @escaping Handler = { level, message, meta in
             #if DEBUG
-            let metaString = meta.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: " ")
-            print("[JobsNetworking][\(level.rawValue.uppercased())] \(message) \(metaString)")
+                let metaString = meta.map {
+                    "\($0.key)=\($0.value)"
+                }.sorted().joined(separator: " ")
+                print("[JobsNetworking][\(level.rawValue.uppercased())] \(message) \(metaString)")
             #endif
         }
     ) {
@@ -33,8 +38,16 @@ public struct JobsLogger: Sendable {
         self.handler = handler
     }
 
-    public func log(_ level: JobsLogLevel, _ message: String, meta: [String: String] = [:]) {
-        guard isEnabled else { return }
-        handler(level, message, meta)
+    public func log(
+        _ level: JobsLogLevel,
+        _ message: String,
+        meta: [String: String] = [:]
+    ) {
+        guard isEnabled else {
+            return
+        }
+        handler(level,
+                message,
+                meta)
     }
 }

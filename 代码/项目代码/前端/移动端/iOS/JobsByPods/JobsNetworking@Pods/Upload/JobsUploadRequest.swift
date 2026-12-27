@@ -8,6 +8,7 @@
 import Foundation
 
 public struct JobsUploadRequest: Sendable {
+
     public var path: String
     public var method: HTTPMethod
     public var files: [JobsUploadFileSpec]
@@ -39,18 +40,25 @@ public struct JobsUploadRequest: Sendable {
 }
 
 public enum JobsUploadFileSpec: Sendable {
+
     case file(url: URL, name: String, fileName: String, mimeType: String)
     case data(data: Data, name: String, fileName: String, mimeType: String)
 }
 
 public struct JobsMultipartPart: Sendable {
+
     public let name: String
     public let fileName: String
     public let mimeType: String
     public let data: Data
     public let fileURL: URL?
 
-    public init(name: String, fileName: String, mimeType: String, data: Data) {
+    public init(
+        name: String,
+        fileName: String,
+        mimeType: String,
+        data: Data
+    ) {
         self.name = name
         self.fileName = fileName
         self.mimeType = mimeType
@@ -58,7 +66,12 @@ public struct JobsMultipartPart: Sendable {
         self.fileURL = nil
     }
 
-    public init(name: String, fileName: String, mimeType: String, fileURL: URL) {
+    public init(
+        name: String,
+        fileName: String,
+        mimeType: String,
+        fileURL: URL
+    ) {
         self.name = name
         self.fileName = fileName
         self.mimeType = mimeType

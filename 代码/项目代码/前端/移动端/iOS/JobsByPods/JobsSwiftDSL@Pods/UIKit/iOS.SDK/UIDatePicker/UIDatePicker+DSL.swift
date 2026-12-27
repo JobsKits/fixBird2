@@ -13,6 +13,7 @@ import UIKit
 
 #if os(iOS) || os(tvOS)
 extension UIDatePicker {
+
     @discardableResult
     public func byDatePickerMode(_ mode: UIDatePicker.Mode) -> Self {
         datePickerMode = mode
@@ -20,20 +21,21 @@ extension UIDatePicker {
     }
 
     #if os(iOS)
-    @available(iOS 13.4, *)
+        @available(iOS 13.4, *)
     @discardableResult
     public func byPreferredDatePickerStyle(_ style: UIDatePickerStyle) -> Self {
-        preferredDatePickerStyle = style
-        return self
-    }
+            preferredDatePickerStyle = style
+            return self
+        }
 
-    /// 兼容旧部署版本地进入滚轮样式，同时保持 UIDatePicker 主链不断开。
-    @discardableResult
+        /// 兼容旧部署版本地进入滚轮样式，同时保持 UIDatePicker 主链不断开。
+        @discardableResult
     public func byWheelsStyleIfAvailable() -> Self {
-        if #available(iOS 13.4, *) {
-            preferredDatePickerStyle = .wheels
-        };return self
-    }
+            if #available(iOS 13.4, *) {
+                preferredDatePickerStyle = .wheels
+            }
+            return self
+        }
     #endif
 
     @discardableResult
@@ -55,14 +57,19 @@ extension UIDatePicker {
     }
 
     @discardableResult
-    public func byDate(_ date: Date, animated: Bool = false) -> Self {
-        setDate(date, animated: animated)
+    public func byDate(
+        _ date: Date,
+        animated: Bool = false
+    ) -> Self {
+        setDate(date,
+                animated: animated)
         return self
     }
 
     @discardableResult
     public func byDateByAnimated(_ date: Date) -> Self {
-        byDate(date, animated: true)
+        byDate(date,
+               animated: true)
     }
 
     @discardableResult

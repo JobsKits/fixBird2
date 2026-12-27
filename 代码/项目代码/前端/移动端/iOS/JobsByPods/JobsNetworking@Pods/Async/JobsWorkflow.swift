@@ -10,16 +10,21 @@ import Foundation
 
 @available(iOS 13.0, *)
 public enum JobsBatchFailurePolicy: Sendable {
+
     case failFast
     case collect
 }
 
 @available(iOS 13.0, *)
 public struct JobsBatchResult<Value: Sendable>: Sendable {
+
     public let values: [Value]
     public let errors: [JobsError]
 
-    public init(values: [Value], errors: [JobsError]) {
+    public init(
+        values: [Value],
+        errors: [JobsError]
+    ) {
         self.values = values
         self.errors = errors
     }
@@ -27,6 +32,7 @@ public struct JobsBatchResult<Value: Sendable>: Sendable {
 
 @available(iOS 13.0, *)
 public enum JobsWorkflow {
+
     public static func concurrent<Value: Sendable>(
         _ tasks: [@Sendable () async throws -> Value],
         failurePolicy: JobsBatchFailurePolicy = .failFast
@@ -36,15 +42,21 @@ public enum JobsWorkflow {
         case .failFast:
             let values = try await withThrowingTaskGroup(of: (Int, Value).self) { group in
                 for (index, task) in tasks.enumerated() {
-                    group.addTask { (index, try await task()) }
+                    group.addTask {
+                        (index, try await task())
+                    }
                 }
-                var output = Array<Value?>(repeating: nil, count: tasks.count)
+                var output = Array<Value?>(repeating: nil,
+                                           count: tasks.count)
                 for try await (index, value) in group {
                     output[index] = value
                 }
-                return output.compactMap { $0 }
+                return output.compactMap {
+                    $0
+                }
             }
-                return .init(values: values, errors: [])
+            return .init(values: values,
+                         errors: [])
         /// 处理 .collect 分支
         case .collect:
             return await withTaskGroup(of: Result<(Int, Value), JobsError>.self) { group in
@@ -59,7 +71,8 @@ public enum JobsWorkflow {
                         }
                     }
                 }
-                var values = Array<Value?>(repeating: nil, count: tasks.count)
+                var values = Array<Value?>(repeating: nil,
+                                           count: tasks.count)
                 var errors: [JobsError] = []
                 for await result in group {
                     switch result {
@@ -71,7 +84,10 @@ public enum JobsWorkflow {
                         errors.append(error)
                     }
                 }
-                return .init(values: values.compactMap { $0 }, errors: errors)
+                return .init(values: values.compactMap {
+                    $0
+                },
+                             errors: errors)
             }
         }
     }
@@ -85,14 +101,15 @@ public enum JobsWorkflow {
             try Task.checkCancellation()
             state = try await step(state)
         }
-                return state
+        return state
     }
 
     public static func chain<State: Sendable>(
         seed: State,
         _ steps: [@Sendable (State) async throws -> State]
     ) async throws -> State {
-        try await chain(initial: seed, steps: steps)
+        try await chain(initial: seed,
+                        steps: steps)
     }
 }
 #endif

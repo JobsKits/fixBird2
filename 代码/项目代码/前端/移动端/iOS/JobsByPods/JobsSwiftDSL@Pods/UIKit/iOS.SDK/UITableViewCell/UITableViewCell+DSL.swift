@@ -10,15 +10,14 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsTextTools
-
+import JobsTextTools         // 文本布局与处理
 #if canImport(JobsSwiftBaseDefines)
-import JobsSwiftBaseDefines
+import JobsSwiftBaseDefines  // 基础常量与系统工具
 #endif
 
 // MARK: - UITableViewCell · 基础状态 & 选择/高亮/编辑
 private extension UITableViewCell {
+
     func jobsApplyTitleColor(_ color: UIColor) {
         if #available(iOS 14.0, *) {
             _ = byContentConfiguration { cfg in
@@ -41,26 +40,30 @@ private extension UITableViewCell {
 }
 
 extension UITableViewCell {
+
     /// 收口 Cell 子视图配置，保证调用端以 Cell 为唯一链起点。
     @discardableResult
     public func byTextLabel(_ build: (UILabel) -> Void) -> Self {
         if let textLabel {
             build(textLabel)
-        };return self
+        }
+        return self
     }
 
     @discardableResult
     public func byDetailTextLabel(_ build: (UILabel) -> Void) -> Self {
         if let detailTextLabel {
             build(detailTextLabel)
-        };return self
+        }
+        return self
     }
 
     @discardableResult
     public func byImageView(_ build: (UIImageView) -> Void) -> Self {
         if let imageView {
             build(imageView)
-        };return self
+        }
+        return self
     }
 
     @discardableResult
@@ -77,20 +80,32 @@ extension UITableViewCell {
     }
     /// isSelected（支持动画）
     @discardableResult
-    public func bySelected(_ selected: Bool, animated: Bool = false) -> Self {
-        self.setSelected(selected, animated: animated)
+    public func bySelected(
+        _ selected: Bool,
+        animated: Bool = false
+    ) -> Self {
+        self.setSelected(selected,
+                         animated: animated)
         return self
     }
     /// isHighlighted（支持动画）
     @discardableResult
-    public func byHighlighted(_ highlighted: Bool, animated: Bool = false) -> Self {
-        self.setHighlighted(highlighted, animated: animated)
+    public func byHighlighted(
+        _ highlighted: Bool,
+        animated: Bool = false
+    ) -> Self {
+        self.setHighlighted(highlighted,
+                            animated: animated)
         return self
     }
     /// 编辑状态
     @discardableResult
-    public func byEditing(_ editing: Bool, animated: Bool = true) -> Self {
-        self.setEditing(editing, animated: animated)
+    public func byEditing(
+        _ editing: Bool,
+        animated: Bool = true
+    ) -> Self {
+        self.setEditing(editing,
+                        animated: animated)
         return self
     }
     /// accessoryType / accessoryView
@@ -182,6 +197,7 @@ extension UITableViewCell {
 }
 // MARK: - iOS 14+ List Content（文本/副标题/图片 的统一配置）
 extension UITableViewCell {
+
     /// 直接覆盖任意 contentConfiguration。
     @available(iOS 14.0, *)
     @discardableResult
@@ -193,8 +209,10 @@ extension UITableViewCell {
     /// 直接覆盖 contentConfiguration（默认会禁用自动更新，避免被系统覆盖）
     @available(iOS 14.0, *)
     @discardableResult
-    public func byContentConfiguration(_ build: (inout UIListContentConfiguration) -> Void,
-                                       automaticallyUpdates: Bool = false) -> Self {
+    public func byContentConfiguration(
+        _ build: (inout UIListContentConfiguration) -> Void,
+        automaticallyUpdates: Bool = false
+    ) -> Self {
         // ✅ 优先基于当前的 configuration 继续修改，避免每次重建把之前的覆盖掉
         var cfg: UIListContentConfiguration
         if let current = contentConfiguration as? UIListContentConfiguration {
@@ -209,47 +227,63 @@ extension UITableViewCell {
     }
     /// 解析为富文本
     public func byJobsAttributedText(_ text: JobsText?) -> Self {
-        guard let text else { return self }
+        guard let text else {
+            return self
+        }
         if #available(iOS 14.0, *) {
-            return byContentConfiguration { $0.attributedText = text.asAttributed }
+            return byContentConfiguration {
+                $0.attributedText = text.asAttributed
+            }
         } else {
             self.textLabel?.attributedText = text.asAttributed
             return self
-        };
+        }
     }
     /// 解析为普通文本
     public func byJobsText(_ text: JobsText?) -> Self {
-        guard let text else { return self }
+        guard let text else {
+            return self
+        }
         if #available(iOS 14.0, *) {
-            return byContentConfiguration { $0.text = text.asString }
+            return byContentConfiguration {
+                $0.text = text.asString
+            }
         } else {
             self.textLabel?.text = text.asString
             return self
-        };
+        }
     }
     @discardableResult
     public func byText(_ text: String?) -> Self {
         if #available(iOS 14.0, *) {
-            return byContentConfiguration { $0.text = text }
+            return byContentConfiguration {
+                $0.text = text
+            }
         } else {
             self.textLabel?.text = text
             return self
         }
     }
     public func bySecondaryJobsText(_ text: JobsText?) -> Self {
-        guard let text else { return self }
+        guard let text else {
+            return self
+        }
         if #available(iOS 14.0, *) {
-            return byContentConfiguration { $0.secondaryAttributedText = text.asAttributed }
+            return byContentConfiguration {
+                $0.secondaryAttributedText = text.asAttributed
+            }
         } else {
             self.detailTextLabel?.attributedText = text.asAttributed
             return self
-        };
+        }
     }
     /// 富文本标题
     @discardableResult
     public func byAttributedText(_ text: NSAttributedString?) -> Self {
         if #available(iOS 14.0, *) {
-            return byContentConfiguration { $0.attributedText = text }
+            return byContentConfiguration {
+                $0.attributedText = text
+            }
         } else {
             self.textLabel?.attributedText = text
             return self
@@ -259,7 +293,9 @@ extension UITableViewCell {
     @discardableResult
     public func bySecondaryText(_ text: String?) -> Self {
         if #available(iOS 14.0, *) {
-            return byContentConfiguration { $0.secondaryText = text }
+            return byContentConfiguration {
+                $0.secondaryText = text
+            }
         } else {
             byDetailText(text) // 旧系统需要 .subtitle 风格才显示
             return self
@@ -281,7 +317,9 @@ extension UITableViewCell {
     @discardableResult
     public func byAttributedSecondaryText(_ text: NSAttributedString?) -> Self {
         if #available(iOS 14.0, *) {
-            return byContentConfiguration { $0.secondaryAttributedText = text }
+            return byContentConfiguration {
+                $0.secondaryAttributedText = text
+            }
         } else {
             byDetailAttributedText(text)
             return self
@@ -291,7 +329,9 @@ extension UITableViewCell {
     @discardableResult
     public func byImage(_ image: UIImage?) -> Self {
         if #available(iOS 14.0, *) {
-            return byContentConfiguration { $0.image = image }
+            return byContentConfiguration {
+                $0.image = image
+            }
         } else {
             self.imageView?.image = image
             return self
@@ -306,10 +346,13 @@ extension UITableViewCell {
 }
 // MARK: - iOS 14+ 背景配置（分离语义：选中/高亮自动更新）
 extension UITableViewCell {
+
     @available(iOS 14.0, *)
     @discardableResult
-    public func byBackgroundConfiguration(_ build: (inout UIBackgroundConfiguration) -> Void,
-                                   automaticallyUpdates: Bool = false) -> Self {
+    public func byBackgroundConfiguration(
+        _ build: (inout UIBackgroundConfiguration) -> Void,
+        automaticallyUpdates: Bool = false
+    ) -> Self {
         var bg = UIBackgroundConfiguration.listPlainCell()
         build(&bg)
         self.automaticallyUpdatesBackgroundConfiguration = automaticallyUpdates
@@ -325,8 +368,10 @@ extension UITableViewCell {
             if let color {
                 var selected = UIBackgroundConfiguration.listPlainCell()
                 selected.backgroundColor = color
-                self.setHighlighted(self.isHighlighted, animated: false)
-                self.setSelected(self.isSelected, animated: false)
+                self.setHighlighted(self.isHighlighted,
+                                    animated: false)
+                self.setSelected(self.isSelected,
+                                 animated: false)
                 self.selectedBackgroundView = {
                     return UIView().byBackgroundColor(color)
                 }()
@@ -338,6 +383,7 @@ extension UITableViewCell {
 }
 
 extension UITableViewCell {
+
     /// 标题字体
     @discardableResult
     public func byTitleFont(_ font: UIFont) -> Self {
@@ -422,32 +468,42 @@ extension UITableViewCell {
     /// 标题颜色
     @discardableResult
     public func byTitleCor(_ cor: UIColor) -> Self {
-#if canImport(JobsSwiftBaseDefines)
-        let slot = "UITableViewCell.titleColor"
-        if let key = cor.jobsThemeColorKey {
-            JobsThemeCenter.shared.bind(self, slot: slot) { object, center in
-                guard let cell = object as? UITableViewCell else { return }
-                cell.jobsApplyTitleColor(center.resolvedColor(key))
-            };return self
-        }
-        JobsThemeCenter.shared.unbind(self, slot: slot)
-#endif
+        #if canImport(JobsSwiftBaseDefines)
+            let slot = "UITableViewCell.titleColor"
+            if let key = cor.jobsThemeColorKey {
+                JobsThemeCenter.shared.bind(self,
+                                            slot: slot) { object, center in
+                    guard let cell = object as? UITableViewCell else {
+                        return
+                    }
+                    cell.jobsApplyTitleColor(center.resolvedColor(key))
+                }
+                return self
+            }
+            JobsThemeCenter.shared.unbind(self,
+                                          slot: slot)
+        #endif
         jobsApplyTitleColor(cor)
         return self
     }
     /// 副标题颜色
     @discardableResult
     public func byDetailTitleCor(_ cor: UIColor) -> Self {
-#if canImport(JobsSwiftBaseDefines)
-        let slot = "UITableViewCell.detailTitleColor"
-        if let key = cor.jobsThemeColorKey {
-            JobsThemeCenter.shared.bind(self, slot: slot) { object, center in
-                guard let cell = object as? UITableViewCell else { return }
-                cell.jobsApplyDetailTitleColor(center.resolvedColor(key))
-            };return self
-        }
-        JobsThemeCenter.shared.unbind(self, slot: slot)
-#endif
+        #if canImport(JobsSwiftBaseDefines)
+            let slot = "UITableViewCell.detailTitleColor"
+            if let key = cor.jobsThemeColorKey {
+                JobsThemeCenter.shared.bind(self,
+                                            slot: slot) { object, center in
+                    guard let cell = object as? UITableViewCell else {
+                        return
+                    }
+                    cell.jobsApplyDetailTitleColor(center.resolvedColor(key))
+                }
+                return self
+            }
+            JobsThemeCenter.shared.unbind(self,
+                                          slot: slot)
+        #endif
         jobsApplyDetailTitleColor(cor)
         return self
     }

@@ -10,11 +10,11 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftBaseDefines
+import JobsSwiftBaseDefines  // 基础常量与系统工具
 
 // MARK: - UITextView 点语法
 extension UITextView {
+
     /// 输入监听
     /// - Note: 视觉优先。一旦设置，对于限制字数的优先级 ➤ byHintLimit > byOnInput
     @discardableResult
@@ -35,13 +35,21 @@ extension UITextView {
             obs.limit = limit
         }
         obs.onInput = { [weak self] char, value, mode, isLimited in
-            guard let self else { return }
-            callback(char, value, mode, isLimited, self.text ?? "", self)
+            guard let self else {
+                return
+            }
+            callback(char,
+                     value,
+                     mode,
+                     isLimited,
+                     self.text ?? "",
+                     self)
         }
         if delegate !== obs {
             obs.originalTextViewDelegate = delegate
             delegate = obs
-        };return self
+        }
+        return self
     }
     /// 显式取消输入限制（若已设置 byHintLimit，则此方法也无效；必须先 byHintLimitOff）
     @discardableResult
@@ -55,7 +63,8 @@ extension UITextView {
         if delegate !== obs {
             obs.originalTextViewDelegate = delegate
             delegate = obs
-        };return self
+        }
+        return self
     }
     /// 激活到输入态回调
     @discardableResult
@@ -65,7 +74,8 @@ extension UITextView {
         if delegate !== obs {
             obs.originalTextViewDelegate = delegate
             delegate = obs
-        };return self
+        }
+        return self
     }
     /// 失去激活状态回调
     @discardableResult
@@ -75,6 +85,7 @@ extension UITextView {
         if delegate !== obs {
             obs.originalTextViewDelegate = delegate
             delegate = obs
-        };return self
+        }
+        return self
     }
 }

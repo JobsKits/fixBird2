@@ -8,10 +8,14 @@
 import Foundation
 import CommonCrypto
 
-public struct JobsCacheKey: Hashable, Sendable {
+public struct JobsCacheKey: Hashable,
+                            Sendable {
+
     public let raw: String
 
-    public init(raw: String) { self.raw = raw }
+    public init(raw: String) {
+        self.raw = raw
+    }
 
     public static func make(
         method: HTTPMethod,
@@ -36,7 +40,8 @@ public struct JobsCacheKey: Hashable, Sendable {
             "version": version,
             "userScope": userScope
         ]
-        guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]) else {
+        guard let data = try? JSONSerialization.data(withJSONObject: object,
+                                                     options: [.sortedKeys]) else {
             // 不支持的参数不会复用同一个键；请求层会提前返回参数错误。
             return .init(raw: UUID().uuidString)
         }
@@ -49,13 +54,21 @@ public struct JobsCacheKey: Hashable, Sendable {
         data.withUnsafeBytes { buffer in
             var offset = 0
             while offset < data.count {
-                let count = min(1_024 * 1_024, data.count - offset)
-                _ = CC_SHA256_Update(&context, buffer.baseAddress?.advanced(by: offset), CC_LONG(count))
+                let count = min(1_024 * 1_024,
+                                data.count - offset)
+                _ = CC_SHA256_Update(&context,
+                                     buffer.baseAddress?.advanced(by: offset),
+                                     CC_LONG(count))
                 offset += count
             }
         }
-        var hash = [UInt8](repeating: 0, count: Int(CC_SHA256_DIGEST_LENGTH))
-        CC_SHA256_Final(&hash, &context)
-        return hash.map { String(format: "%02x", $0) }.joined()
+        var hash = [UInt8](repeating: 0,
+                           count: Int(CC_SHA256_DIGEST_LENGTH))
+        CC_SHA256_Final(&hash,
+                        &context)
+        return hash.map {
+            String(format: "%02x",
+                   $0)
+        }.joined()
     }
 }

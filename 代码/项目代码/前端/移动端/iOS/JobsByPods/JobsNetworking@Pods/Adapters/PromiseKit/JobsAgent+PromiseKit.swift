@@ -7,12 +7,17 @@
 
 #if canImport(PromiseKit)
 import Foundation
-import PromiseKit
+import PromiseKit  // 异步任务链
 
 public extension JobsAgent {
-    func promise<T: Decodable>(_ request: JobsRequest, as type: T.Type) -> Promise<T> {
+
+    func promise<T: Decodable>(
+        _ request: JobsRequest,
+        as type: T.Type
+    ) -> Promise<T> {
         Promise { seal in
-            _ = send(request, as: type) { result in
+            _ = send(request,
+                     as: type) { result in
                 switch result {
                 /// 处理 .success 分支
                 case .success(let value):
@@ -27,6 +32,7 @@ public extension JobsAgent {
 }
 
 public enum JobsPromises {
+
     public static func whenFulfilled<T>(_ promises: [Promise<T>]) -> Promise<[T]> {
         when(fulfilled: promises)
     }

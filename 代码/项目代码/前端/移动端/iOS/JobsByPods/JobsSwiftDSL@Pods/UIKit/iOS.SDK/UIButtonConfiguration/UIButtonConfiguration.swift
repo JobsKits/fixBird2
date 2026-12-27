@@ -10,11 +10,11 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftDSL
+import JobsSwiftDSL  // 链式配置扩展
 
 @available(iOS 15.0, tvOS 15.0, *)
 public extension UIButton.Configuration {
+
     // MARK: - Convenience style factories (static styles)
     @discardableResult
     @inlinable
@@ -351,7 +351,10 @@ public extension UIButton.Configuration {
     /// Generic keyPath setter, helps you avoid writing wrappers for your own custom fields.
     @discardableResult
     @inlinable
-    func by<T>(_ keyPath: WritableKeyPath<Self, T>, _ value: T) -> Self {
+    func by<T>(
+        _ keyPath: WritableKeyPath<Self, T>,
+        _ value: T
+    ) -> Self {
         var c = self
         c[keyPath: keyPath] = value
         return c
@@ -402,13 +405,13 @@ public extension UIButton.Configuration {
             .byAutomaticallyUpdateForSelection(old.automaticallyUpdateForSelection)
         // MARK: - iOS 16+ Indicator
         if #available(iOS 16.0, tvOS 16.0, *) {
-            c = c
-                .byIndicator(old.indicator)
+            c = c.byIndicator(old.indicator)
                 .byIndicatorColorTransformer(old.indicatorColorTransformer)
         }
         // MARK: - iOS 26+ Symbol content transition
         if #available(iOS 26.0, tvOS 26.0, *) {
             c = c.bySymbolContentTransition(old.symbolContentTransition)
-        };return c
+        }
+        return c
     }
 }

@@ -8,6 +8,7 @@
 import Foundation
 
 public protocol JobsUploadCapable: JobsAgent {
+
     @discardableResult
     func upload<T: Decodable>(
         _ request: JobsUploadRequest,

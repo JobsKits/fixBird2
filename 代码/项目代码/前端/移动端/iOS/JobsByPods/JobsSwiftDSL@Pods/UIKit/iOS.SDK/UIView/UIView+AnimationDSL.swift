@@ -13,9 +13,13 @@ import UIKit
 
 // MARK: - Animation / Transition 终止动作
 public extension UIView {
-    static func jobsAnimate(_ duration: TimeInterval,
-                            animations: @escaping () -> Void) {
-        UIView.animate(withDuration: duration, animations: animations)
+
+    static func jobsAnimate(
+        _ duration: TimeInterval,
+        animations: @escaping () -> Void
+    ) {
+        UIView.animate(withDuration: duration,
+                       animations: animations)
     }
 
     static func jobsAnimateWithCompletion(
@@ -23,11 +27,9 @@ public extension UIView {
         animations: @escaping () -> Void,
         completion: ((Bool) -> Void)? = nil
     ) {
-        UIView.animate(
-            withDuration: duration,
-            animations: animations,
-            completion: completion
-        )
+        UIView.animate(withDuration: duration,
+                       animations: animations,
+                       completion: completion)
     }
 
     static func jobsAnimateWithOptions(
@@ -37,13 +39,11 @@ public extension UIView {
         animations: @escaping () -> Void,
         completion: ((Bool) -> Void)? = nil
     ) {
-        UIView.animate(
-            withDuration: duration,
-            delay: delay,
-            options: options,
-            animations: animations,
-            completion: completion
-        )
+        UIView.animate(withDuration: duration,
+                       delay: delay,
+                       options: options,
+                       animations: animations,
+                       completion: completion)
     }
 
     static func jobsAnimateWithSpring(
@@ -55,15 +55,13 @@ public extension UIView {
         animations: @escaping () -> Void,
         completion: ((Bool) -> Void)? = nil
     ) {
-        UIView.animate(
-            withDuration: duration,
-            delay: delay,
-            usingSpringWithDamping: dampingRatio,
-            initialSpringVelocity: initialVelocity,
-            options: options,
-            animations: animations,
-            completion: completion
-        )
+        UIView.animate(withDuration: duration,
+                       delay: delay,
+                       usingSpringWithDamping: dampingRatio,
+                       initialSpringVelocity: initialVelocity,
+                       options: options,
+                       animations: animations,
+                       completion: completion)
     }
 
     static func jobsAnimateKeyframes(
@@ -73,13 +71,11 @@ public extension UIView {
         animations: @escaping () -> Void,
         completion: ((Bool) -> Void)? = nil
     ) {
-        UIView.animateKeyframes(
-            withDuration: duration,
-            delay: delay,
-            options: options,
-            animations: animations,
-            completion: completion
-        )
+        UIView.animateKeyframes(withDuration: duration,
+                                delay: delay,
+                                options: options,
+                                animations: animations,
+                                completion: completion)
     }
 
     static func jobsAddKeyframe(
@@ -87,11 +83,9 @@ public extension UIView {
         relativeDuration: Double,
         animations: @escaping () -> Void
     ) {
-        UIView.addKeyframe(
-            withRelativeStartTime: startTime,
-            relativeDuration: relativeDuration,
-            animations: animations
-        )
+        UIView.addKeyframe(withRelativeStartTime: startTime,
+                           relativeDuration: relativeDuration,
+                           animations: animations)
     }
 
     static func jobsPerformWithoutAnimation(_ actions: () -> Void) {
@@ -105,13 +99,11 @@ public extension UIView {
         animations: (() -> Void)? = nil,
         completion: ((Bool) -> Void)? = nil
     ) {
-        UIView.transition(
-            with: view,
-            duration: duration,
-            options: options,
-            animations: animations,
-            completion: completion
-        )
+        UIView.transition(with: view,
+                          duration: duration,
+                          options: options,
+                          animations: animations,
+                          completion: completion)
     }
 
     static func jobsTransitionFromViewToView(
@@ -121,12 +113,10 @@ public extension UIView {
         options: UIView.AnimationOptions = [],
         completion: ((Bool) -> Void)? = nil
     ) {
-        UIView.transition(
-            from: fromView,
-            to: toView,
-            duration: duration,
-            options: options,
-            completion: completion
-        )
+        UIView.transition(from: fromView,
+                          to: toView,
+                          duration: duration,
+                          options: options,
+                          completion: completion)
     }
 }

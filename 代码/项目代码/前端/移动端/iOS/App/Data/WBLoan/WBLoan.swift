@@ -7,7 +7,9 @@
 
 import Foundation
 
-struct WBLoan: Equatable, Sendable {
+struct WBLoan: Equatable,
+               Sendable {
+
     let id: String
     var version: Int
     let orderId: String
@@ -26,12 +28,10 @@ struct WBLoan: Equatable, Sendable {
     var createdAt = ""
 
     var blockingQuantity: Int {
-        max(
-            0,
+        max(0,
             outstanding
                 - transfers.reduce(0) {
                     $0 + Int($1.int("quantity"))
-                }
-        )
+                })
     }
 }

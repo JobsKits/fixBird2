@@ -10,13 +10,14 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftBaseDefines
+import JobsSwiftBaseDefines  // 基础常量与系统工具
 
 #if canImport(SkeletonView)
-import SkeletonView
+import SkeletonView          // 骨架屏
+
 // MARK: - UIView · 基础属性与显隐
 extension UIView {
+
     /// 标记为可骨架
     @discardableResult
     public func bySkeletonable(_ enabled: Bool = true) -> Self {
@@ -50,9 +51,16 @@ extension UIView {
         disableInteractionWhenActive: Bool? = nil
     ) -> Self {
         self.isSkeletonable = enabled
-        if let r = cornerRadius { self.skeletonCornerRadius = Float(r) }
-        if let h = hiddenWhenActive { self.isHiddenWhenSkeletonIsActive = h }
-        if let d = disableInteractionWhenActive { self.isUserInteractionDisabledWhenSkeletonIsActive = d };return self
+        if let r = cornerRadius {
+            self.skeletonCornerRadius = Float(r)
+        }
+        if let h = hiddenWhenActive {
+            self.isHiddenWhenSkeletonIsActive = h
+        }
+        if let d = disableInteractionWhenActive {
+            self.isUserInteractionDisabledWhenSkeletonIsActive = d
+        }
+        return self
     }
     /// 纯色“脉冲”骨架（可传自定义动画，不传则用内置 pulse）
     @discardableResult
@@ -61,11 +69,10 @@ extension UIView {
         transition: TimeInterval = 0.2,
         customAnimation: SkeletonLayerAnimation? = nil
     ) -> Self {
-        self.showAnimatedSkeleton(
-            usingColor: baseColor,
-            animation: customAnimation,
-            transition: .crossDissolve(transition)
-        );return self
+        self.showAnimatedSkeleton(usingColor: baseColor,
+                                  animation: customAnimation,
+                                  transition: .crossDissolve(transition))
+        return self
     }
     /// 渐变骨架（sliding）
     @discardableResult
@@ -76,11 +83,10 @@ extension UIView {
     ) -> Self {
         let gradient = SkeletonGradient(baseColor: baseColor)
         let animation = SkeletonAnimationBuilder().makeSlidingAnimation(withDirection: direction)
-        self.showAnimatedGradientSkeleton(
-            usingGradient: gradient,
-            animation: animation,
-            transition: .crossDissolve(transition)
-        );return self
+        self.showAnimatedGradientSkeleton(usingGradient: gradient,
+                                          animation: animation,
+                                          transition: .crossDissolve(transition))
+        return self
     }
     /// 隐藏骨架
     @discardableResult
@@ -91,22 +97,27 @@ extension UIView {
 }
 // MARK: - 表格/集合 · 隐藏并 reload
 extension UITableView {
+
     @discardableResult
     public func byHideSkeletonAndReload(transition: TimeInterval = 0.25) -> Self {
-        self.hideSkeleton(reloadDataAfter: true, transition: .crossDissolve(transition))
+        self.hideSkeleton(reloadDataAfter: true,
+                          transition: .crossDissolve(transition))
         return self
     }
 }
 
 extension UICollectionView {
+
     @discardableResult
     public func byHideSkeletonAndReload(transition: TimeInterval = 0.25) -> Self {
-        self.hideSkeleton(reloadDataAfter: true, transition: .crossDissolve(transition))
+        self.hideSkeleton(reloadDataAfter: true,
+                          transition: .crossDissolve(transition))
         return self
     }
 }
 // MARK: - UILabel · 文本骨架细节
 extension UILabel {
+
     /// 骨架文本行圆角
     @discardableResult
     public func bySkeletonLinesCornerRadius(_ radius: Int) -> Self {
@@ -122,13 +133,15 @@ extension UILabel {
 }
 // MARK: - 可选：自定义“脉冲”动画工厂（需要更快/更慢时）
 public enum JobsSkeletonPulse {
-    public static func make(duration: CFTimeInterval = 0.8,
-                            from: Float = 1.0,
-                            to: Float = 0.6) -> SkeletonLayerAnimation {
+
+    public static func make(
+        duration: CFTimeInterval = 0.8,
+        from: Float = 1.0,
+        to: Float = 0.6
+    ) -> SkeletonLayerAnimation {
         { _ in
             let a = CABasicAnimation(keyPath: "opacity")
-            a
-                .byFromValue(from)
+            a.byFromValue(from)
                 .byToValue(to)
             a.duration = duration
             a.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)

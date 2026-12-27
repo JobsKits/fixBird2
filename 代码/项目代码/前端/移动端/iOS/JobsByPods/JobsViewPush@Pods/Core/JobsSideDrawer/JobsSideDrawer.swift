@@ -6,20 +6,24 @@
 //
 
 import UIKit
+import JobsSwiftDSL          // 链式配置扩展
+import JobsSwiftBaseDefines  // 基础常量与系统工具
 
-import JobsSwiftBaseDefines
-import JobsSwiftDSL
+public enum JobsSideDrawerDirection: Int,
+                                     CaseIterable {
 
-public enum JobsSideDrawerDirection: Int, CaseIterable {
     case top, bottom, left, right
 }
 
-public enum JobsSideDrawerContentMode: Int, CaseIterable {
+public enum JobsSideDrawerContentMode: Int,
+                                       CaseIterable {
+
     case following
     case fixed
 }
 
 public final class JobsSideDrawerConfiguration {
+
     public var direction: JobsSideDrawerDirection
     public var contentMode: JobsSideDrawerContentMode
     public var presentedRatio: CGFloat
@@ -39,35 +43,48 @@ public final class JobsSideDrawerConfiguration {
     /// 抽屉完成关闭后回调，模态预览可在此退出承载页面。
     public var onDidClose: (() -> Void)?
 
-    public init(direction: JobsSideDrawerDirection = .left,
-                contentMode: JobsSideDrawerContentMode = .following,
-                presentedRatio: CGFloat = 0.5,
-                animationDuration: TimeInterval = 0.28,
-                dimColor: UIColor = JobsCor.black.withAlphaComponent(0.35),
-                allowsInteractiveTransition: Bool = true,
-                shouldBeginOpeningGesture: (() -> Bool)? = nil,
-                interactiveCompletionThreshold: CGFloat = 0.28,
-                interactiveVelocityThreshold: CGFloat = 360,
-                interactiveProjectionTime: TimeInterval = 0.18,
-                interactiveAxisDominanceRatio: CGFloat = 0.8,
-                onDidClose: (() -> Void)? = nil) {
+    public init(
+        direction: JobsSideDrawerDirection = .left,
+        contentMode: JobsSideDrawerContentMode = .following,
+        presentedRatio: CGFloat = 0.5,
+        animationDuration: TimeInterval = 0.28,
+        dimColor: UIColor = JobsCor.black.withAlphaComponent(0.35),
+        allowsInteractiveTransition: Bool = true,
+        shouldBeginOpeningGesture: (() -> Bool)? = nil,
+        interactiveCompletionThreshold: CGFloat = 0.28,
+        interactiveVelocityThreshold: CGFloat = 360,
+        interactiveProjectionTime: TimeInterval = 0.18,
+        interactiveAxisDominanceRatio: CGFloat = 0.8,
+        onDidClose: (() -> Void)? = nil
+    ) {
         self.direction = direction
         self.contentMode = contentMode
-        self.presentedRatio = max(0.1, min(1, presentedRatio))
-        self.animationDuration = max(animationDuration, 0)
+        self.presentedRatio = max(0.1,
+                                  min(1,
+                                      presentedRatio))
+        self.animationDuration = max(animationDuration,
+                                     0)
         self.dimColor = dimColor
         self.allowsInteractiveTransition = allowsInteractiveTransition
         self.shouldBeginOpeningGesture = shouldBeginOpeningGesture
-        self.interactiveCompletionThreshold = max(0.05, min(0.95, interactiveCompletionThreshold))
-        self.interactiveVelocityThreshold = max(interactiveVelocityThreshold, 0)
-        self.interactiveProjectionTime = max(interactiveProjectionTime, 0)
-        self.interactiveAxisDominanceRatio = max(0, min(1, interactiveAxisDominanceRatio))
+        self.interactiveCompletionThreshold = max(0.05,
+                                                  min(0.95,
+                                                      interactiveCompletionThreshold))
+        self.interactiveVelocityThreshold = max(interactiveVelocityThreshold,
+                                                0)
+        self.interactiveProjectionTime = max(interactiveProjectionTime,
+                                             0)
+        self.interactiveAxisDominanceRatio = max(0,
+                                                 min(1,
+                                                     interactiveAxisDominanceRatio))
         self.onDidClose = onDidClose
     }
 }
 
 public final class JobsSideDrawerVC: UIViewController {
+
     private enum InteractionIntent {
+
         case opening
         case closing
     }
@@ -75,7 +92,9 @@ public final class JobsSideDrawerVC: UIViewController {
     private static let progressEpsilon: CGFloat = 0.001
     private static let minimumSettlementDuration: TimeInterval = 0.12
 
-    public static var defaultMenuWidth: CGFloat { UIScreen.main.bounds.width * 0.5 }
+    public static var defaultMenuWidth: CGFloat {
+        UIScreen.main.bounds.width * 0.5
+    }
     public private(set) var isOpen = false
     public let configuration: JobsSideDrawerConfiguration
 
@@ -85,33 +104,39 @@ public final class JobsSideDrawerVC: UIViewController {
     private let providedMainContentView: UIView?
     /// 子控制器完成父子关系装配后再读取 view，避免导航容器在零尺寸阶段提前布局。
     private lazy var drawerContentView: UIView = {
-        if let providedDrawerContentView { return providedDrawerContentView }
+        if let providedDrawerContentView {
+            return providedDrawerContentView
+        }
         guard let drawerVC else {
             preconditionFailure("JobsSideDrawerVC 缺少抽屉内容")
-        };return drawerVC.view
+        }
+        return drawerVC.view
     }()
     /// 子控制器完成父子关系装配后再读取 view，避免导航容器在零尺寸阶段提前布局。
     private lazy var mainContentView: UIView = {
-        if let providedMainContentView { return providedMainContentView }
+        if let providedMainContentView {
+            return providedMainContentView
+        }
         guard let mainVC else {
             preconditionFailure("JobsSideDrawerVC 缺少主内容")
-        };return mainVC.view
+        }
+        return mainVC.view
     }()
     private let drawerContainerView = UIView.jobsMake { _ in }
     private let contentContainerView = UIView.jobsMake { _ in }
     private lazy var openGesture: UIScreenEdgePanGestureRecognizer = {
-        UIScreenEdgePanGestureRecognizer
-            .byConfig { [weak self] (gesture: UIScreenEdgePanGestureRecognizer) in
-                self?.updateInteractiveTransition(gesture, intent: .opening)
-            }
+        UIScreenEdgePanGestureRecognizer.byConfig { [weak self] (gesture: UIScreenEdgePanGestureRecognizer) in
+            self?.updateInteractiveTransition(gesture,
+                                              intent: .opening)
+        }
             .byDelegate(self)
             .byCancelsTouchesInView(true)
     }()
     private lazy var closeGesture: UIPanGestureRecognizer = {
-        UIPanGestureRecognizer
-            .byConfig { [weak self] (gesture: UIPanGestureRecognizer) in
-                self?.updateInteractiveTransition(gesture, intent: .closing)
-            }
+        UIPanGestureRecognizer.byConfig { [weak self] (gesture: UIPanGestureRecognizer) in
+            self?.updateInteractiveTransition(gesture,
+                                              intent: .closing)
+        }
             .byDelegate(self)
             .byCancelsTouchesInView(true)
     }()
@@ -126,43 +151,56 @@ public final class JobsSideDrawerVC: UIViewController {
             .byBackgroundColor(configuration.dimColor)
             .byAlpha(0)
             .byHidden(true)
-        control.addTarget(self, action: #selector(closeFromDim), for: .touchUpInside)
+        control.addTarget(self,
+                          action: #selector(closeFromDim),
+                          for: .touchUpInside)
         return control
     }()
 
-    public init(drawerViewController: UIViewController,
-                mainViewController: UIViewController,
-                configuration: JobsSideDrawerConfiguration = .init()) {
+    public init(
+        drawerViewController: UIViewController,
+        mainViewController: UIViewController,
+        configuration: JobsSideDrawerConfiguration = .init()
+    ) {
         drawerVC = drawerViewController
         mainVC = mainViewController
         providedDrawerContentView = nil
         providedMainContentView = nil
         self.configuration = configuration
-        super.init(nibName: nil, bundle: nil)
+        super.init(nibName: nil,
+                   bundle: nil)
     }
 
-    public convenience init(menuVC: UIViewController,
-                            mainVC: UIViewController,
-                            menuWidth: CGFloat = JobsSideDrawerVC.defaultMenuWidth) {
-        let ratio = menuWidth / max(UIScreen.main.bounds.width, 1)
+    public convenience init(
+        menuVC: UIViewController,
+        mainVC: UIViewController,
+        menuWidth: CGFloat = JobsSideDrawerVC.defaultMenuWidth
+    ) {
+        let ratio = menuWidth / max(UIScreen.main.bounds.width,
+                                    1)
         self.init(drawerViewController: menuVC,
                   mainViewController: mainVC,
                   configuration: .init(presentedRatio: ratio))
     }
 
-    public init(drawerView: UIView,
-                mainView: UIView,
-                configuration: JobsSideDrawerConfiguration = .init()) {
+    public init(
+        drawerView: UIView,
+        mainView: UIView,
+        configuration: JobsSideDrawerConfiguration = .init()
+    ) {
         drawerVC = nil
         mainVC = nil
         providedDrawerContentView = drawerView
         providedMainContentView = mainView
         self.configuration = configuration
-        super.init(nibName: nil, bundle: nil)
+        super.init(nibName: nil,
+                   bundle: nil)
     }
 
     @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
 
     public override func viewDidLoad() {
         super.viewDidLoad()
@@ -187,53 +225,69 @@ public final class JobsSideDrawerVC: UIViewController {
         normalizeConfiguration()
         dimControl.byBackgroundColor(configuration.dimColor)
         updateGestureConfiguration()
-        setDrawer(open: isOpen, animated: animated)
+        setDrawer(open: isOpen,
+                  animated: animated)
     }
 
     public func toggleDrawer(animated: Bool = true) {
-        setDrawer(open: !isOpen, animated: animated)
+        setDrawer(open: !isOpen,
+                  animated: animated)
     }
 
     public func openDrawer(animated: Bool = true) {
-        setDrawer(open: true, animated: animated)
+        setDrawer(open: true,
+                  animated: animated)
     }
 
     public func closeDrawer(animated: Bool = true) {
-        setDrawer(open: false, animated: animated)
+        setDrawer(open: false,
+                  animated: animated)
     }
 
     private func installChildren() {
-        if let drawerVC { addChild(drawerVC) }
-        if let mainVC { addChild(mainVC) }
+        if let drawerVC {
+            addChild(drawerVC)
+        }
+        if let mainVC {
+            addChild(mainVC)
+        }
     }
 
     /// 等父容器拿到真实尺寸后再装配导航子控制器，避开 UIKit 的零尺寸临时布局阶段。
     private func installContentViewsIfNeeded() {
         guard !didInstallContentViews,
               view.bounds.width > 0,
-              view.bounds.height > 0 else { return }
+              view.bounds.height > 0 else {
+            return
+        }
         didInstallContentViews = true
         mainContentView.byAddTo(contentContainerView)
         dimControl.byAddTo(contentContainerView)
         drawerContentView.byAddTo(drawerContainerView)
-        [mainContentView, drawerContentView, dimControl].forEach {
-            $0.byAutoresizingMask([.flexibleWidth, .flexibleHeight])
-        }
+        [mainContentView,
+         drawerContentView,
+         dimControl].forEach {
+             $0.byAutoresizingMask([.flexibleWidth, .flexibleHeight])
+         }
         mainVC?.didMove(toParent: self)
         drawerVC?.didMove(toParent: self)
     }
 
     /// 容器旋转或尺寸变化时只更新 frame，不触发子导航栏额外的强制布局。
     private func layoutContentViewsIfNeeded() {
-        guard didInstallContentViews else { return }
+        guard didInstallContentViews else {
+            return
+        }
         mainContentView.byFrame(contentContainerView.bounds)
         drawerContentView.byFrame(drawerContainerView.bounds)
         dimControl.byFrame(contentContainerView.bounds)
     }
 
-    private func setDrawer(open: Bool,
-                           animated: Bool,
-                           initialVelocity: CGFloat = 0) {
+    private func setDrawer(
+        open: Bool,
+        animated: Bool,
+        initialVelocity: CGFloat = 0
+    ) {
         if open {
             dismissKeyboardBeforeOpening()
         }
@@ -258,58 +312,62 @@ public final class JobsSideDrawerVC: UIViewController {
         transitionGeneration += 1
         let generation = transitionGeneration
         let changes: () -> Void = { [weak self] in
-            guard let self else { return }
+            guard let self else {
+                return
+            }
             self.layoutDrawer(progress: targetProgress)
         }
         let completion: (Bool) -> Void = { [weak self] _ in
             guard let self,
-                  self.transitionGeneration == generation else { return }
+                  self.transitionGeneration == generation else {
+                return
+            }
             self.layoutDrawer(progress: targetProgress)
             self.finishTransition(open: open)
         }
-        UIView.jobsAnimateWithOptions(
-            settlementDuration(from: startProgress,
-                               to: targetProgress,
-                               initialVelocity: initialVelocity),
-            delay: 0,
-            options: [.curveEaseOut, .beginFromCurrentState, .allowUserInteraction],
-            animations: changes,
-            completion: completion
-        )
+        UIView.jobsAnimateWithOptions(settlementDuration(from: startProgress,
+                                                         to: targetProgress,
+                                                         initialVelocity: initialVelocity),
+                                      delay: 0,
+                                      options: [.curveEaseOut, .beginFromCurrentState, .allowUserInteraction],
+                                      animations: changes,
+                                      completion: completion)
     }
 
     private func layoutDrawer(progress: CGFloat) {
         let bounds = view.bounds
-        let progress = max(0, min(1, progress))
+        let progress = max(0,
+                           min(1,
+                               progress))
         currentProgress = progress
         let frames = drawerFrames(in: bounds)
         let distance = interactiveDistance()
-        drawerContainerView.byFrame(CGRect(
-            x: frames.hidden.origin.x + (frames.shown.origin.x - frames.hidden.origin.x) * progress,
-            y: frames.hidden.origin.y + (frames.shown.origin.y - frames.hidden.origin.y) * progress,
-            width: frames.shown.width,
-            height: frames.shown.height
-        ))
+        drawerContainerView.byFrame(CGRect(x: frames.hidden.origin.x + (frames.shown.origin.x - frames.hidden.origin.x) * progress,
+                                           y: frames.hidden.origin.y + (frames.shown.origin.y - frames.hidden.origin.y) * progress,
+                                           width: frames.shown.width,
+                                           height: frames.shown.height))
         var contentFrame = bounds
         if configuration.contentMode == .following {
             switch configuration.direction {
             /// 处理 .left 分支
-            case .left: contentFrame.origin.x += distance * progress
+            case .left:
+                contentFrame.origin.x += distance * progress
             /// 处理 .right 分支
-            case .right: contentFrame.origin.x -= distance * progress
+            case .right:
+                contentFrame.origin.x -= distance * progress
             /// 处理 .top 分支
-            case .top: contentFrame.origin.y += distance * progress
+            case .top:
+                contentFrame.origin.y += distance * progress
             /// 处理 .bottom 分支
-            case .bottom: contentFrame.origin.y -= distance * progress
+            case .bottom:
+                contentFrame.origin.y -= distance * progress
             }
         }
-        contentContainerView
-            .byTransform(.identity)
+        contentContainerView.byTransform(.identity)
             .byFrame(contentFrame)
         drawerContentView.byFrame(drawerContainerView.bounds)
         mainContentView.byFrame(contentContainerView.bounds)
-        dimControl
-            .byFrame(contentContainerView.bounds)
+        dimControl.byFrame(contentContainerView.bounds)
             .byAlpha(progress)
         view.byBringToFront(drawerContainerView)
     }
@@ -317,13 +375,17 @@ public final class JobsSideDrawerVC: UIViewController {
     private func updateGestureConfiguration() {
         switch configuration.direction {
         /// 处理 .left 分支
-        case .left: openGesture.edges = .left
+        case .left:
+            openGesture.edges = .left
         /// 处理 .right 分支
-        case .right: openGesture.edges = .right
+        case .right:
+            openGesture.edges = .right
         /// 处理 .top 分支
-        case .top: openGesture.edges = .top
+        case .top:
+            openGesture.edges = .top
         /// 处理 .bottom 分支
-        case .bottom: openGesture.edges = .bottom
+        case .bottom:
+            openGesture.edges = .bottom
         }
         updateGestureAvailability()
     }
@@ -337,37 +399,48 @@ public final class JobsSideDrawerVC: UIViewController {
     private func interactiveDistance() -> CGFloat {
         let horizontal = configuration.direction == .left || configuration.direction == .right
         let length = horizontal ? view.bounds.width : view.bounds.height
-        return max(length * configuration.presentedRatio, 1)
+        return max(length * configuration.presentedRatio,
+                   1)
     }
 
     private func openingTranslation(for translation: CGPoint) -> CGFloat {
         switch configuration.direction {
         /// 处理 .left 分支
-        case .left: return translation.x
+        case .left:
+            return translation.x
         /// 处理 .right 分支
-        case .right: return -translation.x
+        case .right:
+            return -translation.x
         /// 处理 .top 分支
-        case .top: return translation.y
+        case .top:
+            return translation.y
         /// 处理 .bottom 分支
-        case .bottom: return -translation.y
+        case .bottom:
+            return -translation.y
         }
     }
 
     private func openingVelocity(for velocity: CGPoint) -> CGFloat {
         switch configuration.direction {
         /// 处理 .left 分支
-        case .left: return velocity.x
+        case .left:
+            return velocity.x
         /// 处理 .right 分支
-        case .right: return -velocity.x
+        case .right:
+            return -velocity.x
         /// 处理 .top 分支
-        case .top: return velocity.y
+        case .top:
+            return velocity.y
         /// 处理 .bottom 分支
-        case .bottom: return -velocity.y
+        case .bottom:
+            return -velocity.y
         }
     }
 
-    private func updateInteractiveTransition(_ gesture: UIPanGestureRecognizer,
-                                             intent: InteractionIntent) {
+    private func updateInteractiveTransition(
+        _ gesture: UIPanGestureRecognizer,
+        intent: InteractionIntent
+    ) {
         switch gesture.state {
         /// 处理 .began 分支
         case .began:
@@ -379,7 +452,8 @@ public final class JobsSideDrawerVC: UIViewController {
         /// 合并处理 .ended、.cancelled、.failed 分支
         case .ended, .cancelled, .failed:
             updateInteractionProgress(using: gesture)
-            finishInteraction(using: gesture, intent: intent)
+            finishInteraction(using: gesture,
+                              intent: intent)
         /// 未匹配已知分支时执行兜底处理
         default:
             break
@@ -392,8 +466,11 @@ public final class JobsSideDrawerVC: UIViewController {
 }
 
 extension JobsSideDrawerVC: UIGestureRecognizerDelegate {
+
     public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard let panGesture = gestureRecognizer as? UIPanGestureRecognizer else { return true }
+        guard let panGesture = gestureRecognizer as? UIPanGestureRecognizer else {
+            return true
+        }
         let intent: InteractionIntent = gestureRecognizer === openGesture ? .opening : .closing
         if intent == .opening,
            let shouldBeginOpeningGesture = configuration.shouldBeginOpeningGesture,
@@ -402,41 +479,55 @@ extension JobsSideDrawerVC: UIGestureRecognizerDelegate {
         }
         let velocity = panGesture.velocity(in: view)
         let primaryVelocity = openingVelocity(for: velocity)
-        guard isExpectedDirection(primaryVelocity, for: intent),
-              isPrimaryAxisDominant(for: velocity) else { return false }
+        guard isExpectedDirection(primaryVelocity,
+                                  for: intent),
+              isPrimaryAxisDominant(for: velocity) else {
+            return false
+        }
         if intent == .closing,
            let scrollView = touchedScrollView(for: panGesture),
-           scrollViewCanConsume(velocity: velocity, in: scrollView) {
+           scrollViewCanConsume(velocity: velocity,
+                                in: scrollView) {
             return false
-        };return true
+        }
+        return true
     }
 
-    public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
-                                  shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+    public func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
         guard gestureRecognizer === openGesture || gestureRecognizer === closeGesture,
               otherGestureRecognizer.view is UIScrollView,
-              let panGesture = gestureRecognizer as? UIPanGestureRecognizer else { return false }
+              let panGesture = gestureRecognizer as? UIPanGestureRecognizer else {
+            return false
+        }
         let intent: InteractionIntent = gestureRecognizer === openGesture ? .opening : .closing
         let velocity = panGesture.velocity(in: view)
-        return isExpectedDirection(openingVelocity(for: velocity), for: intent)
+        return isExpectedDirection(openingVelocity(for: velocity),
+                                   for: intent)
             && isPrimaryAxisDominant(for: velocity)
     }
 }
 
 private extension JobsSideDrawerVC {
+
     func normalizeConfiguration() {
-        configuration.presentedRatio = max(0.1, min(1, configuration.presentedRatio))
-        configuration.animationDuration = max(configuration.animationDuration, 0)
-        configuration.interactiveCompletionThreshold = max(
-            0.05,
-            min(0.95, configuration.interactiveCompletionThreshold)
-        )
-        configuration.interactiveVelocityThreshold = max(configuration.interactiveVelocityThreshold, 0)
-        configuration.interactiveProjectionTime = max(configuration.interactiveProjectionTime, 0)
-        configuration.interactiveAxisDominanceRatio = max(
-            0,
-            min(1, configuration.interactiveAxisDominanceRatio)
-        )
+        configuration.presentedRatio = max(0.1,
+                                           min(1,
+                                               configuration.presentedRatio))
+        configuration.animationDuration = max(configuration.animationDuration,
+                                              0)
+        configuration.interactiveCompletionThreshold = max(0.05,
+                                                           min(0.95,
+                                                               configuration.interactiveCompletionThreshold))
+        configuration.interactiveVelocityThreshold = max(configuration.interactiveVelocityThreshold,
+                                                         0)
+        configuration.interactiveProjectionTime = max(configuration.interactiveProjectionTime,
+                                                      0)
+        configuration.interactiveAxisDominanceRatio = max(0,
+                                                          min(1,
+                                                              configuration.interactiveAxisDominanceRatio))
     }
 
     func drawerFrames(in bounds: CGRect) -> (shown: CGRect, hidden: CGRect) {
@@ -448,27 +539,38 @@ private extension JobsSideDrawerVC {
         } else {
             shownFrame.size.height = distance
         }
-        if configuration.direction == .right { shownFrame.origin.x = bounds.width - distance }
-        if configuration.direction == .bottom { shownFrame.origin.y = bounds.height - distance }
+        if configuration.direction == .right {
+            shownFrame.origin.x = bounds.width - distance
+        }
+        if configuration.direction == .bottom {
+            shownFrame.origin.y = bounds.height - distance
+        }
         var hiddenFrame = shownFrame
         switch configuration.direction {
         /// 处理 .left 分支
-        case .left: hiddenFrame.origin.x = -distance
+        case .left:
+            hiddenFrame.origin.x = -distance
         /// 处理 .right 分支
-        case .right: hiddenFrame.origin.x = bounds.width
+        case .right:
+            hiddenFrame.origin.x = bounds.width
         /// 处理 .top 分支
-        case .top: hiddenFrame.origin.y = -distance
+        case .top:
+            hiddenFrame.origin.y = -distance
         /// 处理 .bottom 分支
-        case .bottom: hiddenFrame.origin.y = bounds.height
-        };return (shownFrame, hiddenFrame)
+        case .bottom:
+            hiddenFrame.origin.y = bounds.height
+        }
+        return (shownFrame, hiddenFrame)
     }
 
     func stopTransitionAtRenderedProgress() -> CGFloat {
         let progress = isAnimatingTransition ? renderedProgress() : currentProgress
         transitionGeneration += 1
-        [drawerContainerView, contentContainerView, dimControl].forEach {
-            $0.layer.removeAllAnimations()
-        }
+        [drawerContainerView,
+         contentContainerView,
+         dimControl].forEach {
+             $0.layer.removeAllAnimations()
+         }
         isAnimatingTransition = false
         layoutDrawer(progress: progress)
         return progress
@@ -495,36 +597,51 @@ private extension JobsSideDrawerVC {
             currentOrigin = presentationFrame.origin.y
         }
         let travel = shownOrigin - hiddenOrigin
-        guard abs(travel) > Self.progressEpsilon else { return currentProgress };return max(
-            0,
-            min(1, (currentOrigin - hiddenOrigin) / travel)
-        )
+        guard abs(travel) > Self.progressEpsilon else {
+            return currentProgress
+        }
+        return max(0,
+                   min(1,
+                       (currentOrigin - hiddenOrigin) / travel))
     }
 
     func finishTransition(open: Bool) {
         isAnimatingTransition = false
-        if !open { dimControl.byHidden(true) }
+        if !open {
+            dimControl.byHidden(true)
+        }
         updateGestureAvailability()
-        if !open { configuration.onDidClose?() }
+        if !open {
+            configuration.onDidClose?()
+        }
     }
 
-    func settlementDuration(from startProgress: CGFloat,
-                            to targetProgress: CGFloat,
-                            initialVelocity: CGFloat) -> TimeInterval {
+    func settlementDuration(
+        from startProgress: CGFloat,
+        to targetProgress: CGFloat,
+        initialVelocity: CGFloat
+    ) -> TimeInterval {
         let remainingProgress = abs(targetProgress - startProgress)
         let maximumDuration = configuration.animationDuration
-        let minimumDuration = min(Self.minimumSettlementDuration, maximumDuration)
-        var duration = max(minimumDuration, maximumDuration * TimeInterval(remainingProgress))
+        let minimumDuration = min(Self.minimumSettlementDuration,
+                                  maximumDuration)
+        var duration = max(minimumDuration,
+                           maximumDuration * TimeInterval(remainingProgress))
         let velocity = abs(initialVelocity)
         if velocity >= configuration.interactiveVelocityThreshold,
            velocity > 0 {
             let remainingPoints = remainingProgress * interactiveDistance()
             let velocityDuration = TimeInterval(remainingPoints / velocity) * 0.85
-            duration = min(duration, max(minimumDuration, velocityDuration))
+            duration = min(duration,
+                           max(minimumDuration,
+                               velocityDuration))
         }
         if UIAccessibility.isReduceMotionEnabled {
-            duration = min(duration, minimumDuration)
-        };return min(duration, maximumDuration)
+            duration = min(duration,
+                           minimumDuration)
+        }
+        return min(duration,
+                   maximumDuration)
     }
 
     private func beginInteraction(intent: InteractionIntent) {
@@ -544,15 +661,21 @@ private extension JobsSideDrawerVC {
     }
 
     func updateInteractionProgress(using gesture: UIPanGestureRecognizer) {
-        guard let startProgress = interactionStartProgress else { return }
+        guard let startProgress = interactionStartProgress else {
+            return
+        }
         let translation = openingTranslation(for: gesture.translation(in: view))
         let progress = startProgress + translation / interactiveDistance()
         layoutDrawer(progress: progress)
     }
 
-    private func finishInteraction(using gesture: UIPanGestureRecognizer,
-                                   intent: InteractionIntent) {
-        guard interactionIntent == intent else { return }
+    private func finishInteraction(
+        using gesture: UIPanGestureRecognizer,
+        intent: InteractionIntent
+    ) {
+        guard interactionIntent == intent else {
+            return
+        }
         let velocity = openingVelocity(for: gesture.velocity(in: view))
         let shouldOpen: Bool
         if gesture.state != .ended {
@@ -560,22 +683,20 @@ private extension JobsSideDrawerVC {
         } else if abs(velocity) >= configuration.interactiveVelocityThreshold {
             shouldOpen = velocity > 0
         } else {
-            let projectedProgress = max(
-                0,
-                min(
-                    1,
-                    currentProgress
-                        + velocity / interactiveDistance() * CGFloat(configuration.interactiveProjectionTime)
-                )
-            )
+            let projectedProgress = max(0,
+                                        min(1,
+                                            currentProgress
+                        + velocity / interactiveDistance() * CGFloat(configuration.interactiveProjectionTime)))
             switch intent {
             /// 处理 .opening 分支
             case .opening:
-                shouldOpen = max(currentProgress, projectedProgress)
+                shouldOpen = max(currentProgress,
+                                 projectedProgress)
                     >= configuration.interactiveCompletionThreshold
             /// 处理 .closing 分支
             case .closing:
-                shouldOpen = min(currentProgress, projectedProgress)
+                shouldOpen = min(currentProgress,
+                                 projectedProgress)
                     > 1 - configuration.interactiveCompletionThreshold
             }
         }
@@ -584,13 +705,17 @@ private extension JobsSideDrawerVC {
                   initialVelocity: velocity)
     }
 
-    private func isExpectedDirection(_ openingVelocity: CGFloat,
-                                     for intent: InteractionIntent) -> Bool {
+    private func isExpectedDirection(
+        _ openingVelocity: CGFloat,
+        for intent: InteractionIntent
+    ) -> Bool {
         switch intent {
         /// 处理 .opening 分支
-        case .opening: return openingVelocity > 0
+        case .opening:
+            return openingVelocity > 0
         /// 处理 .closing 分支
-        case .closing: return openingVelocity < 0
+        case .closing:
+            return openingVelocity < 0
         }
     }
 
@@ -603,16 +728,24 @@ private extension JobsSideDrawerVC {
 
     func touchedScrollView(for gesture: UIPanGestureRecognizer) -> UIScrollView? {
         let location = gesture.location(in: view)
-        var touchedView = view.hitTest(location, with: nil)
+        var touchedView = view.hitTest(location,
+                                       with: nil)
         while let currentView = touchedView {
-            if let scrollView = currentView as? UIScrollView { return scrollView }
+            if let scrollView = currentView as? UIScrollView {
+                return scrollView
+            }
             touchedView = currentView.superview
-        };return nil
+        }
+        return nil
     }
 
-    func scrollViewCanConsume(velocity: CGPoint,
-                              in scrollView: UIScrollView) -> Bool {
-        guard scrollView.isScrollEnabled else { return false }
+    func scrollViewCanConsume(
+        velocity: CGPoint,
+        in scrollView: UIScrollView
+    ) -> Bool {
+        guard scrollView.isScrollEnabled else {
+            return false
+        }
         let horizontal = configuration.direction == .left || configuration.direction == .right
         let axisVelocity = horizontal ? velocity.x : velocity.y
         let contentLength = horizontal ? scrollView.contentSize.width : scrollView.contentSize.height
@@ -626,28 +759,48 @@ private extension JobsSideDrawerVC {
             leadingInset = horizontal ? scrollView.contentInset.left : scrollView.contentInset.top
             trailingInset = horizontal ? scrollView.contentInset.right : scrollView.contentInset.bottom
         }
-        guard contentLength + leadingInset + trailingInset > boundsLength + 1 else { return false }
+        guard contentLength + leadingInset + trailingInset > boundsLength + 1 else {
+            return false
+        }
         let currentOffset = horizontal ? scrollView.contentOffset.x : scrollView.contentOffset.y
         let minimumOffset = -leadingInset
-        let maximumOffset = max(minimumOffset, contentLength - boundsLength + trailingInset)
-        if axisVelocity < 0 { return currentOffset < maximumOffset - 1 }
-        if axisVelocity > 0 { return currentOffset > minimumOffset + 1 };return false
+        let maximumOffset = max(minimumOffset,
+                                contentLength - boundsLength + trailingInset)
+        if axisVelocity < 0 {
+            return currentOffset < maximumOffset - 1
+        }
+        if axisVelocity > 0 {
+            return currentOffset > minimumOffset + 1
+        }
+        return false
     }
 }
 
 public extension UIViewController {
+
     var jobsSideDrawer: JobsSideDrawerVC? {
         var current: UIViewController? = self
         while let controller = current {
-            if let drawer = controller as? JobsSideDrawerVC { return drawer }
+            if let drawer = controller as? JobsSideDrawerVC {
+                return drawer
+            }
             current = controller.parent
-        };return nil
+        }
+        return nil
     }
 
-    func jobs_findMainNavFromAncestors(closeDrawer: Bool = true,
-                                       animated: Bool = true) -> UINavigationController? {
+    func jobs_findMainNavFromAncestors(
+        closeDrawer: Bool = true,
+        animated: Bool = true
+    ) -> UINavigationController? {
         if let drawer = jobsSideDrawer {
-            if closeDrawer { drawer.closeDrawer(animated: animated) };return drawer.children.compactMap { $0 as? UINavigationController }.last
-        };return navigationController
+            if closeDrawer {
+                drawer.closeDrawer(animated: animated)
+            }
+            return drawer.children.compactMap {
+                $0 as? UINavigationController
+            }.last
+        }
+        return navigationController
     }
 }

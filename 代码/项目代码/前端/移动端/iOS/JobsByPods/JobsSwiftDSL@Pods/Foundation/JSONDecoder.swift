@@ -8,6 +8,7 @@
 import Foundation
 
 public extension JSONDecoder {
+
     // MARK: - DateDecodingStrategy
     /// 统一入口：直接设置日期解码策略
     @discardableResult
@@ -97,11 +98,10 @@ public extension JSONDecoder {
         negativeInfinity: String = "-Infinity",
         nan: String = "NaN"
     ) -> Self {
-        nonConformingFloatDecodingStrategy = .convertFromString(
-            positiveInfinity: positiveInfinity,
-            negativeInfinity: negativeInfinity,
-            nan: nan
-        );return self
+        nonConformingFloatDecodingStrategy = .convertFromString(positiveInfinity: positiveInfinity,
+                                                                negativeInfinity: negativeInfinity,
+                                                                nan: nan)
+        return self
     }
     // MARK: - KeyDecodingStrategy
     /// 统一入口：设置 key 解码策略
@@ -134,11 +134,15 @@ public extension JSONDecoder {
     func byUserInfo(_ dict: [CodingUserInfoKey: any Sendable]) -> Self {
         dict.forEach { key, value in
             userInfo[key] = value
-        };return self
+        }
+        return self
     }
     /// 设置单个 userInfo
     @discardableResult
-    func byUserInfo(_ key: CodingUserInfoKey, _ value: any Sendable) -> Self {
+    func byUserInfo(
+        _ key: CodingUserInfoKey,
+        _ value: any Sendable
+    ) -> Self {
         userInfo[key] = value
         return self
     }
@@ -160,15 +164,13 @@ public extension JSONDecoder {
     /// 典型 REST JSON 预设：snake_case + ISO8601 日期
     @available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
     static func jobsRESTDecoder() -> JSONDecoder {
-        JSONDecoder()
-            .byKeyConvertFromSnakeCase()
+        JSONDecoder().byKeyConvertFromSnakeCase()
             .byDateISO8601()
     }
     /// JSON5 + 顶层字典（比如有些配置文件）
     @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
     static func jobsJSON5ConfigDecoder() -> JSONDecoder {
-        JSONDecoder()
-            .byAllowsJSON5(true)
+        JSONDecoder().byAllowsJSON5(true)
             .byAssumesTopLevelDictionary(true)
     }
 }

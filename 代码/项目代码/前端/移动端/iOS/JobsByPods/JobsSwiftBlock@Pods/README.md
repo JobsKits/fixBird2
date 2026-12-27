@@ -27,15 +27,78 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
-> 当前总行数：41（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：79（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+<!-- component-guide -->
+<span id="component-guide"></span>**类型化闭包与对象工厂**　[组件官网](https://jobskits.github.io/JobsSwiftBaseConfigDemo/JobsByPods/JobsSwiftBlock/) · [本地官网](./官网/index.html) · [AI 维护规约](./AGENTS.md)
+
+共享强类型回调与保留原类型的对象工厂。
+
+**适用环境**　`JobsSwiftBlock 0.1.0` · `iOS 12.0 及以上 · Swift 5.0`　[JobsSwiftBlock.podspec](./JobsSwiftBlock.podspec)
+
+最低系统按组件清单列出。宿主还需满足所选子模块及传递依赖的要求。
+
+**清单依赖**　[SnapKit](https://github.com/SnapKit/SnapKit)、[Kingfisher](https://github.com/onevcat/Kingfisher)、[Moya](https://github.com/Moya/Moya)。
+
+**接入示例**　在宿主 Podfile 的目标内声明本地路径，补齐本地依赖后运行 pod install，打开生成的工作空间。
+
+```ruby
+pod 'JobsSwiftBlock', :path => 'JobsByPods/JobsSwiftBlock@Pods'
+```
+
+**调用示例**　回调注册与调用须使用相同的名称和参数类型。捕获页面对象时注意引用周期。
+
+```swift
+import Foundation
+import JobsSwiftBlock
+
+let action: jobsByVoidBlock = {
+    print("已完成")
+}
+let owner = NSObject.jobsMake { object in
+    object.jobsBy("finished", action)
+}
+owner.jobsCall("finished")
+```
+
+**架构图**　[**Mermaid**](https://mermaid.js.org)
+
+```mermaid
+flowchart TD
+  H["iOS 宿主"] --> P["JobsSwiftBlock"]
+  P --> A["NSObject.jobsMake"]
+  A --> B["注册 jobsBy 回调"]
+  P -.-> D["SnapKit · Kingfisher 等"]
+```
+
+**关键流程图**
+
+```mermaid
+flowchart LR
+  A["具名闭包"] --> B["NSObject.jobsMake"] --> C["注册 jobsBy 回调"] --> D["按名称 jobsCall"]
+```
+
+**数据库与版本**　此接入流程不要求独立的业务数据库。业务数据的持久化和迁移策略由宿主决定。
+
+**工程评分 · 接入就绪度 95/100**　清单、入口、接入与说明共 70 分。可复核检查占 5 分，自动化通过率占 15 分，全过且无跳过再得 5 分，应用联验占 5 分。网页模拟不计分。 [验证记录](./官网/验证记录.json)
+
+| 维度 | 得分 / 满分 | 证据与扣分原因 |
+| --- | ---: | --- |
+| 发布信息 | 20 / 20 | JobsSwiftBlock.podspec 标明版本和适用环境。 |
+| 入口与授权 | 15 / 15 | JobsSwiftBlock.podspec 可查。LICENSE 可查。 |
+| 宿主接入 | 20 / 20 | JobsByPods/JobsSwiftBlock@Pods 已出现在宿主依赖清单。 |
+| 使用说明 | 15 / 15 | 提供安装、调用、边界说明和两张可编辑图。 |
+| 自动化验证 | 25 / 25 | 2026-12-26 · Apple Swift 6.4.4 · Swift 5 语言模式。语法解析 通过 5 份源码，失败 0，跳过 0。独立核验「类型化闭包与对象工厂」本地源码。 2026-12-26 · Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64。消费方独立 XCTest 通过 2 项，失败 0，跳过 0。带类型的回调可替换和移除，释放旧闭包捕获的对象时仍可再次访问回调存储。 |
+| 应用联验 | 0 / 5 |  **待验证宿主流程「注册 jobsBy 回调 → 按名称 jobsCall」。** |
+<!-- /component-guide -->
 
 `JobsSwiftBlock` 集中提供 [**Swift**](https://www.swift.org/) Block / closure 类型别名，并承接不能放在高层 UI Pod 的最低层创建 closure。
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、创建与依赖边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
-- `NSObject.jobsMake { object in ... }` 统一无参系统对象创建，原生 `init()` 只存在于该入口内部。
+- `NSObject.jobsMake(_:)` 统一无参系统对象创建，原生 `init()` 只存在于该入口内部。
 - `NSObject` 统一遵循 `JobsNSObjectMaking`，工厂在 `Self: NSObject` 的协议扩展中实现；配置参数和返回值都保留调用类型，调用方无需额外遵循协议或改变现有写法。
-- `JSONDecoder.make { decoder in ... }` / `JSONEncoder.make { encoder in ... }` 为不继承 `NSObject` 的 Foundation 类提供同语义入口。
+- `JSONDecoder.make(_:)` / `JSONEncoder.make(_:)` 为不继承 `NSObject` 的 Foundation 类提供同语义入口。
 - `JobsSwiftDSL` 通过桥接文件公开转出本 Pod；底层 Pod 可以直接依赖 `JobsSwiftBlock`，避免为了创建对象反向依赖 `JobsByUIKit`。
 
 创建完成后的属性、无参实例方法和单参实例方法不由本 Pod 承担，统一进入真实类型的 `JobsSwiftDSL.byXxx(...)`。

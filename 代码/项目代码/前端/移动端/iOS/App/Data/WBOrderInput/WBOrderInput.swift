@@ -8,6 +8,7 @@
 import Foundation
 
 struct WBOrderInput {
+
     var type = "mail"
     var customer = ""
     var customerId = ""

@@ -10,30 +10,38 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import SafariServices
 import WebKit
-import JobsSwiftDSL
+import SafariServices
+import JobsSwiftDSL  // 链式配置扩展
 
 extension BaseWebView: WKNavigationDelegate {
+
     @MainActor
-    public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+    public func webView(
+        _ webView: WKWebView,
+        didStartProvisionalNavigation navigation: WKNavigation!
+    ) {
         bridgePageGeneration &+= 1
         progressView.byHidden(false)
     }
 
     @MainActor
-    public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    public func webView(
+        _ webView: WKWebView,
+        didFinish navigation: WKNavigation!
+    ) {
         // 真实 UA 回传给前端
         webView.evaluateJavaScript("navigator.userAgent") { [weak self] v, _ in
             let ua = v as? String ?? ""
-            self?.emitEvent("nativeReady", payload: [
+            self?.emitEvent("nativeReady",
+                            payload: [
                 "ua": ua,
                 "title": webView.title ?? ""
             ])
         }
         // 如果外部在当前视图上装了 NavBar 且未自定义标题，则默认绑定 webView.title
-        if let nb = self.jobsNavBar, nb.titleProvider == nil {
+        if let nb = self.jobsNavBar,
+           nb.titleProvider == nil {
             nb.bind(webView: webView)
             nb.refresh()
         }
@@ -45,9 +53,11 @@ extension BaseWebView: WKNavigationDelegate {
     }
 
     @MainActor
-    public func webView(_ webView: WKWebView,
-                        decidePolicyFor action: WKNavigationAction,
-                        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+    public func webView(
+        _ webView: WKWebView,
+        decidePolicyFor action: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
         guard let url = action.request.url else {
             decisionHandler(.cancel)
             return
@@ -55,16 +65,24 @@ extension BaseWebView: WKNavigationDelegate {
         let scheme = (url.scheme ?? "").lowercased()
         let isMain = (action.targetFrame?.isMainFrame == true)
         // 0) 外部 scheme（weixin:// 等）
-        let standardSchemes: Set<String> = ["http", "https", "file", "about", "data", "javascript"]
+        let standardSchemes: Set<String> = ["http",
+                                            "https",
+                                            "file",
+                                            "about",
+                                            "data",
+                                            "javascript"]
         if !standardSchemes.contains(scheme) || externalSchemes.contains(scheme) {
             if UIApplication.shared.canOpenURL(url) {
-                UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                UIApplication.shared.open(url,
+                                          options: [:],
+                                          completionHandler: nil)
             }
             decisionHandler(.cancel)
             return
         }
         if !allowedHosts.isEmpty {
-            if let h = url.host?.lowercased(), !allowedHosts.contains(h) {
+            if let h = url.host?.lowercased(),
+               !allowedHosts.contains(h) {
                 decisionHandler(.cancel)
                 return
             }
@@ -78,13 +96,17 @@ extension BaseWebView: WKNavigationDelegate {
             return
         }
         // 1) Safari 兜底（通用规则）
-        if isMain, let rule = safariFallbackRule, rule(url) {
+        if isMain,
+           let rule = safariFallbackRule,
+           rule(url) {
             decisionHandler(.cancel)
             presentSafari(with: url)
             return
         }
         // 2) 主文档：可选 URL 重写
-        if isMain, let newURL = urlRewriter?(url), newURL != url {
+        if isMain,
+           let newURL = urlRewriter?(url),
+           newURL != url {
             let now = Date()
             if now.timeIntervalSince(lastRewriteAt) > rewriteBurstWindow {
                 rewriteCount = 0
@@ -114,7 +136,9 @@ extension BaseWebView: WKNavigationDelegate {
             if openBlankInPlace {
                 webView.load(makeNoCache(action.request))
             } else {
-                UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                UIApplication.shared.open(url,
+                                          options: [:],
+                                          completionHandler: nil)
             }
             decisionHandler(.cancel)
             return
@@ -125,22 +149,27 @@ extension BaseWebView: WKNavigationDelegate {
 
     @available(iOS 14.5, *)
     @MainActor
-    public func webView(_ webView: WKWebView,
-                        navigationResponse: WKNavigationResponse,
-                        didBecome download: WKDownload) {
+    public func webView(
+        _ webView: WKWebView,
+        navigationResponse: WKNavigationResponse,
+        didBecome download: WKDownload
+    ) {
         download.delegate = self
     }
 
     @MainActor
-    public func webView(_ webView: WKWebView,
-                        didFailProvisionalNavigation navigation: WKNavigation!,
-                        withError error: Error) {
+    public func webView(
+        _ webView: WKWebView,
+        didFailProvisionalNavigation navigation: WKNavigation!,
+        withError error: Error
+    ) {
         let ns = error as NSError
         print("⛔️ Provisional fail: \(ns.domain) [\(ns.code)] \(ns.localizedDescription)")
     }
 }
 // MARK: - Safari
 private extension BaseWebView {
+
     @MainActor
     func presentSafari(with url: URL) {
         SFSafariViewController(url: url)

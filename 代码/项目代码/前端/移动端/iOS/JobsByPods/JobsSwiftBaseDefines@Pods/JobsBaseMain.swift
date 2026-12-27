@@ -10,8 +10,7 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftBlock
+import JobsSwiftBlock  // 闭包类型封装
 
 // MARK: - 文件设计总览
 /**
@@ -165,16 +164,23 @@ public func onMainAsync(
 @inline(__always)
 public func onMainAsync<Object: AnyObject>(
     _ object: Object?,
-    _ block: @MainActor @escaping (Object) -> Void) {
-    guard let object else { return }
+    _ block: @MainActor @escaping (Object) -> Void
+) {
+    guard let object else {
+        return
+    }
     if #available(iOS 13.0, tvOS 13.0, macOS 10.15, *) {
         Task { @MainActor [weak object] in
-            guard let object else { return }
+            guard let object else {
+                return
+            }
             block(object)
         }
     } else {
         DispatchQueue.main.async { [weak object] in
-            guard let object else { return }
+            guard let object else {
+                return
+            }
             block(object)
         }
     }
@@ -188,10 +194,15 @@ public func onMainAsync<Object: AnyObject>(
 @inline(__always)
 public func onMainAsync<Object: AnyObject>(
     _ object: Object?,
-    _ block: @MainActor @escaping (Object) async -> Void) {
-    guard let object else { return }
+    _ block: @MainActor @escaping (Object) async -> Void
+) {
+    guard let object else {
+        return
+    }
     Task { @MainActor [weak object] in
-        guard let object else { return }
+        guard let object else {
+            return
+        }
         await block(object)
     }
 }
@@ -211,10 +222,15 @@ public func onMainAsync(
 @inline(__always)
 public func onMainAsync<Object: AnyObject>(
     _ object: Object?,
-    _ block: @escaping (Object) -> Void) {
-    guard let object else { return }
+    _ block: @escaping (Object) -> Void
+) {
+    guard let object else {
+        return
+    }
     DispatchQueue.main.async { [weak object] in
-        guard let object else { return }
+        guard let object else {
+            return
+        }
         block(object)
     }
 }
@@ -263,13 +279,18 @@ public func onMainImmediateOrAsync(
 @inline(__always)
 public func onMainImmediateOrAsync<Object: AnyObject>(
     _ object: Object?,
-    _ block: @escaping (Object) -> Void) {
-    guard let object else { return }
+    _ block: @escaping (Object) -> Void
+) {
+    guard let object else {
+        return
+    }
     if Thread.isMainThread {
         block(object)
     } else {
         DispatchQueue.main.async { [weak object] in
-            guard let object else { return }
+            guard let object else {
+                return
+            }
             block(object)
         }
     }
@@ -302,15 +323,22 @@ public func onMainImmediateOrAsyncWeak(
 @inline(__always)
 public func onMainImmediateOrAsyncWeak<Object: AnyObject>(
     _ object: Object?,
-    _ block: @escaping (Object) -> Void) {
-    guard object != nil else { return }
+    _ block: @escaping (Object) -> Void
+) {
+    guard object != nil else {
+        return
+    }
     if Thread.isMainThread {
         weak var weakObject = object
-        guard let object = weakObject else { return }
+        guard let object = weakObject else {
+            return
+        }
         block(object)
     } else {
         DispatchQueue.main.async { [weak object] in
-            guard let object else { return }
+            guard let object else {
+                return
+            }
             block(object)
         }
     }
@@ -406,9 +434,15 @@ public func onMainTask(
 @inline(__always)
 public func onMainTask<Object: AnyObject>(
     _ object: Object?,
-    _ block: @MainActor @escaping (Object) async -> Void) -> Task<Void, Never>? {
-    guard let object else { return nil };return Task { @MainActor [weak object] in
-        guard let object else { return }
+    _ block: @MainActor @escaping (Object) async -> Void
+) -> Task<Void, Never>? {
+    guard let object else {
+        return nil
+    }
+    return Task { @MainActor [weak object] in
+        guard let object else {
+            return
+        }
         await block(object)
     }
 }
@@ -436,7 +470,8 @@ public func onMainTask(
     } else {
         DispatchQueue.main.async {
             block()
-        };return nil
+        }
+        return nil
     }
 }
 /// object 版本：在主线程 / MainActor 上启动一个“无需 await 的任务”。
@@ -452,18 +487,26 @@ public func onMainTask(
 @inline(__always)
 public func onMainTask<Object: AnyObject>(
     _ object: Object?,
-    _ block: @MainActor @escaping (Object) -> Void) -> Task<Void, Never>? {
-    guard let object else { return nil }
+    _ block: @MainActor @escaping (Object) -> Void
+) -> Task<Void, Never>? {
+    guard let object else {
+        return nil
+    }
     if #available(iOS 13.0, tvOS 13.0, macOS 10.15, *) {
         return Task { @MainActor [weak object] in
-            guard let object else { return }
+            guard let object else {
+                return
+            }
             block(object)
         }
     } else {
         DispatchQueue.main.async { [weak object] in
-            guard let object else { return }
+            guard let object else {
+                return
+            }
             block(object)
-        };return nil
+        }
+        return nil
     }
 }
 #endif
@@ -486,7 +529,8 @@ public func onMainTask<Object: AnyObject>(
 @inline(__always)
 public func observeOnMain<S: AsyncSequence>(
     _ sequence: S,
-    _ handler: @MainActor @escaping (S.Element) -> Void) -> Task<Void, Never> {
+    _ handler: @MainActor @escaping (S.Element) -> Void
+) -> Task<Void, Never> {
     Task { @MainActor in
         do {
             for try await value in sequence {
@@ -522,12 +566,19 @@ public func observeOnMain<S: AsyncSequence>(
 public func observeOnMain<Object: AnyObject, S: AsyncSequence>(
     _ object: Object?,
     sequence: S,
-    _ handler: @MainActor @escaping (Object, S.Element) -> Void) -> Task<Void, Never>? {
-    guard object != nil else { return nil };return Task { @MainActor [weak object] in
+    _ handler: @MainActor @escaping (Object, S.Element) -> Void
+) -> Task<Void, Never>? {
+    guard object != nil else {
+        return nil
+    }
+    return Task { @MainActor [weak object] in
         do {
             for try await value in sequence {
-                guard let object else { return }
-                handler(object, value)
+                guard let object else {
+                    return
+                }
+                handler(object,
+                        value)
             }
         } catch {
             // 保持 Never 失败语义：吞掉 sequence 抛出的错误
@@ -552,7 +603,8 @@ public func observeOnMain<Object: AnyObject, S: AsyncSequence>(
 @inline(__always)
 public func observeOnMainThrowing<S: AsyncSequence>(
     _ sequence: S,
-    _ handler: @MainActor @escaping (S.Element) throws -> Void) -> Task<Void, Error> {
+    _ handler: @MainActor @escaping (S.Element) throws -> Void
+) -> Task<Void, Error> {
     Task { @MainActor in
         for try await value in sequence {
             try handler(value)
@@ -572,11 +624,18 @@ public func observeOnMainThrowing<S: AsyncSequence>(
 public func observeOnMainThrowing<Object: AnyObject, S: AsyncSequence>(
     _ object: Object?,
     sequence: S,
-    _ handler: @MainActor @escaping (Object, S.Element) throws -> Void) -> Task<Void, Error>? {
-    guard object != nil else { return nil };return Task { @MainActor [weak object] in
+    _ handler: @MainActor @escaping (Object, S.Element) throws -> Void
+) -> Task<Void, Error>? {
+    guard object != nil else {
+        return nil
+    }
+    return Task { @MainActor [weak object] in
         for try await value in sequence {
-            guard let object else { return }
-            try handler(object, value)
+            guard let object else {
+                return
+            }
+            try handler(object,
+                        value)
         }
     }
 }

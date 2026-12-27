@@ -24,7 +24,67 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
 
-> 当前总行数：59（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：94（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+<!-- component-guide -->
+<span id="component-guide"></span>**UIKit 控件扩展**　[组件官网](https://jobskits.github.io/JobsSwiftBaseConfigDemo/JobsByPods/JobsByUIKit/) · [本地官网](./官网/index.html) · [AI 维护规约](./AGENTS.md)
+
+为列表配置空数据时显示的占位内容，也可绑定按钮事件和自定义布局。
+
+**适用环境**　`JobsByUIKit 0.0.1` · `iOS 12.0 及以上 · Swift 5.0`　[JobsByUIKit.podspec](./JobsByUIKit.podspec)
+
+最低系统按组件清单列出。宿主还需满足所选子模块及传递依赖的要求。
+
+**清单依赖**　[Kingfisher](https://github.com/onevcat/Kingfisher)、[GKNavigationBarSwift](https://github.com/QuintGao/GKNavigationBarSwift)、[SnapKit](https://github.com/SnapKit/SnapKit)、[SVGKit](https://github.com/SVGKit/SVGKit)、[ESPullToRefresh](https://github.com/eggswift/pull-to-refresh)、[RxSwift](https://github.com/ReactiveX/RxSwift)、[RxCocoa](https://github.com/ReactiveX/RxSwift)、[RxRelay](https://github.com/ReactiveX/RxSwift)、[NSObject+Rx](https://github.com/RxSwiftCommunity/NSObject-Rx)、[SkeletonView](https://github.com/Juanpe/SkeletonView)、[lottie-ios](https://github.com/airbnb/lottie-ios)、[Jobsl10n](../Jobsl10n@Pods/官网/index.html)、[JobsScale](../JobsScale@Pods/官网/index.html)、[JobsNavBar](../JobsNavBar@Pods/官网/index.html)、[JobsTextTools](../JobsTextTools@Pods/官网/index.html)、[JobsSwiftTimer](../JobsSwiftTimer@Pods/官网/index.html)、[JobsSwiftBlock](../JobsSwiftBlock@Pods/官网/index.html)、[JobsImageTools](../JobsImageTools@Pods/官网/index.html)、[JobsByQuartzCore](../JobsByQuartzCore@Pods/官网/index.html)、[JobsSwiftBaseDefines](../JobsSwiftBaseDefines@Pods/官网/index.html)、[JobsViewPush](../JobsViewPush@Pods/官网/index.html)、[JobsSwiftDSL](../JobsSwiftDSL@Pods/官网/index.html)、[JobsGetWindow](../JobsGetWindow@Pods/官网/index.html)。
+
+**接入示例**　在宿主 Podfile 的目标内声明本地路径，补齐本地依赖后运行 pod install，打开生成的工作空间。
+
+```ruby
+pod 'JobsByUIKit', :path => 'JobsByPods/JobsByUIKit@Pods'
+```
+
+**调用示例**　tableView 为 UITableView，emptyView 为已创建的占位视图。数据变更后重新判断空态，提供视图的闭包应避免强持有列表。
+
+```swift
+import UIKit
+import JobsByUIKit
+
+tableView.byEmptyViewProvider {
+    emptyView
+}
+    .byReloadEmptyViewAuto(animated: false)
+```
+
+**架构图**　[**Mermaid**](https://mermaid.js.org)
+
+```mermaid
+flowchart TD
+  H["iOS 宿主"] --> P["JobsByUIKit"]
+  P --> A["byEmptyViewProvider"]
+  A --> B["检查行数与分组"]
+  P -.-> D["Kingfisher · GKNavigationBarSwift 等"]
+```
+
+**关键流程图**
+
+```mermaid
+flowchart LR
+  A["列表重载"] --> B["byEmptyViewProvider"] --> C["检查行数与分组"] --> D["刷新空态视图"]
+```
+
+**数据库与版本**　UserDefaults 保存刷新时间和过期间隔，远程图片缓存交由所选的 SDWebImage 或 Kingfisher 管理，不独立建业务库。
+
+**工程评分 · 接入就绪度 95/100**　清单、入口、接入与说明共 70 分。可复核检查占 5 分，自动化通过率占 15 分，全过且无跳过再得 5 分，应用联验占 5 分。网页模拟不计分。 [验证记录](./官网/验证记录.json)
+
+| 维度 | 得分 / 满分 | 证据与扣分原因 |
+| --- | ---: | --- |
+| 发布信息 | 20 / 20 | JobsByUIKit.podspec 标明版本和适用环境。 |
+| 入口与授权 | 15 / 15 | JobsByUIKit.podspec 可查。LICENSE 可查。 |
+| 宿主接入 | 20 / 20 | JobsByPods/JobsByUIKit@Pods 已出现在宿主依赖清单。 |
+| 使用说明 | 15 / 15 | 提供安装、调用、边界说明和两张可编辑图。 |
+| 自动化验证 | 25 / 25 | 2026-12-26 · Apple Swift 6.4.4 · Swift 5 语言模式。语法解析 通过 163 份源码，失败 0，跳过 0。独立核验「UIKit 控件扩展」本地源码。通知扩展有 10 处 queue 参数名重复警告。 2026-12-26 · Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64。消费方独立 XCTest 通过 2 项，失败 0，跳过 0。创建图片时拒绝零尺寸和负宽度，方形裁剪遵守指定的像素上限。 |
+| 应用联验 | 0 / 5 |  **待验证宿主流程「检查行数与分组 → 刷新空态视图」。** |
+<!-- /component-guide -->
 
 > 中文架构入口：[架构脉络与关键设计](#jobs-architecture)。
 
@@ -43,7 +103,7 @@
 - `UITableViewCell.byListConfig(_:)` 负责把 `UIListContentConfiguration` 收回 Cell 主链；其文本排版可继续使用 `byTextLineBreakMode(_:)` / `bySecondaryLineBreakMode(_:)` 等值类型 DSL。
 - `UIBezierPath` 创建统一使用 `make()` / `make(rect:)` / `make(ovalIn:)` / `make(roundedRect:cornerRadius:)` / `make(arcCenter:...)`。
 - `UIAction` / `UIMenu` 创建统一使用 `make(...)`；`UIBarButtonItem` 的标题、图片、系统项和自定义视图均使用对应 `make(...)` 工厂。
-- 空 `UIImage` 使用 `UIImage.make { image in ... }`，调用侧不直接写 `UIImage()`；`DateFormatter.make { ... }` 和 `NSUserActivity.make(activityType:configure:)` 分别承接无参格式器与带参 Activity 创建。
+- 空 `UIImage` 使用 `UIImage.make(_:)`，调用侧不直接写 `UIImage()`；`DateFormatter.make(_:)` 和 `NSUserActivity.make(activityType:configure:)` 分别承接无参格式器与带参 Activity 创建。
 - 明确 Bundle 的本地图片使用 `UIImage.make(named:in:compatibleWith:configure:)`；返回 `UIImage?`，资源不存在时保留 `nil`，不强制替换成未知占位图。
 - SDWebImage / Kingfisher 的按钮图片回调会避开 `UIButton.Configuration` 内部视图替换期间的过渡动画，不在回调中强制布局；前景 shimmer 直接作用于当前 `imageView.layer`，不再向 `UIButton` 插入 overlay 或启用 UIButton overlay 的 `layoutSubviews` swizzle。
 - `UIViewController.jobsSetupGKNav(...)` 在写入标题和左右按钮后，会强制显示并置顶 GK 导航栏、恢复真实透明度，同时隐藏系统导航栏，避免导航容器残留状态导致 Demo 子页面无导航栏。

@@ -29,7 +29,9 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-> 当前总行数：157（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：158（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+<span id="component-sites"></span>**[组件官网目录](./JobsByPods/README.md)**　20 个本地组件可按名称查看环境要求、接入示例、架构图、关键流程和百分制评分。
 
 本目录为 [**iOS**](https://developer.apple.com/ios/) 原生客户端，使用 [**Swift**](https://www.swift.org/) 和 [**UIKit**](https://developer.apple.com/documentation/uikit) 编写，连接现有 `/api/v38` 服务。主入口是 `RepairWorkbench.xcworkspace`，最低系统版本为 iOS 15.0。工程架构、源码导航、依赖清单与验证方法在本文统一维护，各端验收状态统一见 [测试与验收](../../../../../测试/测试与分级验收/测试与分级验收.md)。
 

@@ -6,14 +6,15 @@
 //
 
 import Foundation
-
 #if canImport(RepairWorkbench)
-    @testable import RepairWorkbench
+    @testable import RepairWorkbench  // 维修工作台测试入口
 #endif
 
 @MainActor
 final class WBStubTransport: WBTransport {
+
     struct Pending {
+
         let request: WBRequest
         let completion: (Result<WBJSON, WBError>) -> Void
     }
@@ -21,13 +22,21 @@ final class WBStubTransport: WBTransport {
     var requests: [WBRequest] = []
     var pending: [Pending] = []
 
-    func send(_ request: WBRequest, completion: @escaping (Result<WBJSON, WBError>) -> Void) {
+    func send(
+        _ request: WBRequest,
+        completion: @escaping (Result<WBJSON, WBError>) -> Void
+    ) {
         requests.append(request)
-        pending.append(Pending(request: request, completion: completion))
+        pending.append(Pending(request: request,
+                               completion: completion))
     }
 
     @discardableResult
-    func reply(_ path: String, _ result: Result<WBJSON, WBError>, last: Bool = false) throws -> WBRequest {
+    func reply(
+        _ path: String,
+        _ result: Result<WBJSON, WBError>,
+        last: Bool = false
+    ) throws -> WBRequest {
         let index =
             last
             ? pending.lastIndex(where: {

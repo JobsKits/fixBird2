@@ -7,7 +7,9 @@
 
 import Foundation
 
-struct WBSettings: Equatable, Sendable {
+struct WBSettings: Equatable,
+                   Sendable {
+
     var companyAddress = "合成演示地址：上海市示范路38号"
     var companyReceiver = "合成收件人"
     var companyPhone = "000-00000000"

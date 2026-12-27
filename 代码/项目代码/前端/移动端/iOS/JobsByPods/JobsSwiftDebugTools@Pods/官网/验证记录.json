@@ -1,0 +1,38 @@
+{
+  "package": "JobsSwiftDebugTools@Pods",
+  "hostTests": [
+    "Podfile",
+    "Podfile.deps",
+    "Podfile.lock",
+    "JobsByPods/官网/验证/复验消费方.rb",
+    "JobsByPods/官网/验证/用例/JobsSwiftDebugTools/JobsDebugToolsStabilityTests.swift.txt"
+  ],
+  "digest": "db6f0816a631b3963daf280871bbeecfc01cbe9147aba01ea3f0214da4fc4c61",
+  "runs": [
+    {
+      "date": "2026-12-26",
+      "environment": "Apple Swift 6.4.4 · Swift 5 语言模式",
+      "kind": "语法解析",
+      "scope": "独立核验「页面释放观察」本地源码。",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "root": "组件目录",
+      "command": "xcrun swiftc -frontend -parse -swift-version 5 'JobsDebugLog.swift' 'UIViewController+DebugDeallocSwizzle.swift'"
+    },
+    {
+      "date": "2026-12-26",
+      "environment": "Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64",
+      "kind": "消费方独立 XCTest",
+      "scope": "销毁提示未设置时默认开启。开关切换会更新持久偏好，读取结果与保存值一致。",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        "JobsDebugToolsStabilityTests/testDeinitTipPreferenceUsesDefaultAndPersistsChanges()"
+      ],
+      "root": "啄木鸟维修平台 iOS 工程根目录",
+      "command": "ruby JobsByPods/官网/验证/复验消费方.rb \"$SIMULATOR_UDID\""
+    }
+  ]
+}

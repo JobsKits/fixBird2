@@ -7,7 +7,9 @@
 
 import Foundation
 
-struct WBRecord: Equatable, Sendable {
+struct WBRecord: Equatable,
+                 Sendable {
+
     let raw: [String: WBJSON]
 
     var id: String {

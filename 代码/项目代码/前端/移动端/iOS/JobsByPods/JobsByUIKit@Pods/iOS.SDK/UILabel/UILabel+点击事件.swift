@@ -10,10 +10,10 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftDSL
+import JobsSwiftDSL  // 链式配置扩展
 
 extension UILabel {
+
     /// 点语法：给 UILabel 加点击事件，返回自己
     @discardableResult
     public func onTap(
@@ -25,11 +25,12 @@ extension UILabel {
         _ handler: @escaping (UILabel) -> Void
     ) -> Self {
         isUserInteractionEnabled = true     // UIImageView 默认是 false，必须开
-        let tapGR = UITapGestureRecognizer
-            .byConfig { [weak self] gr in
-                guard let self = self else { return }
-                handler(self)               // 对外只暴露 UIImageView
+        let tapGR = UITapGestureRecognizer.byConfig { [weak self] gr in
+            guard let self = self else {
+                return
             }
+            handler(self)               // 对外只暴露 UIImageView
+        }
             .byTaps(taps)
             .byTouches(touches)
             .byCancelsTouchesInView(cancelsTouchesInView)
@@ -50,12 +51,14 @@ extension UILabel {
         _ handler: @escaping (UILabel, UILongPressGestureRecognizer) -> Void
     ) -> Self {
         isUserInteractionEnabled = true
-        self.jobs_addGesture(UILongPressGestureRecognizer
-            .byConfig { [weak self] gr in
-                guard let self = self,
-                      let lp = gr as? UILongPressGestureRecognizer else { return }
-                handler(self, lp)           // 对外只暴露 UILabel + LongPress
+        self.jobs_addGesture(UILongPressGestureRecognizer.byConfig { [weak self] gr in
+            guard let self = self,
+                  let lp = gr as? UILongPressGestureRecognizer else {
+                return
             }
+            handler(self,
+                    lp)           // 对外只暴露 UILabel + LongPress
+        }
             .byMinDuration(minDuration)
             .byMovement(movement)
             .byTouches(touches)

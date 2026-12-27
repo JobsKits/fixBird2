@@ -10,10 +10,10 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftBlock
+import JobsSwiftBlock  // 闭包类型封装
 
 public final class _JobsClosureWrapper: NSObject {
+
     private let closure: jobsByVoidBlock
 
     init(_ closure: @escaping jobsByVoidBlock) {

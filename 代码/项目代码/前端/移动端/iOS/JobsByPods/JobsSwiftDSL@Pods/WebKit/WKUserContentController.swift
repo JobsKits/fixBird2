@@ -10,11 +10,11 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
 import WebKit
 
 @MainActor
 extension WKUserContentController {
+
     // MARK: - UserScripts
     @discardableResult
     public func byAddUserScript(_ script: WKUserScript) -> Self {
@@ -34,11 +34,9 @@ extension WKUserContentController {
         injectionTime: WKUserScriptInjectionTime = .atDocumentEnd,
         forMainFrameOnly: Bool = false
     ) -> Self {
-        let s = WKUserScript(
-            source: source,
-            injectionTime: injectionTime,
-            forMainFrameOnly: forMainFrameOnly
-        )
+        let s = WKUserScript(source: source,
+                             injectionTime: injectionTime,
+                             forMainFrameOnly: forMainFrameOnly)
         addUserScript(s)
         return self
     }
@@ -51,12 +49,10 @@ extension WKUserContentController {
         forMainFrameOnly: Bool = false,
         in world: WKContentWorld
     ) -> Self {
-        let s = WKUserScript(
-            source: source,
-            injectionTime: injectionTime,
-            forMainFrameOnly: forMainFrameOnly,
-            in: world
-        )
+        let s = WKUserScript(source: source,
+                             injectionTime: injectionTime,
+                             forMainFrameOnly: forMainFrameOnly,
+                             in: world)
         addUserScript(s)
         return self
     }
@@ -74,7 +70,11 @@ extension WKUserContentController {
         name: String
     ) -> Self {
         removeScriptMessageHandler(forName: name)
-        if let handler { add(handler, name: name) };return self
+        if let handler {
+            add(handler,
+                name: name)
+        }
+        return self
     }
     /// iOS 14+ 重载：带 contentWorld
     @available(iOS 14.0, *)
@@ -84,8 +84,14 @@ extension WKUserContentController {
         name: String,
         in world: WKContentWorld
     ) -> Self {
-        removeScriptMessageHandler(forName: name, contentWorld: world)
-        if let handler { add(handler, contentWorld: world, name: name) };return self
+        removeScriptMessageHandler(forName: name,
+                                   contentWorld: world)
+        if let handler {
+            add(handler,
+                contentWorld: world,
+                name: name)
+        }
+        return self
     }
     /// 基础版：直接添加（不先移除）
     @discardableResult
@@ -93,7 +99,8 @@ extension WKUserContentController {
         _ handler: any WKScriptMessageHandler,
         name: String
     ) -> Self {
-        add(handler, name: name)
+        add(handler,
+            name: name)
         return self
     }
     /// iOS 14+ 重载：直接添加到指定 world
@@ -104,7 +111,9 @@ extension WKUserContentController {
         name: String,
         in world: WKContentWorld
     ) -> Self {
-        add(handler, contentWorld: world, name: name)
+        add(handler,
+            contentWorld: world,
+            name: name)
         return self
     }
     /// 基础版：移除指定名称
@@ -122,7 +131,8 @@ extension WKUserContentController {
         named name: String,
         in world: WKContentWorld
     ) -> Self {
-        removeScriptMessageHandler(forName: name, contentWorld: world)
+        removeScriptMessageHandler(forName: name,
+                                   contentWorld: world)
         return self
     }
     // MARK: - Message Handlers (with-reply)  —— 这两组本就 14+，签名里可以安全使用 WKContentWorld
@@ -134,8 +144,14 @@ extension WKUserContentController {
         in world: WKContentWorld? = nil
     ) -> Self {
         let w = world ?? .page
-        removeScriptMessageHandler(forName: name, contentWorld: w)
-        if let h = handler { addScriptMessageHandler(h, contentWorld: w, name: name) };return self
+        removeScriptMessageHandler(forName: name,
+                                   contentWorld: w)
+        if let h = handler {
+            addScriptMessageHandler(h,
+                                    contentWorld: w,
+                                    name: name)
+        }
+        return self
     }
 
     @available(iOS 14.0, *)
@@ -145,7 +161,9 @@ extension WKUserContentController {
         name: String,
         in world: WKContentWorld? = nil
     ) -> Self {
-        addScriptMessageHandler(handler, contentWorld: (world ?? .page), name: name)
+        addScriptMessageHandler(handler,
+                                contentWorld: (world ?? .page),
+                                name: name)
         return self
     }
     // MARK: - Bulk remove

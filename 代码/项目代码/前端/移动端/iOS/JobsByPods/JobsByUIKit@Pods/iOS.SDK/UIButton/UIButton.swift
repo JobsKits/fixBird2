@@ -10,7 +10,6 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
 import ObjectiveC
 
 //  说明（本版仅“计时器”相关做了统一改造，UI 链式等其余原样保留）：
@@ -33,38 +32,44 @@ private var _jobsBGURLKey:   UInt8 = 0   // URL?
 private var _jobsBGStateKey: UInt8 = 0   // UIControl.State.RawValue
 private var _jobsIsCloneKey: UInt8 = 0   // Bool
 public extension UIButton {
+
     /// 最近一次设置“背景图”的 URL（供克隆或复用）
     var jobs_bgURL: URL? {
-        get { objc_getAssociatedObject(self, &_jobsBGURLKey) as? URL }
+        get {
+            objc_getAssociatedObject(self,
+                                     &_jobsBGURLKey) as? URL
+        }
         set {
-            objc_setAssociatedObject(
-                self,
-                &_jobsBGURLKey,
-                newValue,
-                .OBJC_ASSOCIATION_RETAIN_NONATOMIC
-            )
+            objc_setAssociatedObject(self,
+                                     &_jobsBGURLKey,
+                                     newValue,
+                                     .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         }
     }
     /// 最近一次设置背景图时使用的 state
     var jobs_bgState: UIControl.State {
-        get { UIControl.State(rawValue: (objc_getAssociatedObject(self, &_jobsBGStateKey) as? UInt) ?? UIControl.State.normal.rawValue) }
+        get {
+            UIControl.State(rawValue: (objc_getAssociatedObject(self,
+                                                                &_jobsBGStateKey) as? UInt) ?? UIControl.State.normal.rawValue)
+        }
         set {
-            objc_setAssociatedObject(
-                self,
-                &_jobsBGStateKey,
-                newValue.rawValue,
-                .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            objc_setAssociatedObject(self,
+                                     &_jobsBGStateKey,
+                                     newValue.rawValue,
+                                     .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         }
     }
     /// 是否“克隆按钮”：克隆时禁用过渡动画、优先现成位图/缓存
     var jobs_isClone: Bool {
-        get { (objc_getAssociatedObject(self, &_jobsIsCloneKey) as? Bool) ?? false }
+        get {
+            (objc_getAssociatedObject(self,
+                                      &_jobsIsCloneKey) as? Bool) ?? false
+        }
         set {
-            objc_setAssociatedObject(
-                self,
-                &_jobsIsCloneKey,
-                newValue,
-                .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            objc_setAssociatedObject(self,
+                                     &_jobsIsCloneKey,
+                                     newValue,
+                                     .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         }
     }
 }

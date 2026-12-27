@@ -6,15 +6,18 @@
 //
 
 import UIKit
-import SnapKit
-import JobsByUIKit
-import JobsSwiftDSL
-import JobsSwiftBaseDefines
+import SnapKit               // 自动布局约束
+import JobsByUIKit           // UIKit 控件与配置封装
+import JobsSwiftDSL          // 链式配置扩展
+import JobsSwiftBaseDefines  // 基础常量与系统工具
 
 final class WBPageView: UIScrollView {
+
     private(set) var rows: [UIView] = []
     private lazy var content = WBUI.stack()
-    lazy var message = WBUI.label("", size: 13, secondary: true)
+    lazy var message = WBUI.label("",
+                                  size: 13,
+                                  secondary: true)
 
     init() {
         super.init(frame: .zero)

@@ -10,15 +10,16 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsByUIKit
-import JobsSwiftDSL
-import JobsSwiftBaseDefines
-import SnapKit
+import SnapKit               // 自动布局约束
+import JobsByUIKit           // UIKit 控件与配置封装
+import JobsSwiftDSL          // 链式配置扩展
+import JobsSwiftBaseDefines  // 基础常量与系统工具
 
 public final class JobsButton: UIImageView {
+
     // MARK: - Mode
     public enum Mode {
+
         case imageTopTextBottom
         case textTopImageBottom
         case imageLeftTextRight
@@ -27,18 +28,43 @@ public final class JobsButton: UIImageView {
     // MARK: - Public Config
     public private(set) var mode: Mode = .imageLeftTextRight
     /// 前景图与主标题的距离
-    public var imageTitleSpacing: CGFloat = 6 { didSet { refreshUI() } }
+    public var imageTitleSpacing: CGFloat = 6 {
+        didSet {
+            refreshUI()
+        }
+    }
     /// 主标题与副标题的距离
-    public var titleSubtitleSpacing: CGFloat = 2 { didSet { refreshUI() } }
+    public var titleSubtitleSpacing: CGFloat = 2 {
+        didSet {
+            refreshUI()
+        }
+    }
     /// 内容内边距
-    public var contentInsets: UIEdgeInsets = .zero { didSet { refreshUI() } }
+    public var contentInsets: UIEdgeInsets = .zero {
+        didSet {
+            refreshUI()
+        }
+    }
     /// ✅ 前景图固定尺寸（仿系统按钮：icon 不随容器尺寸变化）
-    public var foregroundImageSize: CGSize = CGSize(width: 24, height: 24) { didSet { refreshUI() } }
+    public var foregroundImageSize: CGSize = CGSize(width: 24,
+                                                    height: 24) {
+                                                        didSet {
+                                                            refreshUI()
+                                                        }
+                                                    }
     /// 是否强制固定前景图尺寸
-    public var isForegroundImageFixedSize: Bool = true { didSet { refreshUI() } }
+    public var isForegroundImageFixedSize: Bool = true {
+        didSet {
+            refreshUI()
+        }
+    }
     /// 是否显示前景图（推荐用这个控制“没有值就不显示”）
     /// - 说明：不要用 image == nil 来决定 hidden，否则异步加载阶段可能被错误剔除布局
-    public var showsForegroundImage: Bool = true { didSet { refreshUI() } }
+    public var showsForegroundImage: Bool = true {
+        didSet {
+            refreshUI()
+        }
+    }
     // MARK: - Subviews (lazy)
     private lazy var contentContainer: UIView = {
         UIView.jobsMake { _ in }
@@ -52,10 +78,14 @@ public final class JobsButton: UIImageView {
             .byContentMode(.scaleAspectFit)
             .byClipsToBounds(true)
         // 仿系统：图标优先保留，不被文字挤没
-        iv.setContentCompressionResistancePriority(.required, for: .horizontal)
-        iv.setContentCompressionResistancePriority(.required, for: .vertical)
-        iv.setContentHuggingPriority(.required, for: .horizontal)
-        iv.setContentHuggingPriority(.required, for: .vertical)
+        iv.setContentCompressionResistancePriority(.required,
+                                                   for: .horizontal)
+        iv.setContentCompressionResistancePriority(.required,
+                                                   for: .vertical)
+        iv.setContentHuggingPriority(.required,
+                                     for: .horizontal)
+        iv.setContentHuggingPriority(.required,
+                                     for: .vertical)
         return iv
     }()
     /// 对标 UIButton.titleLabel
@@ -193,6 +223,7 @@ public final class JobsButton: UIImageView {
 
     // MARK: - DSL Type
     public struct JobsButtonLayoutDSL {
+
         fileprivate unowned let owner: JobsButton
         fileprivate init(owner: JobsButton) {
             self.owner = owner
@@ -217,7 +248,9 @@ public final class JobsButton: UIImageView {
     // MARK: - Layout
     private var didSetupViews = false
     private func setupViewsIfNeeded() {
-        guard !didSetupViews else { return }
+        guard !didSetupViews else {
+            return
+        }
         didSetupViews = true
         contentContainer.byAddTo(self)
         foregroundImageView.byAddTo(contentContainer)
@@ -259,12 +292,15 @@ public final class JobsButton: UIImageView {
         titleLabel.snp.removeConstraints()
         subtitleLabel.snp.removeConstraints()
         let views = arrangedVisibleViews(for: mode)
-        guard !views.isEmpty else { return }
+        guard !views.isEmpty else {
+            return
+        }
         let vertical = isVerticalMode(mode)
         for (idx, v) in views.enumerated() {
             v.snp.remakeConstraints { [unowned self] make in
                 // ✅ 仿系统：前景图固定尺寸
-                if v === foregroundImageView, isForegroundImageFixedSize {
+                if v === foregroundImageView,
+                   isForegroundImageFixedSize {
                     make.width.equalTo(foregroundImageSize.width)
                     make.height.equalTo(foregroundImageSize.height)
                 }
@@ -274,7 +310,8 @@ public final class JobsButton: UIImageView {
                         make.top.equalToSuperview()
                     } else {
                         let prev = views[idx - 1]
-                        make.top.equalTo(prev.snp.bottom).offset(spacing(between: prev, and: v))
+                        make.top.equalTo(prev.snp.bottom).offset(spacing(between: prev,
+                                                                         and: v))
                     }
                     if idx == views.count - 1 {
                         make.bottom.equalToSuperview()
@@ -285,7 +322,8 @@ public final class JobsButton: UIImageView {
                         make.left.equalToSuperview()
                     } else {
                         let prev = views[idx - 1]
-                        make.left.equalTo(prev.snp.right).offset(spacing(between: prev, and: v))
+                        make.left.equalTo(prev.snp.right).offset(spacing(between: prev,
+                                                                         and: v))
                     }
                     if idx == views.count - 1 {
                         make.right.equalToSuperview()
@@ -294,49 +332,74 @@ public final class JobsButton: UIImageView {
             }
         }
         // 仿系统：文字可被压缩，图标优先保留（配合前景图的 required）
-        titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        subtitleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        titleLabel.setContentCompressionResistancePriority(.defaultLow,
+                                                           for: .horizontal)
+        subtitleLabel.setContentCompressionResistancePriority(.defaultLow,
+                                                              for: .horizontal)
     }
 
     private func arrangedVisibleViews(for mode: Mode) -> [UIView] {
         let image = foregroundImageView.isHidden ? nil : foregroundImageView
         let title = titleLabel.isHidden ? nil : titleLabel
         let sub = subtitleLabel.isHidden ? nil : subtitleLabel
-        func compact(_ arr: [UIView?]) -> [UIView] { arr.compactMap { $0 } }
+        func compact(_ arr: [UIView?]) -> [UIView] {
+            arr.compactMap {
+                $0
+            }
+        }
         switch mode {
         /// 处理 .imageTopTextBottom 分支
-        case .imageTopTextBottom:  return compact([image, title, sub])
+        case .imageTopTextBottom:
+            return compact([image,
+                            title,
+                            sub])
         /// 处理 .textTopImageBottom 分支
-        case .textTopImageBottom:  return compact([title, sub, image])
+        case .textTopImageBottom:
+            return compact([title,
+                            sub,
+                            image])
         /// 处理 .imageLeftTextRight 分支
-        case .imageLeftTextRight:  return compact([image, title, sub])
+        case .imageLeftTextRight:
+            return compact([image,
+                            title,
+                            sub])
         /// 处理 .textLeftImageRight 分支
-        case .textLeftImageRight:  return compact([title, sub, image])
+        case .textLeftImageRight:
+            return compact([title,
+                            sub,
+                            image])
         }
     }
 
     private func isVerticalMode(_ mode: Mode) -> Bool {
         switch mode {
         /// 合并处理 .imageTopTextBottom、.textTopImageBottom 分支
-        case .imageTopTextBottom, .textTopImageBottom: return true
+        case .imageTopTextBottom, .textTopImageBottom:
+            return true
         /// 未匹配已知分支时执行兜底处理
-        default: return false
+        default:
+            return false
         }
     }
 
-    private func spacing(between a: UIView, and b: UIView) -> CGFloat {
+    private func spacing(
+        between a: UIView,
+        and b: UIView
+    ) -> CGFloat {
         if (a === foregroundImageView && b === titleLabel) || (a === titleLabel && b === foregroundImageView) {
             return imageTitleSpacing
         }
         if (a === titleLabel && b === subtitleLabel) || (a === subtitleLabel && b === titleLabel) {
             return titleSubtitleSpacing
-        };return 0
+        }
+        return 0
     }
 }
 // MARK: - JobsButtonLayoutDSL
 /// JobsButton 布局参数 DSL
 /// - 用途：把多个 layout 参数集中在一个闭包内配置，避免链式调用过长。
 public final class JobsButtonLayoutDSL {
+
     private weak var owner: JobsButton?
 
     fileprivate init(owner: JobsButton) {

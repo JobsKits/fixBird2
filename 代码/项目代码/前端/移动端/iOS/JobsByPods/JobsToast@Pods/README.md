@@ -22,7 +22,67 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
 
-> 当前总行数：25（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：60（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+<!-- component-guide -->
+<span id="component-guide"></span>**轻量提示**　[组件官网](https://jobskits.github.io/JobsSwiftBaseConfigDemo/JobsByPods/JobsToast/) · [本地官网](./官网/index.html) · [AI 维护规约](./AGENTS.md)
+
+在当前窗口展示短时提示。
+
+**适用环境**　`JobsToast 0.1.14` · `iOS 12.0 及以上 · Swift 5.0`　[JobsToast.podspec](./JobsToast.podspec)
+
+最低系统按组件清单列出。宿主还需满足所选子模块及传递依赖的要求。
+
+**清单依赖**　[SnapKit](https://github.com/SnapKit/SnapKit)、[JobsByUIKit](../JobsByUIKit@Pods/官网/index.html)、[JobsSwiftBlock](../JobsSwiftBlock@Pods/官网/index.html)、[JobsSwiftBaseDefines](../JobsSwiftBaseDefines@Pods/官网/index.html)、[JobsSwiftDSL](../JobsSwiftDSL@Pods/官网/index.html)。
+
+**接入示例**　在宿主 Podfile 的目标内声明本地路径，补齐本地依赖后运行 pod install，打开生成的工作空间。
+
+```ruby
+pod 'JobsToast', :path => 'JobsByPods/JobsToast@Pods'
+```
+
+**调用示例**　在主线程从已加入窗口的控制器调用。优先指定当前视图所在的窗口，避免多场景下提示出现在其它窗口。
+
+```swift
+import JobsToast
+
+if let window = view.window {
+    JobsToast.show(text: "已保存",
+                   in: window,
+                   config: .init().byDuration(2))
+}
+```
+
+**架构图**　[**Mermaid**](https://mermaid.js.org)
+
+```mermaid
+flowchart TD
+  H["iOS 宿主"] --> P["JobsToast"]
+  P --> A["JobsToast.show"]
+  A --> B["定位当前窗口并入场"]
+  P -.-> D["SnapKit · JobsByUIKit 等"]
+```
+
+**关键流程图**
+
+```mermaid
+flowchart LR
+  A["操作已完成"] --> B["JobsToast.show"] --> C["定位当前窗口并入场"] --> D["到期自动收起"]
+```
+
+**数据库与版本**　此接入流程不要求独立的业务数据库。业务数据的持久化和迁移策略由宿主决定。
+
+**工程评分 · 接入就绪度 95/100**　清单、入口、接入与说明共 70 分。可复核检查占 5 分，自动化通过率占 15 分，全过且无跳过再得 5 分，应用联验占 5 分。网页模拟不计分。 [验证记录](./官网/验证记录.json)
+
+| 维度 | 得分 / 满分 | 证据与扣分原因 |
+| --- | ---: | --- |
+| 发布信息 | 20 / 20 | JobsToast.podspec 标明版本和适用环境。 |
+| 入口与授权 | 15 / 15 | JobsToast.podspec 可查。LICENSE 可查。 |
+| 宿主接入 | 20 / 20 | JobsByPods/JobsToast@Pods 已出现在宿主依赖清单。 |
+| 使用说明 | 15 / 15 | 提供安装、调用、边界说明和两张可编辑图。 |
+| 自动化验证 | 25 / 25 | 2026-12-26 · Apple Swift 6.4.4 · Swift 5 语言模式。语法解析 通过 1 份源码，失败 0，跳过 0。独立核验「轻量提示」本地源码。 2026-12-26 · Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64。消费方独立 XCTest 通过 1 项，失败 0，跳过 0。链式调整提示时长、偏移和内边距后，原配置保持不变。 |
+| 应用联验 | 0 / 5 |  **待验证宿主流程「定位当前窗口并入场 → 到期自动收起」。** |
+<!-- /component-guide -->
 
 > 中文架构入口：[架构脉络与关键设计](#jobs-architecture)。
 

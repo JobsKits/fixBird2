@@ -25,7 +25,66 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
 
-> 当前总行数：47（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：79（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+<!-- component-guide -->
+<span id="component-guide"></span>**页面释放观察**　[组件官网](https://jobskits.github.io/JobsSwiftBaseConfigDemo/JobsByPods/JobsSwiftDebugTools/) · [本地官网](./官网/index.html) · [AI 维护规约](./AGENTS.md)
+
+观察页面释放情况，帮助排查退出后的生命周期。
+
+**适用环境**　`JobsSwiftDebugTools 0.0.1` · `iOS 12.0 及以上 · Swift 5.0`　[JobsSwiftDebugTools.podspec](./JobsSwiftDebugTools.podspec)
+
+最低系统按组件清单列出。宿主还需满足所选子模块及传递依赖的要求。
+
+**清单依赖**　[JobsSwiftBaseDefines](../JobsSwiftBaseDefines@Pods/官网/index.html)、[JobsByUIKit](../JobsByUIKit@Pods/官网/index.html)、[JobsToast](../JobsToast@Pods/官网/index.html)。
+
+**接入示例**　在宿主 Podfile 的目标内声明本地路径，补齐本地依赖后运行 pod install，打开生成的工作空间。
+
+```ruby
+pod 'JobsSwiftDebugTools', :path => 'JobsByPods/JobsSwiftDebugTools@Pods'
+```
+
+**调用示例**　仅在调试构建启动时安装一次。showsDeinitTips 会持久化，示例的第二行适合响应用户主动启用提示的操作。
+
+```swift
+#if DEBUG
+import JobsSwiftDebugTools
+
+VCDebugDeallocDebug.install()
+VCDebugDeallocDebug.showsDeinitTips = true
+#endif
+```
+
+**架构图**　[**Mermaid**](https://mermaid.js.org)
+
+```mermaid
+flowchart TD
+  H["iOS 宿主"] --> P["JobsSwiftDebugTools"]
+  P --> A["VCDebugDeallocDebug.install"]
+  A --> B["注册释放观察"]
+  P -.-> D["JobsSwiftBaseDefines · JobsByUIKit 等"]
+```
+
+**关键流程图**
+
+```mermaid
+flowchart LR
+  A["调试构建启动"] --> B["VCDebugDeallocDebug.install"] --> C["注册释放观察"] --> D["按偏好显示提示"]
+```
+
+**数据库与版本**　UserDefaults 保存控制器销毁提示开关，关闭提示后仍执行日志清理，不独立建业务库。
+
+**工程评分 · 接入就绪度 95/100**　清单、入口、接入与说明共 70 分。可复核检查占 5 分，自动化通过率占 15 分，全过且无跳过再得 5 分，应用联验占 5 分。网页模拟不计分。 [验证记录](./官网/验证记录.json)
+
+| 维度 | 得分 / 满分 | 证据与扣分原因 |
+| --- | ---: | --- |
+| 发布信息 | 20 / 20 | JobsSwiftDebugTools.podspec 标明版本和适用环境。 |
+| 入口与授权 | 15 / 15 | JobsSwiftDebugTools.podspec 可查。LICENSE 可查。 |
+| 宿主接入 | 20 / 20 | JobsByPods/JobsSwiftDebugTools@Pods 已出现在宿主依赖清单。 |
+| 使用说明 | 15 / 15 | 提供安装、调用、边界说明和两张可编辑图。 |
+| 自动化验证 | 25 / 25 | 2026-12-26 · Apple Swift 6.4.4 · Swift 5 语言模式。语法解析 通过 2 份源码，失败 0，跳过 0。独立核验「页面释放观察」本地源码。 2026-12-26 · Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64。消费方独立 XCTest 通过 1 项，失败 0，跳过 0。销毁提示未设置时默认开启。开关切换会更新持久偏好，读取结果与保存值一致。 |
+| 应用联验 | 0 / 5 |  **待验证宿主流程「注册释放观察 → 按偏好显示提示」。** |
+<!-- /component-guide -->
 
 ## <span id="jobs-toc-heading-2" data-jobs-toc="v2">一、介绍 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 

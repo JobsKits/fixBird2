@@ -8,6 +8,7 @@
 import Foundation
 
 enum WBFieldKind {
+
     case text
     case multiline
     case money

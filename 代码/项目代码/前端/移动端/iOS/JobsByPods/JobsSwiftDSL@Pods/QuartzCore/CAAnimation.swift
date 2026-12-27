@@ -8,6 +8,7 @@
 import QuartzCore
 
 extension CAAnimation {
+
     /// timingFunction
     @discardableResult
     public func byTimingFunction(_ function: CAMediaTimingFunction?) -> Self {

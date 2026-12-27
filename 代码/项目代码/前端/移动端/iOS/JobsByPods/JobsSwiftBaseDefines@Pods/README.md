@@ -1,6 +1,63 @@
 ## 🔥 前言
 
-> 当前总行数：34（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：66（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+<!-- component-guide -->
+<span id="component-guide"></span>**界面语义色与字体**　[组件官网](https://jobskits.github.io/JobsSwiftBaseConfigDemo/JobsByPods/JobsSwiftBaseDefines/) · [本地官网](./官网/index.html) · [AI 维护规约](./AGENTS.md)
+
+共享界面语义色、字体工厂与主题标识。
+
+**适用环境**　`JobsSwiftBaseDefines 0.1.6` · `iOS 12.0 及以上 · Swift 5.0`　[JobsSwiftBaseDefines.podspec](./JobsSwiftBaseDefines.podspec)
+
+最低系统按组件清单列出。宿主还需满足所选子模块及传递依赖的要求。
+
+**清单依赖**　[JobsSwiftBlock](../JobsSwiftBlock@Pods/官网/index.html)、[JobsTextTools](../JobsTextTools@Pods/官网/index.html)。
+
+**接入示例**　在宿主 Podfile 的目标内声明本地路径，补齐本地依赖后运行 pod install，打开生成的工作空间。
+
+```ruby
+pod 'JobsSwiftBaseDefines', :path => 'JobsByPods/JobsSwiftBaseDefines@Pods'
+```
+
+**调用示例**　控件配置时选用 JobsCor 和 JobsFont。外观切换后重新生成已经解析为 CGColor 的图层颜色，并核对旧主题偏好。
+
+```swift
+import JobsSwiftBaseDefines
+
+let titleColor = JobsCor.label
+let accentColor = JobsCor.systemBlue
+```
+
+**架构图**　[**Mermaid**](https://mermaid.js.org)
+
+```mermaid
+flowchart TD
+  H["iOS 宿主"] --> P["JobsSwiftBaseDefines"]
+  P --> A["JobsCor"]
+  A --> B["查询当前主题"]
+  P -.-> D["JobsSwiftBlock · JobsTextTools"]
+```
+
+**关键流程图**
+
+```mermaid
+flowchart LR
+  A["控件配色需求"] --> B["JobsCor"] --> C["查询当前主题"] --> D["返回语义颜色"]
+```
+
+**数据库与版本**　从资源文件读取主题数据，UserDefaults 保存主题样式和跟随系统的选择，不独立建业务库。
+
+**工程评分 · 接入就绪度 95/100**　清单、入口、接入与说明共 70 分。可复核检查占 5 分，自动化通过率占 15 分，全过且无跳过再得 5 分，应用联验占 5 分。网页模拟不计分。 [验证记录](./官网/验证记录.json)
+
+| 维度 | 得分 / 满分 | 证据与扣分原因 |
+| --- | ---: | --- |
+| 发布信息 | 20 / 20 | JobsSwiftBaseDefines.podspec 标明版本和适用环境。 |
+| 入口与授权 | 15 / 15 | JobsSwiftBaseDefines.podspec 可查。LICENSE 可查。 |
+| 宿主接入 | 20 / 20 | JobsByPods/JobsSwiftBaseDefines@Pods 已出现在宿主依赖清单。 |
+| 使用说明 | 15 / 15 | 提供安装、调用、边界说明和两张可编辑图。 |
+| 自动化验证 | 25 / 25 | 2026-12-26 · Apple Swift 6.4.4 · Swift 5 语言模式。语法解析 通过 15 份源码，失败 0，跳过 0。独立核验「界面语义色与字体」本地源码。 2026-12-26 · Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64。消费方独立 XCTest 通过 2 项，失败 0，跳过 0。自定义主题标识经编解码后保留原值，加载不存在的资源不会更换当前主题。 |
+| 应用联验 | 0 / 5 |  **待验证宿主流程「查询当前主题 → 返回语义颜色」。** |
+<!-- /component-guide -->
 
 > 中文架构入口：[架构脉络与关键设计](#jobs-architecture)。
 

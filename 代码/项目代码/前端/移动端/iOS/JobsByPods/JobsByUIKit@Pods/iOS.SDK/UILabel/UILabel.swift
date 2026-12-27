@@ -6,5 +6,5 @@
 //
 
 #if canImport(JobsSwiftBaseDefines)
-import JobsSwiftBaseDefines
+import JobsSwiftBaseDefines  // 基础常量与系统工具
 #endif

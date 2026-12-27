@@ -6,20 +6,25 @@
 //
 
 import UIKit
-import JobsByUIKit
-import JobsSwiftDSL
-import JobsSwiftBaseDefines
+import JobsByUIKit           // UIKit 控件与配置封装
+import JobsSwiftDSL          // 链式配置扩展
+import JobsSwiftBaseDefines  // 基础常量与系统工具
 
 final class WBFormField: UIStackView {
+
     let key: String
     private let caption: String
     private let kind: WBFieldKind
     private var selected: String
     private var selectedMany: Set<String> = []
     private var optionButtons: [UIButton] = []
-    private lazy var emptyOptionLabel = WBUI.label("没有可选记录，请先完成对应业务或重新加载。", secondary: true)
-    private lazy var label = WBUI.label(caption, size: 14, secondary: true)
-    private lazy var input = WBUI.field(caption, value: selected)
+    private lazy var emptyOptionLabel = WBUI.label("没有可选记录，请先完成对应业务或重新加载。",
+                                                   secondary: true)
+    private lazy var label = WBUI.label(caption,
+                                        size: 14,
+                                        secondary: true)
+    private lazy var input = WBUI.field(caption,
+                                        value: selected)
     private lazy var textInput = UITextView.jobsMake { text in
         text.byText(selected)
             .byFont(JobsFont.systemFont(ofSize: 16))
@@ -33,8 +38,10 @@ final class WBFormField: UIStackView {
         return WBActionCatalog.businessCalendar
     }
     private lazy var datePicker = UIDatePicker.jobsMake { picker in
-        let parsed = ISO8601DateFormatter.jobsMake { _ in }.date(from: selected)
-            ?? ISO8601DateFormatter.jobsMake { _ in }.date(from: selected + "T12:00:00+08:00")
+        let parsed = ISO8601DateFormatter.jobsMake { _ in }
+            .date(from: selected)
+            ?? ISO8601DateFormatter.jobsMake { _ in }
+                .date(from: selected + "T12:00:00+08:00")
             ?? Date()
         let mode: UIDatePicker.Mode
         if case .date = kind {
@@ -50,7 +57,12 @@ final class WBFormField: UIStackView {
             .byDate(parsed)
     }
 
-    init(_ key: String, _ caption: String, kind: WBFieldKind = .text, value: String = "") {
+    init(
+        _ key: String,
+        _ caption: String,
+        kind: WBFieldKind = .text,
+        value: String = ""
+    ) {
         self.key = key
         self.caption = WBL10n.staticText(caption)
         self.kind = kind
@@ -68,11 +80,13 @@ final class WBFormField: UIStackView {
             if selected.isEmpty {
                 selected = options.first?.0 ?? ""
             }
-            installOptions(options, multiple: false)
+            installOptions(options,
+                           multiple: false)
         /// 附件等多选引用只使用现有合法资料。
         case .multiple(let options):
             selectedMany = Set(value.split(separator: ",").map(String.init))
-            installOptions(options, multiple: true)
+            installOptions(options,
+                           multiple: true)
         /// 原生日期选择器避免业务人员输入技术格式。
         case .date, .dateTime:
             byAddArrangedSubview(datePicker)
@@ -99,11 +113,16 @@ final class WBFormField: UIStackView {
             return selectedMany.sorted().joined(separator: ",")
         /// 日期在本地选择，提交时才转换标准时间。
         case .date:
-            let end = businessCalendar.date(bySettingHour: 23, minute: 59, second: 59, of: datePicker.date) ?? datePicker.date
-            return ISO8601DateFormatter.jobsMake { _ in }.string(from: end)
+            let end = businessCalendar.date(bySettingHour: 23,
+                                            minute: 59,
+                                            second: 59,
+                                            of: datePicker.date) ?? datePicker.date
+            return ISO8601DateFormatter.jobsMake { _ in }
+                .string(from: end)
         /// 具体交接时间保留真实瞬间，选择器按北京时间显示。
         case .dateTime:
-            return ISO8601DateFormatter.jobsMake { _ in }.string(from: datePicker.date)
+            return ISO8601DateFormatter.jobsMake { _ in }
+                .string(from: datePicker.date)
         /// 普通编辑器。
         default:
             return input.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -117,7 +136,8 @@ final class WBFormField: UIStackView {
             return try WBUI.cents(string)
         /// 数量与月数必须为整数。
         case .integer:
-            guard let value = Int(string), value >= 0 else {
+            guard let value = Int(string),
+                  value >= 0 else {
                 throw WBUIError(caption + ": " + WBL10n.text("须为非负整数。"))
             }
             return value
@@ -130,12 +150,16 @@ final class WBFormField: UIStackView {
         }
     }
 
-    private func installOptions(_ options: [(String, String)], multiple: Bool) {
+    private func installOptions(
+        _ options: [(String, String)],
+        multiple: Bool
+    ) {
         if options.isEmpty {
             byAddArrangedSubview(emptyOptionLabel)
         }
         optionButtons = options.map { option in
-            WBUI.button(display(option, multiple: multiple)) { [weak self] in
+            WBUI.button(display(option,
+                                multiple: multiple)) { [weak self] in
                 guard let self else {
                     return
                 }
@@ -149,14 +173,18 @@ final class WBFormField: UIStackView {
                     self.selected = option.0
                 }
                 for (index, button) in self.optionButtons.enumerated() {
-                    button.byTitle(self.display(options[index], multiple: multiple))
+                    button.byTitle(self.display(options[index],
+                                                multiple: multiple))
                 }
             }
         }
         byAddArrangedSubviews(optionButtons)
     }
 
-    private func display(_ option: (String, String), multiple: Bool) -> String {
+    private func display(
+        _ option: (String, String),
+        multiple: Bool
+    ) -> String {
         let active = multiple ? selectedMany.contains(option.0) : selected == option.0
         return (active ? WBL10n.text("已选 · ") : "") + (multiple ? option.1 : WBL10n.text(option.1))
     }

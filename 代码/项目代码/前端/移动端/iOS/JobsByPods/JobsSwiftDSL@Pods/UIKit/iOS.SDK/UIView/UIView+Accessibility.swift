@@ -8,6 +8,7 @@
 import UIKit
 
 public extension UIView {
+
     @discardableResult
     func byIsAccessibilityElement(_ isElement: Bool) -> Self {
         isAccessibilityElement = isElement

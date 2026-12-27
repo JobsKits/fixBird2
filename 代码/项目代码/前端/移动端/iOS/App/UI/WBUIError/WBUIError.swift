@@ -8,6 +8,7 @@
 import Foundation
 
 struct WBUIError: LocalizedError {
+
     let message: String
 
     init(_ message: String) {

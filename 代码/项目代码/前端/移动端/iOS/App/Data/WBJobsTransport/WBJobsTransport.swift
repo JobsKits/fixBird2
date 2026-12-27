@@ -6,29 +6,33 @@
 //
 
 import Foundation
-
 #if canImport(JobsNetworking)
-    import JobsNetworking
+    import JobsNetworking  // 网络请求封装
 #endif
 
 @MainActor
 final class WBJobsTransport: WBTransport {
-    func send(_ request: WBRequest, completion: @escaping (Result<WBJSON, WBError>) -> Void) {
+
+    func send(
+        _ request: WBRequest,
+        completion: @escaping (Result<WBJSON, WBError>) -> Void
+    ) {
         #if canImport(JobsNetworking)
-            guard let url = URL(string: request.endpoint), !request.endpoint.isEmpty else {
+            guard let url = URL(string: request.endpoint),
+                  !request.endpoint.isEmpty else {
                 completion(.failure(.unavailable("服务地址尚未配置")))
                 return
             }
-            let noRetry = JobsRetryPolicy(maxRetries: 0, initialDelay: 0, multiplier: 1)
-            let config = JobsRequestConfig(
-                baseURL: url,
-                timeout: request.timeout,
-                version: "",
-                userScope: "RepairWorkbench",
-                defaultRetryPolicy: noRetry,
-                logger: JobsLogger(isEnabled: false),
-                envelopeStrategy: .none
-            )
+            let noRetry = JobsRetryPolicy(maxRetries: 0,
+                                          initialDelay: 0,
+                                          multiplier: 1)
+            let config = JobsRequestConfig(baseURL: url,
+                                           timeout: request.timeout,
+                                           version: "",
+                                           userScope: "RepairWorkbench",
+                                           defaultRetryPolicy: noRetry,
+                                           logger: JobsLogger(isEnabled: false),
+                                           envelopeStrategy: .none)
             let agent = JobsDefaultAgent(config: config)
             var headers = request.headers
             let encoding: JobsParameterEncoding?
@@ -44,16 +48,15 @@ final class WBJobsTransport: WBTransport {
             } else {
                 encoding = nil
             }
-            let networkRequest = JobsRequest(
-                path: "/api/v38" + request.path,
-                method: request.method == "POST" ? .post : .get,
-                headers: headers,
-                timeout: request.timeout,
-                encoding: encoding,
-                cachePolicy: .disabled,
-                retryPolicy: noRetry
-            )
-            agent.send(networkRequest, as: WBJSON.self) { result in
+            let networkRequest = JobsRequest(path: "/api/v38" + request.path,
+                                             method: request.method == "POST" ? .post : .get,
+                                             headers: headers,
+                                             timeout: request.timeout,
+                                             encoding: encoding,
+                                             cachePolicy: .disabled,
+                                             retryPolicy: noRetry)
+            agent.send(networkRequest,
+                       as: WBJSON.self) { result in
                 let converted: Result<WBJSON, WBError>
                 switch result {
                 /// 错误状态保留服务端拒绝语义，禁止转成保存成功。
@@ -63,16 +66,16 @@ final class WBJobsTransport: WBTransport {
                 case .failure(let error):
                     switch error {
                     /// 按当前枚举分支转换已验证的数据。
-                    case .http(let status, let data), .server(let status, let data):
+                    case .http(let status,
+                               let data), .server(let status,
+                                                  let data):
                         let raw = data.flatMap {
                             try? WBFoundation.decode($0).object
                         }
                         converted = .failure(
-                            .server(
-                                status,
-                                raw?["error"]?.string ?? "http_error",
-                                raw?["message"]?.string ?? "服务返回 HTTP \(status)"
-                            )
+                            .server(status,
+                                    raw?["error"]?.string ?? "http_error",
+                                    raw?["message"]?.string ?? "服务返回 HTTP \(status)")
                         )
                     /// 按当前枚举分支转换已验证的数据。
                     case .decode:

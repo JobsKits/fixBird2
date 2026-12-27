@@ -10,16 +10,17 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
 import WebKit
-import JobsSwiftBlock
-import JobsSwiftDSL
-import JobsSwiftBaseDefines
-import SnapKit
+import SnapKit               // 自动布局约束
+import JobsSwiftDSL          // 链式配置扩展
+import JobsSwiftBlock        // 闭包类型封装
+import JobsSwiftBaseDefines  // 基础常量与系统工具
 
 public class JobsNavBar: UIView {
+
     // MARK: - Style
     public struct Style {
+
         public var usesSafeAreaTopInset: Bool = true
         public var contentHeight: CGFloat = 44
         public var backgroundColor: UIColor = JobsCor.secondarySystemBackground
@@ -34,7 +35,10 @@ public class JobsNavBar: UIView {
     public var backButtonLayout: BackButtonLayout? {
         didSet {
             // 回调变更时，仅重排约束（不再重复 addSubview）
-            if oldValue == nil, backButtonLayout == nil { return }
+            if oldValue == nil,
+               backButtonLayout == nil {
+                return
+            }
             rebuildBackButton()
         }
     }
@@ -63,7 +67,9 @@ public class JobsNavBar: UIView {
     }
 
     public var titleProvider: JobsRetAttributedString? {
-        didSet { refreshTitle() }
+        didSet {
+            refreshTitle()
+        }
     }
 
     public var onBack: jobsByVoidBlock?
@@ -95,12 +101,13 @@ public class JobsNavBar: UIView {
     }()
     private var _leftContainerH: Constraint?
     public private(set) lazy var leftContainer: UIView = {
-        UIView.jobsMake { _ in }.byAddTo(self) { [unowned self] v, make in
-            make.left.equalToSuperview().offset(8)
-            make.bottom.equalToSuperview() // 贴底
-            _leftContainerH = make.height.equalTo(self.style.contentHeight).constraint // 固定“内容区”高
-            make.width.greaterThanOrEqualTo(36)
-        }
+        UIView.jobsMake { _ in }
+            .byAddTo(self) { [unowned self] v, make in
+                make.left.equalToSuperview().offset(8)
+                make.bottom.equalToSuperview() // 贴底
+                _leftContainerH = make.height.equalTo(self.style.contentHeight).constraint // 固定“内容区”高
+                make.width.greaterThanOrEqualTo(36)
+            }
     }()
 
     public private(set) var leftButton: UIButton?
@@ -130,12 +137,17 @@ public class JobsNavBar: UIView {
         }
     }
 
-    deinit { kvoTitle?.invalidate() }
+    deinit {
+        kvoTitle?.invalidate()
+    }
     // MARK: - Public helpers
     /// 主动刷新全部
     @MainActor
     public func jobsNavBarRefresh() {
-        _ = backgroundView; _ = hairline; _ = titleLabel; _ = leftContainer
+        _ = backgroundView
+        _ = hairline
+        _ = titleLabel
+        _ = leftContainer
         rebuildBackButton()
         refreshTitle()
         setNeedsLayout()
@@ -143,13 +155,12 @@ public class JobsNavBar: UIView {
     /// 绑定 WebView 标题（也可以自定义 titleProvider 覆盖）
     // 小工具：统一标题样式
     private static func _jobsMakeTitleAttr(_ text: String) -> NSAttributedString {
-        return NSAttributedString(
-            string: text,
-            attributes: [
-                .font: JobsFont.systemFont(ofSize: 17, weight: .semibold),
+        return NSAttributedString(string: text,
+                                  attributes: [
+                .font: JobsFont.systemFont(ofSize: 17,
+                                           weight: .semibold),
                 .foregroundColor: JobsCor.label
-            ]
-        )
+            ])
     }
     public static var loadingTitle: String = "加载中..."
     @MainActor
@@ -164,19 +175,25 @@ public class JobsNavBar: UIView {
                 return Self._jobsMakeTitleAttr(fallback)
             }
             // 1) 页面标题
-            if let t = wv.title?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
+            if let t = wv.title?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !t.isEmpty {
                 return Self._jobsMakeTitleAttr(t)
             }
             // 2) 域名回退
-            if preferHostWhenEmpty, let host = wv.url?.host, !host.isEmpty {
+            if preferHostWhenEmpty,
+               let host = wv.url?.host,
+               !host.isEmpty {
                 return Self._jobsMakeTitleAttr(host)
             }
             // 3) 默认占位
             return Self._jobsMakeTitleAttr(fallback)
         }
         kvoTitle?.invalidate()
-        kvoTitle = webView.observe(\.title, options: [.new]) { [weak self] _, _ in
-            onMainAsync(self) { vc in self?.refreshTitle() }
+        kvoTitle = webView.observe(\.title,
+                                   options: [.new]) { [weak self] _, _ in
+            onMainAsync(self) { vc in
+                self?.refreshTitle()
+            }
         }
         refreshTitle()
     }
@@ -185,8 +202,7 @@ public class JobsNavBar: UIView {
     private func applyStyle() {
         // 访问懒属性以确保存在，然后再设值
         backgroundView.byBackgroundColor(style.backgroundColor)
-        hairline
-            .byBackgroundColor(style.hairlineColor)
+        hairline.byBackgroundColor(style.hairlineColor)
             .byVisible(!style.hairlineHidden)
     }
 
@@ -232,16 +248,24 @@ public class JobsNavBar: UIView {
             providedBtn.byAddTo(leftContainer)
             // 基础属性（不涉及布局）
             providedBtn.byContentVerticalAlignment(.center)
-            providedBtn.setContentHuggingPriority(.required, for: .vertical)
-            providedBtn.setContentCompressionResistancePriority(.required, for: .vertical)
+            providedBtn.setContentHuggingPriority(.required,
+                                                  for: .vertical)
+            providedBtn.setContentCompressionResistancePriority(.required,
+                                                                for: .vertical)
             // 事件（避免重复加 target：先移除旧引用已 removeFromSuperview，这里安全）
-            providedBtn.onTap { [weak self] _ in self?.backTapped() }
+            providedBtn.onTap { [weak self] _ in
+                self?.backTapped()
+            }
         }
-        guard let btn = leftButton else { return }
+        guard let btn = leftButton else {
+            return
+        }
         // 3) 安装/更新约束：首次 make，之后 remake（不再使用 byAddTo，避免重复 add）
         let install: (_ make: ConstraintMaker) -> Void = { [unowned self] make in
             if let L = self.backButtonLayout {
-                L(self, btn, make)
+                L(self,
+                  btn,
+                  make)
             } else {
                 make.left.equalToSuperview().inset(0)
                 make.top.equalToSuperview().inset(6)
@@ -264,51 +288,68 @@ public class JobsNavBar: UIView {
             onBack()
         } else {
             debugOnly {  // 仅 Debug 执行
-                JobsSwiftMessageToast.show("Hello", duration: 0.8)
+                JobsSwiftMessageToast.show("Hello",
+                                           duration: 0.8)
             }
         }
     }
     // MARK: - Layout / Safe Area
     public override var intrinsicContentSize: CGSize {
         let top = style.usesSafeAreaTopInset ? safeAreaInsets.top : 0
-        return .init(width: UIView.noIntrinsicMetric, height: top + style.contentHeight)
+        return .init(width: UIView.noIntrinsicMetric,
+                     height: top + style.contentHeight)
     }
 
     public override func safeAreaInsetsDidChange() {
         super.safeAreaInsetsDidChange()
-        if style.usesSafeAreaTopInset { invalidateIntrinsicContentSize() }
+        if style.usesSafeAreaTopInset {
+            invalidateIntrinsicContentSize()
+        }
     }
 }
 @MainActor
 public extension JobsNavBar.Style {
+
     /// 是否占用宿主的 safeArea 顶部内边距
     @discardableResult
     func byUsesSafeAreaTopInset(_ on: Bool = true) -> Self {
-        var c = self; c.usesSafeAreaTopInset = on; return c
+        var c = self
+        c.usesSafeAreaTopInset = on
+        return c
     }
     /// 内容区高度（不含安全区）
     @discardableResult
     func byContentHeight(_ height: CGFloat) -> Self {
-        var c = self; c.contentHeight = height; return c
+        var c = self
+        c.contentHeight = height
+        return c
     }
     /// 背景色
     @discardableResult
     func byBackgroundColor(_ color: UIColor) -> Self {
-        var c = self; c.backgroundColor = color; return c
+        var c = self
+        c.backgroundColor = color
+        return c
     }
     /// 发丝线颜色
     @discardableResult
     func byHairlineColor(_ color: UIColor) -> Self {
-        var c = self; c.hairlineColor = color; return c
+        var c = self
+        c.hairlineColor = color
+        return c
     }
     /// 是否隐藏发丝线
     @discardableResult
     func byHairlineHidden(_ hidden: Bool = true) -> Self {
-        var c = self; c.hairlineHidden = hidden; return c
+        var c = self
+        c.hairlineHidden = hidden
+        return c
     }
     /// 标题是否居中
     @discardableResult
     func byTitleAlignmentCenter(_ centered: Bool = true) -> Self {
-        var c = self; c.titleAlignmentCenter = centered; return c
+        var c = self
+        c.titleAlignmentCenter = centered
+        return c
     }
 }

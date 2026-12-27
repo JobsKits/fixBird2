@@ -6,14 +6,16 @@
 //
 
 import Foundation
-
 #if canImport(RepairWorkbench)
-    @testable import RepairWorkbench
+    @testable import RepairWorkbench  // 维修工作台测试入口
 #endif
 
 @MainActor
 enum WBFixture {
-    static let environment = WBEnvironment(endpoint: "http://127.0.0.1:18099", timeout: 0.5, editable: true)
+
+    static let environment = WBEnvironment(endpoint: "http://127.0.0.1:18099",
+                                           timeout: 0.5,
+                                           editable: true)
 
     static func actor(_ role: String = "admin") -> WBJSON {
         .object([
@@ -31,7 +33,10 @@ enum WBFixture {
         .object(["token": .string("test-token-" + role), "actor": actor(role)])
     }
 
-    static func order(_ id: String = "wo-real-1", version: Int = 1) -> WBJSON {
+    static func order(
+        _ id: String = "wo-real-1",
+        version: Int = 1
+    ) -> WBJSON {
         var raw = WBDemoState(username: "admin").orders[0].raw
         raw["id"] = .string(id)
         raw["version"] = .integer(Int64(version))
@@ -39,11 +44,15 @@ enum WBFixture {
         raw["companyId"] = .string("company-a")
         raw["ownerId"] = .string("user-dispatcher")
         raw["assigneeId"] = .string("user-engineer")
-        raw["allowedActions"] = .array([.string("remark"), .string("rework")])
+        raw["allowedActions"] = .array([.string("remark"),
+                                        .string("rework")])
         return .object(raw)
     }
 
-    static func page(_ orders: [WBJSON], total: Int? = nil) -> WBJSON {
+    static func page(
+        _ orders: [WBJSON],
+        total: Int? = nil
+    ) -> WBJSON {
         let count = total ?? orders.count
         return .object([
             "items": .array(orders),
@@ -54,7 +63,10 @@ enum WBFixture {
         ])
     }
 
-    static func bootstrap(_ role: String = "admin", orders: [WBJSON]? = nil) -> WBJSON {
+    static func bootstrap(
+        _ role: String = "admin",
+        orders: [WBJSON]? = nil
+    ) -> WBJSON {
         let orders = orders ?? [order()]
         let pageRaw = page(orders).object ?? [:]
         return .object([
@@ -103,13 +115,17 @@ enum WBFixture {
 
     static func signedIn(_ role: String = "admin") throws -> (WBStore, WBStubTransport) {
         let transport = WBStubTransport()
-        let store = WBStore(transport: transport, environment: environment)
+        let store = WBStore(transport: transport,
+                            environment: environment)
         var result: Result<Void, Error>?
-        store.login(username: role, password: "in-memory-test") { value in
+        store.login(username: role,
+                    password: "in-memory-test") { value in
             result = value
         }
-        try transport.reply("/login", .success(login(role)))
-        try transport.reply("/bootstrap", .success(bootstrap(role)))
+        try transport.reply("/login",
+                            .success(login(role)))
+        try transport.reply("/bootstrap",
+                            .success(bootstrap(role)))
         guard case .success? = result else {
             throw WBError.invalidResponse("测试登录未完成")
         }

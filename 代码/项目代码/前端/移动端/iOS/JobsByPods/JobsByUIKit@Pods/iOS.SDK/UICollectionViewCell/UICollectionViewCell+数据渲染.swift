@@ -10,11 +10,13 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftBaseDefines
+import JobsSwiftBaseDefines  // 基础常量与系统工具
 
 @MainActor
 public extension ViewDataProtocol where Self: UICollectionViewCell {
+
     @discardableResult
-    func byData(_ any: Any?) -> Self { self }
+    func byData(_ any: Any?) -> Self {
+        self
+    }
 }

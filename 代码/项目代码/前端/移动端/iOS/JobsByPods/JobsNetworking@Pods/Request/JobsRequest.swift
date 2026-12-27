@@ -8,6 +8,7 @@
 import Foundation
 
 public struct JobsRequest: Sendable {
+
     public var path: String
     public var method: HTTPMethod
     public var query: [String: JobsValue]?

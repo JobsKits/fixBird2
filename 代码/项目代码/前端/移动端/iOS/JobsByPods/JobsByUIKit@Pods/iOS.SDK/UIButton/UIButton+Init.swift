@@ -13,17 +13,22 @@ import UIKit
 
 // MARK: - init
 extension UIButton {
-    public convenience init(x: CGFloat,
-                            y: CGFloat,
-                            w: CGFloat,
-                            h: CGFloat,
-                            target: AnyObject,
-                            action: Selector) {
+
+    public convenience init(
+        x: CGFloat,
+        y: CGFloat,
+        w: CGFloat,
+        h: CGFloat,
+        target: AnyObject,
+        action: Selector
+    ) {
         self.init(frame: CGRect(x: x,
                                 y: y,
                                 width: w,
                                 height: h))
-        addTarget(target, action: action, for: .touchUpInside)
+        addTarget(target,
+                  action: action,
+                  for: .touchUpInside)
     }
     @available(iOS 7.0, *)
     public static func sys() -> UIButton {

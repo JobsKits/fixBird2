@@ -34,7 +34,66 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
 
-> 当前总行数：166（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：200（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+<!-- component-guide -->
+<span id="component-guide"></span>**运行时语言切换**　[组件官网](https://jobskits.github.io/JobsSwiftBaseConfigDemo/JobsByPods/Jobsl10n/) · [本地官网](./官网/index.html) · [AI 维护规约](./AGENTS.md)
+
+在运行时切换应用语言并刷新界面文案。
+
+**适用环境**　`Jobsl10n 0.1.14` · `iOS 12.0 及以上 · Swift 5.0`　[Jobsl10n.podspec](./Jobsl10n.podspec)
+
+最低系统按组件清单列出。宿主还需满足所选子模块及传递依赖的要求。
+
+**清单依赖**　清单未列出额外的包依赖。
+
+**接入示例**　在宿主 Podfile 的目标内声明本地路径，补齐本地依赖后运行 pod install，打开生成的工作空间。
+
+```ruby
+pod 'Jobsl10n', :path => 'JobsByPods/Jobsl10n@Pods'
+```
+
+**调用示例**　宿主需提供越南语资源并包含对应翻译键。切换后更新现有控件，恢复系统偏好时调用 LanguageManager.shared.followSystemLanguage()。
+
+```swift
+import Jobsl10n
+
+LanguageManager.shared.switchTo("vi")
+let bundle = LanguageManager.shared.localizedBundle
+let title = bundle.localizedString(forKey: "首页",
+                                   value: nil,
+                                   table: nil)
+```
+
+**架构图**　[**Mermaid**](https://mermaid.js.org)
+
+```mermaid
+flowchart TD
+  H["iOS 宿主"] --> P["Jobsl10n"]
+  P --> A["LanguageManager"]
+  A --> B["解析语言资源和回退项"]
+```
+
+**关键流程图**
+
+```mermaid
+flowchart LR
+  A["用户语言偏好"] --> B["LanguageManager"] --> C["解析语言资源和回退项"] --> D["更新现有控件文案"]
+```
+
+**数据库与版本**　UserDefaults 保存跟随系统的模式或指定语言代码，翻译文本从应用资源包读取，不独立建业务库。
+
+**工程评分 · 接入就绪度 95/100**　清单、入口、接入与说明共 70 分。可复核检查占 5 分，自动化通过率占 15 分，全过且无跳过再得 5 分，应用联验占 5 分。网页模拟不计分。 [验证记录](./官网/验证记录.json)
+
+| 维度 | 得分 / 满分 | 证据与扣分原因 |
+| --- | ---: | --- |
+| 发布信息 | 20 / 20 | Jobsl10n.podspec 标明版本和适用环境。 |
+| 入口与授权 | 15 / 15 | Jobsl10n.podspec 可查。LICENSE 可查。 |
+| 宿主接入 | 20 / 20 | JobsByPods/Jobsl10n@Pods 已出现在宿主依赖清单。 |
+| 使用说明 | 15 / 15 | 提供安装、调用、边界说明和两张可编辑图。 |
+| 自动化验证 | 25 / 25 | 2026-12-26 · Apple Swift 6.4.4 · Swift 5 语言模式。语法解析 通过 8 份源码，失败 0，跳过 0。独立核验「运行时语言切换」本地源码。 2026-12-26 · Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64。消费方独立 XCTest 通过 3 项，失败 0，跳过 0。初测沿用基础工程语言表，两个用例与本地支持范围不符。按本包声明复测。核对本地 13 个界面语言代码、用户选择与跟随系统。藏、法、德、俄、韩语未列入本包界面资源表，回退到英语。 |
+| 应用联验 | 0 / 5 |  **待验证宿主流程「解析语言资源和回退项 → 更新现有控件文案」。** |
+<!-- /component-guide -->
 
 > 中文架构入口：[架构脉络与关键设计](#jobs-architecture)。
 
@@ -351,7 +410,7 @@ TRBind.bind(self, translated: "KEY".tr) { vc, text in
 - 语言状态、provider 和绑定表的内部读写受锁保护，语言变化通知与控件 apply 在主线程执行。注入 provider 的求值及旧 provider / 绑定捕获对象的释放在锁外，支持读取状态与析构重入；provider 自身捕获的可变状态由调用方隔离。
 - `followSystemLanguage()` 同时恢复系统模式并清除 Bundle 覆盖；完整语言码找不到资源时再查基础语言码，最终回退原资源 Bundle。把 `Bundle.main` 设为覆盖 Bundle 会自动清除覆盖，避免自调用递归。
 - 每个目标以 `slot` 区分独立属性，重复绑定同一 slot 替换旧 key；注册表弱持有目标并清理失效项。UIKit 入口已为文本、placeholder、按钮 state 和分段索引分别设置 slot。
-- 推荐 `TRBind.bind(target, key: "KEY", table: nil, slot: "title") { target, text in ... }` 显式绑定。旧 `translated:` API 和默认 `"default"` slot 继续兼容，线程 marker 只接受匹配的翻译值；普通字符串、nil 与富文本替换会解除对应旧 slot。
+- 推荐 使用 `TRBind.bind(_:key:table:slot:apply:)` 显式绑定。例如传入 `key: "KEY"`、`table: nil`、`slot: "title"`，在 `apply` 闭包中接收 `target` 和 `text`。旧 `translated:` API 和默认 `"default"` slot 继续兼容，线程 marker 只接受匹配的翻译值；普通字符串、nil 与富文本替换会解除对应旧 slot。
 - 同一对象自定义多个属性绑定时必须传不同 slot；直接给 UIKit 属性赋值不会自动解除注册，应使用本库设置入口或 `TRAutoRefresh.unbind(target, slot:)`。
 - apply 闭包应使用传入 target，不再强捕获目标本身。后台 bind 的初次 UI 写入异步投递主队列；依赖完成顺序的界面配置在主线程串行调用。
 

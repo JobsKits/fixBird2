@@ -10,10 +10,10 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftBaseDefines
+import JobsSwiftBaseDefines  // 基础常量与系统工具
 
 extension UIViewController: @retroactive JobsRouteComparable {
+
     @inline(__always)
     public func jobs_isSameDestination(as other: UIViewController) -> Bool {
         type(of: self) == type(of: other)

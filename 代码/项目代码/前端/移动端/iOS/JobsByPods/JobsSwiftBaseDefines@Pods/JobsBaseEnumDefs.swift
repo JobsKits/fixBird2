@@ -13,6 +13,7 @@ import UIKit
 
 // MARK: - 输入模式
 public enum JobsTextInputMode: Int {
+
     case space      /// 点按：空格按键
     case delete     /// 点按：删除按键
     case `return`   /// 点按：回车按键
@@ -20,12 +21,14 @@ public enum JobsTextInputMode: Int {
 }
 // MARK: - 启动检查的枚举
 public enum LaunchKind {
+
     case firstInstallLaunch /// 安装后第一次
     case firstLaunchToday   /// 今天第一次
     case normal             /// 普通启动
 }
 // MARK: - 开发环境
 public enum JobsNetworkingEnvir: NSInteger {
+
     case undefined = 0,
          dev,    /// 开发环境
          test,   /// 测试环境
@@ -34,6 +37,7 @@ public enum JobsNetworkingEnvir: NSInteger {
 }
 // MARK: - 文件类型枚举定义
 public enum FileType: UInt {
+
     case txt = 0,/// 文本文件
          image,  /// 图片文件
          video,  /// 视频文件
@@ -42,23 +46,27 @@ public enum FileType: UInt {
 }
 // MARK: - 图片填充模式
 public enum DWContentMode: Int {
+
     case scaleAspectFit,  /// 适应模式
          scaleAspectFill, /// 填充模式
          scaleToFill      /// 拉伸模式
 }
 // MARK: - 启动模式
 public enum BitsMonitorRunMode: UInt {
+
     case autoRun = 0,/// 自启动模式
          manualRun   /// 手动启动模式
 }
 // MARK: - 启动状态
 public enum DispatchTimerState: Int {
+
     case `init` = 0,
          resume,
          suspend
 }
 // MARK: - 屏幕分辨率
 public enum iPhScrPxType: UInt {
+
     case none
     case _4_4S,                             /// 屏幕分辨率(px) = 640 * 960
          _5_5C_5S_SE,                       /// 屏幕分辨率(px) = 640 * 1136
@@ -94,6 +102,7 @@ public enum iPhScrPxType: UInt {
 }
 // MARK: - 平台维护状态
 public enum JobsAppStatus: Int {
+
     case undefined = 0,
          maintenance,   /// 平台维护中
          ok,            /// 平台正常
@@ -101,6 +110,7 @@ public enum JobsAppStatus: Int {
 }
 // MARK: - 终端类型
 public enum JobsOperationType: Int {
+
     case undefined = 0,  /// 未定义
          pc,             /// PC端
          iosNative,      /// 原生iOS
@@ -113,35 +123,42 @@ public enum JobsOperationType: Int {
 }
 // MARK: - 控制器的推进方式
 public enum ComingStyle: UInt {
+
     case unknown = 0, push, present, pop
 }
 // MARK: -
 public enum JobsHeaderFooterViewStyle: Int {
+
     case none = 0, header, footer
 }
 // MARK: - WGradientProgress
 public enum WGradientProgressType: UInt {
+
     case colorNormal = 0,/// 单一色
          colorRoll       /// 色彩在不断的翻滚
 }
 // MARK: - 倒计时模式
 public enum TimerStyle: UInt {
+
     case clockwise = 0,/// 顺时针模式
          anticlockwise /// 逆时针模式（倒计时模式）
 }
 // MARK: - 排序方向
 public enum SortingType: Int {
+
     case positive = 0,/// 排序方向-正序
          reverse      /// 排序方向-倒序
 }
 // MARK: - 用哪一种模式进行初始化NSTimer定时器
 public enum ScheduledTimerType: UInt {
+
     case type0 = 0,/// scheduledTimerWithTimeInterval/repeats/block
          type1,    /// scheduledTimerWithTimeInterval/invocation/repeats
          type2     /// scheduledTimerWithTimeInterval/target/selector/userInfo/repeats
 }
 // MARK: - NSTimer定时器当前状态
 public enum NSTimerCurrentStatus: UInt {
+
     case unknown = 0,/// 定时器未知状态
          run,        /// 定时器正在运行
          stop,       /// 定时器停止
@@ -150,11 +167,13 @@ public enum NSTimerCurrentStatus: UInt {
 }
 // MARK: - 登录方式
 public enum JobsLoginType: Int {
+
     case silent = 0,/// 静默登录（只在账密登录成功后有效）
          manual     /// 非静默登录
 }
 // MARK: - 更新类型
 public enum JobsUpdateType: Int {
+
     case undefined,/// 不更新
          bySys,    /// 系统强制更新
          byUser,   /// 用户手动更新
@@ -162,6 +181,7 @@ public enum JobsUpdateType: Int {
 }
 // MARK: - 系统支持语言
 public enum AppLanguage: Int {
+
     case bySys,      /// App语言跟随当前系统
          Simplified, /// zh-Hans：简体中文
          Traditional,/// zh-Hant：繁体中文
@@ -170,17 +190,20 @@ public enum AppLanguage: Int {
 }
 // MARK: -
 public enum IntervalStyle: UInt {
+
     case seconds = 0,/// 单位：秒
          milliseconds/// 单位：毫秒
 }
 // MARK: - 屏幕方向
 public enum DeviceOrientation: Int {
+
     case unknown, /// 未知方向
          portrait,/// 竖屏
          landscape/// 横屏
 }
 // MARK: - 文字方向
 public enum TransformLayerDirectionType: UInt {
+
     case up = 0,/// 文字方向朝上(默认正常)
          left,  /// 文字方向朝左
          down,  /// 文字方向朝下
@@ -188,6 +211,7 @@ public enum TransformLayerDirectionType: UInt {
 }
 // MARK: -
 public enum NSObject_SPAlertControllerInitType: UInt {
+
     case type1 = 0,/// alertControllerWithTitle/message/preferredStyle
          type2,    /// alertControllerWithTitle/message/preferredStyle/animationType
          type3,    /// alertControllerWithCustomAlertView/preferredStyle/animationType
@@ -196,6 +220,7 @@ public enum NSObject_SPAlertControllerInitType: UInt {
 }
 // MARK: - 计时器运行状态
 public enum TimerProcessType: Int {
+
     case ready = 0,/// 准备状态
          running,  /// 运行状态
          pause,    /// 暂停运行状态
@@ -204,6 +229,7 @@ public enum TimerProcessType: Int {
 }
 // MARK: - Label 的表现方式
 public enum UILabelShowingType: UInt {
+
     case type01 = 1,/// 一行显示。定宽、定高、定字体。多余部分用…表示（省略号的位置由NSLineBreakMode控制）
          type02,    /// 一行显示。定宽、定高、定字体。多余部分scrollerView
          type03,    /// 一行显示。不定宽、定高、定字体。宽度自适应 【单行：ByFont】
@@ -212,12 +238,14 @@ public enum UILabelShowingType: UInt {
 }
 // MARK: - 当前类型
 public enum ComponentType: Int {
+
     case unknown,      /// 其他
          view,         /// 视图
          viewController/// 控制器
 }
 // MARK: - 时区
 public enum TimeZoneType: Int {
+
     case UTC,               /// 协调世界时
          GMT,               /// 格林尼治标准时间
          PST,               /// 太平洋标准时间 (美国和加拿大)
@@ -254,6 +282,7 @@ public enum TimeZoneType: Int {
 }
 // MARK: - 图片编码格式
 public enum PicToStrStyle: Int {
+
     case hexadecimal = 0,/// 图片 转 十六进制
          base16,         /// 图片 转 Base16字符编码
          base32,         /// 图片 转 Base32字符编码
@@ -263,16 +292,19 @@ public enum PicToStrStyle: Int {
 }
 // MARK: - 刷新阶段
 public enum RefreshingType: Int {
+
     case beginRefreshing = 0,/// 开始刷新
          endRefreshing       /// 结束刷新
 }
 // MARK: - banner滚动方向
 public enum JhtBannerViewOrientation: Int {
+
     case horizontal,/// 横向
          vertical   /// 纵向
 }
 // MARK: - JobsDropDownListView的方向
 public enum JobsDropDownListViewDirection: Int {
+
     case down = 0,
          up
 }
@@ -293,6 +325,7 @@ public enum JobsDropDownListViewDirection: Int {
  */
 // MARK: - 请求数据返回的状态码、根据自己的服务端数据来
 public enum HTTPResponseCode: Int {
+
     case serveError = 10005               /// 服务器异常
     case success = 200                    /// 请求成功
     case noToken = 401                    /// 令牌不能为空
@@ -307,29 +340,33 @@ public enum HTTPResponseCode: Int {
     case noOK = 500                       /// 服务器错误
     case accountLocked = 1002000035       /// 账户被锁
     case withdrawMaintenance = 1006000014 /// 提现功能维护
-    ///其他代号，展示msg内容即可
+///其他代号，展示msg内容即可
 }
 // MARK: - 语言
 public enum HTTPRequestHeaderLanguageType: Int {
+
     case en,  /// 英文
          cn,  /// 中文
          other/// 其他语言
 }
 // MARK: - 抖音模式
 public enum MKRightBtnViewBtnType: Int {
+
     case love,   /// 点赞
          comment,/// 评论
          share   /// 分享
 }
 // MARK: - 方向
 public enum JobsResolvedEdge {
-   case top,
+
+    case top,
         bottom,
         left,
         right
 }
 
 public enum JobsDirection: UInt {
+
     case top,   /// 上面
          bottom,/// 下面
          left,  /// 左边
@@ -337,34 +374,43 @@ public enum JobsDirection: UInt {
     public var isHorizontal: Bool {
         switch self {
         /// 合并处理 .top、.bottom 分支
-        case .top, .bottom: return false
+        case .top, .bottom:
+            return false
         /// 合并处理 .left、.right 分支
-        case .left, .right: return true
+        case .left, .right:
+            return true
         }
     }
     /// 是否垂直方向（与 isHorizontal 语义对称）
     public var isVertical: Bool {
         switch self {
         /// 合并处理 .top、.bottom 分支
-        case .top, .bottom: return true
+        case .top, .bottom:
+            return true
         /// 合并处理 .left、.right 分支
-        case .left, .right: return false
+        case .left, .right:
+            return false
         }
     }
 }
 
 public extension JobsDirection {
+
     @available(iOS 13.0, *)
     var toDirectionalEdge: NSDirectionalRectEdge {
         switch self {
         /// 处理 .top 分支
-        case .top:    return .top
+        case .top:
+            return .top
         /// 处理 .left 分支
-        case .left:   return .leading
+        case .left:
+            return .leading
         /// 处理 .bottom 分支
-        case .bottom: return .bottom
+        case .bottom:
+            return .bottom
         /// 处理 .right 分支
-        case .right:  return .trailing
+        case .right:
+            return .trailing
         }
     }
     /// 在不使用 NSDirectionalRectEdge 的前提下，给你同样的 leading/trailing 语义：
@@ -373,9 +419,11 @@ public extension JobsDirection {
     func resolved(for layout: UIUserInterfaceLayoutDirection) -> JobsResolvedEdge {
         switch self {
         /// 处理 .top 分支
-        case .top: return .top
+        case .top:
+            return .top
         /// 处理 .bottom 分支
-        case .bottom: return .bottom
+        case .bottom:
+            return .bottom
         /// 处理 .left 分支
         case .left:
             return layout == .rightToLeft ? .right : .left
@@ -387,6 +435,7 @@ public extension JobsDirection {
 }
 // MARK: - 前进方向@一维
 public enum JobsValueMode {
+
     /// 0 → 1 显示为 0% → 100%
     case countUp
     /// 0 → 1 显示为 100% → 0%
@@ -394,6 +443,7 @@ public enum JobsValueMode {
 }
 // MARK: - 前进方向@二维
 public enum JobsAxisDirection {
+
     case leftToRight
     case rightToLeft
     case topToBottom
@@ -401,6 +451,7 @@ public enum JobsAxisDirection {
 }
 
 public enum JobsPushDirection: Int {
+
     case system = 0
     case fromLeft
     case fromRight
@@ -409,6 +460,7 @@ public enum JobsPushDirection: Int {
 }
 // MARK: - 前进方向@三维
 public enum JobsGradientDirection {
+
     /// ← →
     case leftToRight
     /// → ←
@@ -430,40 +482,59 @@ public enum JobsGradientDirection {
 }
 
 public extension JobsGradientDirection {
+
     var points: (start: CGPoint, end: CGPoint) {
         switch self {
         /// 处理 .leftToRight 分支
         case .leftToRight:
-            return (.init(x: 0, y: 0.5), .init(x: 1, y: 0.5))
+            return (.init(x: 0,
+                          y: 0.5), .init(x: 1,
+                                         y: 0.5))
         /// 处理 .rightToLeft 分支
         case .rightToLeft:
-            return (.init(x: 1, y: 0.5), .init(x: 0, y: 0.5))
+            return (.init(x: 1,
+                          y: 0.5), .init(x: 0,
+                                         y: 0.5))
         /// 处理 .topToBottom 分支
         case .topToBottom:
-            return (.init(x: 0.5, y: 0), .init(x: 0.5, y: 1))
+            return (.init(x: 0.5,
+                          y: 0), .init(x: 0.5,
+                                       y: 1))
         /// 处理 .bottomToTop 分支
         case .bottomToTop:
-            return (.init(x: 0.5, y: 1), .init(x: 0.5, y: 0))
+            return (.init(x: 0.5,
+                          y: 1), .init(x: 0.5,
+                                       y: 0))
         /// 处理 .topLeftToBottomRight 分支
         case .topLeftToBottomRight:
-            return (.init(x: 0, y: 0), .init(x: 1, y: 1))
+            return (.init(x: 0,
+                          y: 0), .init(x: 1,
+                                       y: 1))
         /// 处理 .bottomRightToTopLeft 分支
         case .bottomRightToTopLeft:
-            return (.init(x: 1, y: 1), .init(x: 0, y: 0))
+            return (.init(x: 1,
+                          y: 1), .init(x: 0,
+                                       y: 0))
         /// 处理 .topRightToBottomLeft 分支
         case .topRightToBottomLeft:
-            return (.init(x: 1, y: 0), .init(x: 0, y: 1))
+            return (.init(x: 1,
+                          y: 0), .init(x: 0,
+                                       y: 1))
         /// 处理 .bottomLeftToTopRight 分支
         case .bottomLeftToTopRight:
-            return (.init(x: 0, y: 1), .init(x: 1, y: 0))
+            return (.init(x: 0,
+                          y: 1), .init(x: 1,
+                                       y: 0))
         /// 处理 .custom 分支
-        case let .custom(start, end):
+        case let .custom(start,
+                         end):
             return (start, end)
         }
     }
 }
 // MARK: - 滚动方向
 public enum ScrollDirection: Int {
+
     case none = 0,
          right,     /// 右👉🏻
          left,      /// 左👈🏻
@@ -476,6 +547,7 @@ public enum ScrollDirection: Int {
 }
 // MARK: - 比较结果
 public enum CompareRes: Int {
+
     case error,
          moreThan,  /// >
          equal,     /// ==
@@ -483,11 +555,13 @@ public enum CompareRes: Int {
 }
 // MARK: - 搜索策略
 public enum JobsSearchStrategy: Int {
+
     case accurate = 0,/// 精确查询
          fuzzy        /// 模糊查询
 }
 // MARK: - 订单相关@时间定义
 public enum JobsOrderDate: Int {
+
     case undefined = -1,
          today,     /// 今天
          yesterday, /// 昨天
@@ -497,6 +571,7 @@ public enum JobsOrderDate: Int {
 }
 // MARK: - 订单相关@支付类型
 public enum JobsPayType: Int {
+
     case undefined,       /// 未定义
          bankCard,        /// 银行卡
          alipay,          /// 支付宝
@@ -510,6 +585,7 @@ public enum JobsPayType: Int {
 }
 // MARK: - 订单相关@默认支付类型
 public enum JobsPayDefaultType: Int {
+
     case undefined,
          main,      /// 主支付类型
          other,     /// 副支付类型
@@ -517,6 +593,7 @@ public enum JobsPayDefaultType: Int {
 }
 // MARK: - 订单相关@订单类型
 public enum JobsOrderType: Int {
+
     case undefined,
          mall,       /// 商城订单
          creditScore,/// 信用分订单
@@ -525,11 +602,13 @@ public enum JobsOrderType: Int {
 }
 // MARK: - 订单相关@存取款
 public enum BankStyle: Int {
+
     case deposit,/// 存款
          withdraw/// 提款
 }
 // MARK: - 订单相关@订单状态
 public enum JobsOrderState: Int {
+
     case undefined
     case due,               /// 待付款订单
          waitSent,          /// 已付款.待发货订单
@@ -544,6 +623,7 @@ public enum JobsOrderState: Int {
 }
 // MARK: - 会员相关@更新用户信息类型
 public enum JobsUpdateUserInfoType: Int {
+
     case undefined = 0,     /// 未定义
          nation,            /// 国家
          nationality,       /// 民族
@@ -567,10 +647,12 @@ public enum JobsUpdateUserInfoType: Int {
 }
 // MARK: - 会员相关@会员等级
 public enum JobsRankClass: Int {
+
     case undefined = 0, vip0, vip1, vip2, vip3, vip4, vip5, vip6, vip7, vip8, vip9, vip10, all
 }
 // MARK: - 会员相关@活动状态
 public enum JobsActiveState: Int {
+
     case undefined = 0,/// 未定义
          joined,       /// 参与活动
          levelMismatch,/// 等级不符
@@ -580,16 +662,19 @@ public enum JobsActiveState: Int {
 }
 // MARK: - 会员相关@开关状态
 public enum JobsSwitchType: Int {
+
     case open = 0,/// 启用（正常）
          close    /// 停用
 }
 // MARK: - 会员相关@开关状态
 public enum JobsSwitchType2: Int {
+
     case close = 0,/// 停用
          open      /// 启用（正常）
 }
 // MARK: - 会员相关@客服平台标识
 public enum JobsCustomerContactStyle: Int {
+
     case undefined = 0,/// 未定义
          qq,           /// QQ
          skype,        /// Skype
@@ -601,6 +686,7 @@ public enum JobsCustomerContactStyle: Int {
 }
 // MARK: - 会员相关@消息类型
 public enum JobsMsgType: Int {
+
     case undefined = 0,/// 未定义
          notify,       /// 通知
          activity,     /// 活动
@@ -610,11 +696,13 @@ public enum JobsMsgType: Int {
 }
 // MARK: - 会员相关@账户类型
 public enum AccountStyle: Int {
+
     case gcCash,/// GCCash
          bank   /// 银行
 }
 // MARK: - 会员相关@
 public enum FMActionType: Int {
+
     case signin = 0,     /// 注册
          login,          /// 登录
          forgotPwd,      /// 忘记密码
@@ -625,6 +713,7 @@ public enum FMActionType: Int {
 }
 // MARK: - 会员相关@
 public enum FMGameListStyle: Int {
+
     case new = 0,/// 最新
          hot,    /// 热门
          all,    /// 全部
@@ -632,12 +721,14 @@ public enum FMGameListStyle: Int {
 }
 // MARK: - 会员相关@KYC
 public enum VerificationStatus: Int {
+
     case unverified = 0,/// 未认证
          verifying,     /// 认证中
          verified       /// 已认证
 }
 // MARK: - 会员相关@广告类型
 public enum FMAdsType: Int {
+
     case homeBanner = 0     /// 首页天顶轮播大Banner
     case navbarMini = 1     /// 导航栏4小Banner
     case hotRecommend = 2   /// APP首页右下3Banner
@@ -648,6 +739,7 @@ public enum FMAdsType: Int {
 }
 // MARK: - 会员相关@账号类型
 public enum FMAccType: Int {
+
     case allMember = 0,     /// 所有会员
          designatedMember,  /// 指定会员
          allAgency,         /// 全代理线
@@ -655,6 +747,7 @@ public enum FMAccType: Int {
 }
 // MARK: - 会员相关@跳转类型
 public enum FMJumpType: Int {
+
     case designatedGame = 0,/// 指定游戏
          stadium,           /// 场馆大厅
          activity,          /// 活动模块
@@ -663,10 +756,12 @@ public enum FMJumpType: Int {
 }
 // MARK: - 会员相关@跳转类型：记录是什么触发登录操作的（登录成功继续进行流程）
 public enum FMLoginWork: Int {
+
     case `default` = 0, myFav, myBank
 }
 // MARK: - 会员相关@KYC状态
 public enum KYCStatus: Int {
+
     case pending = 0,/// 待审核
          approved,   /// 通过
          rejected,   /// 拒绝
@@ -674,16 +769,19 @@ public enum KYCStatus: Int {
 }
 // MARK: - 会员相关@提现额度
 public enum JobsWithdrawalAmountType: Int {
+
     case normal = 0,/// 普通提现
          largeAmount/// 大额提现
 }
 // MARK: - 会员相关@是否已KYC验证
 public enum KYCOK: Int {
+
     case failed = 0,/// 未通过
          passed     /// 已经通过
 }
 // MARK: - 会员相关@首页游戏列表名
 public enum HomeBarListStyle: Int {
+
     case sports = 1001101,      /// Sports 体育
          liveCasino = 1001102,  /// Live Casino 真人
          tableGames = 1001103,  /// Table Games 棋牌
@@ -693,17 +791,20 @@ public enum HomeBarListStyle: Int {
 }
 // MARK: - 会员相关@绑定状态
 public enum BindStyle: Int {
+
     case unbound = 0,/// 未绑定
          bound = 1   /// 已绑定
 }
 // MARK: - 会员相关@绑定状态
 public enum NeedRealName: Int {
+
     case noNeed = 0,/// 不需要
          need1,     /// 需要-单姓名
          needMore   /// 需要-可以多姓名
 }
 // MARK: - 会员相关@ID 类型
 public enum IdTypeEnum: Int {
+
     case philNationalID = 1,        /// Philippine National ID
          driversLicense = 2,        /// Driver's License
          philHealthID = 3,          /// PhilHealth ID
@@ -726,22 +827,26 @@ public enum IdTypeEnum: Int {
 }
 // MARK: - 会员相关@活动类型：1、日常； 2、签到 ；3、存款优惠
 public enum ActivityType: Int {
+
     case normal = 0,        /// 日常
          signin = 1,        /// 签到
          depositPromo = 2   /// 存款优惠
 }
 // MARK: - 会员相关@奖励发放：1、自动发放；2、人工审核
 public enum RewardDistributionType: Int {
+
     case auto = 1,  /// 自动发放
          manual = 2 /// 人工审核
 }
 // MARK: - 会员相关@活动周期：1、长期有效；2、指定时间
 public enum ActivityDuration: Int {
+
     case longterm = 1,      /// 长期有效
          specifiedTime = 2  /// 指定时间
 }
 // MARK: - 会员相关@活动分类：0、新手；1、日常；2、优惠；3、限时
 public enum ActivityCategory: Int {
+
     case newbie = 0,    /// 新手
          daily = 1,     /// 日常
          promotion = 2, /// 优惠
@@ -749,6 +854,7 @@ public enum ActivityCategory: Int {
 }
 // MARK: - 会员相关@活动状态：-2、删除；-1、过期；0、禁用；1、预热；2、开启
 public enum ActivityStatus: Int {
+
     case deleted = -2,  /// 删除
          expired = -1,  /// 过期
          disabled = 0,  /// 禁用
@@ -757,32 +863,38 @@ public enum ActivityStatus: Int {
 }
 // MARK: - 会员相关@代理线设置：1、全部参与；2、排除代理线；3、指定代理线
 public enum AgentLineSetting: Int {
+
     case all = 1, /// 全部参与
          exclude, /// 排除代理线
          specified/// 指定代理线
 }
 // MARK: - 会员相关@是否有子游戏：1.有 0.没有
 public enum HasSubSetting: Int {
+
     case no = 0,/// 没有子游戏
          yes = 1/// 有子游戏
 }
 // MARK: - 会员相关@是否热门：0.是 1.否
 public enum IsHotGameSetting: Int {
+
     case hot = 0,  /// 是热门游戏
          notHot = 1/// 不是热门游戏
 }
 // MARK: - 会员相关@状态：0.开始 1.禁用
 public enum StatusSetting: Int {
+
     case started = 0,/// 开始
          disabled = 1/// 禁用
 }
 // MARK: - 会员相关@电子标签类型：1. Hot 2. New
 public enum ElectronicLabelTypeSetting: Int {
+
     case hot = 1,/// 热门
          new = 2 /// 新品
 }
 // MARK: - 会员相关@用户类型设置
 public enum UserTypeSetting: Int {
+
     case register = 1,      /// 注册
          login = 2,         /// 登录
          forgetPwd = 3,     /// 忘记密码
@@ -797,11 +909,13 @@ public enum UserTypeSetting: Int {
 }
 // MARK: - 会员相关@业务来源
 public enum BusinessSourceSetting: Int {
+
     case member = 1,/// 会员（默认）
          agent = 2  /// 代理
 }
 // MARK: - 会员相关@站内信类型
 public enum FMINBOXTYPE: Int {
+
     case undefined = -1,    /// 未定义或所有类型
     sportsAnnouncement = 1, /// 体育赛事公告
     promo,                  /// 推广
@@ -811,16 +925,19 @@ public enum FMINBOXTYPE: Int {
 }
 // MARK: - 会员相关@当前类型
 public enum ReadStatus: Int {
+
     case unread,/// 未读
          read   /// 已读
 }
 // MARK: - 会员相关@结算状态
 public enum SettleFlag: Int {
+
     case no = 0,/// 未结算
          yes    /// 已结算
 }
 // MARK: - 会员相关@查询时间类型
 public enum JobsQueryTimeType: Int {
+
     case specific = 0,  /// 具体时间
          today,         /// 当天
          yesterday,     /// 昨天
@@ -829,6 +946,7 @@ public enum JobsQueryTimeType: Int {
 }
 // MARK: - 会员相关@交易订单统一状态
 public enum JobsTransactionStatus: Int {
+
     case all = -1,   /// 查询全部
     processing = 0,  /// 处理中
     success,         /// 成功
@@ -837,6 +955,7 @@ public enum JobsTransactionStatus: Int {
 }
 // MARK: - 会员相关@交易订单类型
 public enum JobsTransactionType: Int {
+
     case all = -1,   /// 查询全部
     deposit = 1,     /// 充值（存款）
     withdraw,        /// 提现
@@ -848,17 +967,20 @@ public enum JobsTransactionType: Int {
 }
 // MARK: - 会员相关@交易类型
 public enum JobsTransactionDirection: Int {
+
     case income = 0,/// 收入
          expense    /// 支出
 }
 // MARK: - 会员相关@线上支付渠道
 public enum FMWalletType: Int {
+
     case gcash = 1, /// GCash
          mayaPay,   /// MayaPay
          grabPay    /// GrabPay
 }
 // MARK: - 会员相关@提现类型
 public enum FMWithdrawalType: Int {
+
     case bankCard = 0,/// 银行卡提现
          exclusive,   /// 专属提现
          usdt,        /// USDT 提现
@@ -867,6 +989,7 @@ public enum FMWithdrawalType: Int {
 }
 // MARK: - 会员相关@广告标签类型
 public enum FMAdTagType: Int {
+
     case all = 0,    /// 全部广告
          limitedTime,/// 限时广告
          newAccount, /// 新账户广告
@@ -874,16 +997,19 @@ public enum FMAdTagType: Int {
 }
 // MARK: - 会员相关@教程标签类型
 public enum FMTutorialType: Int {
+
     case common = 1,/// 常见教程
          aboutUs = 2/// 关于我们
 }
 // MARK: - 会员相关@来源类型枚举定义
 public enum SourceType: UInt {
+
     case home = 0,/// 来自首页
          favorite /// 来自收藏
 }
 // MARK: - 会员相关@数据来源
 public enum DataSourceType: UInt {
+
     case unknown = 0,   /// 未知来源
          login,         /// 登录
          register,      /// 登录
@@ -892,6 +1018,7 @@ public enum DataSourceType: UInt {
 }
 // MARK: - 会员相关@资金渠道
 public enum JobsFundsChannel: Int {
+
     case allBank = 0,
          fortunePay,
          gcash,
@@ -904,6 +1031,7 @@ public enum JobsFundsChannel: Int {
 }
 // MARK: - 网络鉴权
 public enum JXAuthCode: UInt {
+
     case tokenEmpty        = 10006  // 令牌为空
     case tokenInvalid      = 10007  // 令牌错误
     case loginExpired      = 10008  // 登陆过期
@@ -911,23 +1039,30 @@ public enum JXAuthCode: UInt {
     case success           = 10000  // 成功
 }
 // MARK: - 中国公民身份证校验
-public enum CNIDError: Error, CustomStringConvertible {
+public enum CNIDError: Error,
+                       CustomStringConvertible {
+
     case format, birthDate, sequence, checksum
     public var description: String {
         switch self {
         /// 处理 .format 分支
-        case .format:    return "格式错误：18位(前17位数字+最后一位数字或X) 或 15位纯数字"
+        case .format:
+            return "格式错误：18位(前17位数字+最后一位数字或X) 或 15位纯数字"
         /// 处理 .birthDate 分支
-        case .birthDate: return "出生日期无效或超出合理范围"
+        case .birthDate:
+            return "出生日期无效或超出合理范围"
         /// 处理 .sequence 分支
-        case .sequence:  return "顺序码无效（不能为000）"
+        case .sequence:
+            return "顺序码无效（不能为000）"
         /// 处理 .checksum 分支
-        case .checksum:  return "校验位不匹配"
+        case .checksum:
+            return "校验位不匹配"
         }
     }
 }
 // MARK: - 颜色的定义
 public enum JobsCorConst {
+
     static let main_color: UIColor      = UIColor(named: "MainColor")!
     // MARK: - 文本 626C90、A6B0C8
     static let text0_color: UIColor      = UIColor(named: "TextColor0")!
@@ -965,22 +1100,27 @@ public enum JobsCorConst {
 }
 /// 统一结果态：用它来做日志和灰度
 public enum JobsOpenResult {
+
     case opened                 // 成功触发了系统打开
     case cannotOpen             // 系统认为不能打开（未安装/被限制）
     case invalidInput           // 入参不是一个有效的 URL/电话
 }
 /// 图片解析错误类型
 public enum KFError: Error {
+
     case badURL          // 非法 URL 或无法解析
     case notFound        // 本地图片不存在
 }
 /// 统一来源：远程 or 本地
 public enum ImageSource {
+
     case remote(URL)
     case local(String)
 }
 /// 全覆盖 JSON”模型
-public enum JSONValue: Equatable, Codable {
+public enum JSONValue: Equatable,
+                       Codable {
+
     case int(Int)
     case double(Double)
     case string(String)
@@ -1042,6 +1182,7 @@ public enum JSONValue: Equatable, Codable {
 }
 
 public enum JobsSymbolWeight {
+
     case ultraLight,
          thin,
          light,
@@ -1055,26 +1196,36 @@ public enum JobsSymbolWeight {
 
 @available(iOS 13.0, *)
 extension JobsSymbolWeight {
+
     public func toSymbolWeight() -> UIImage.SymbolWeight {
         switch self {
         /// 处理 .ultraLight 分支
-        case .ultraLight: return .ultraLight
+        case .ultraLight:
+            return .ultraLight
         /// 处理 .thin 分支
-        case .thin:       return .thin
+        case .thin:
+            return .thin
         /// 处理 .light 分支
-        case .light:      return .light
+        case .light:
+            return .light
         /// 处理 .regular 分支
-        case .regular:    return .regular
+        case .regular:
+            return .regular
         /// 处理 .medium 分支
-        case .medium:     return .medium
+        case .medium:
+            return .medium
         /// 处理 .semibold 分支
-        case .semibold:   return .semibold
+        case .semibold:
+            return .semibold
         /// 处理 .bold 分支
-        case .bold:       return .bold
+        case .bold:
+            return .bold
         /// 处理 .heavy 分支
-        case .heavy:      return .heavy
+        case .heavy:
+            return .heavy
         /// 处理 .black 分支
-        case .black:      return .black
+        case .black:
+            return .black
         }
     }
 }

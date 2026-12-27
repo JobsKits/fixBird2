@@ -8,6 +8,7 @@
 import Foundation
 
 public struct JobsDownloadRequest: Sendable {
+
     public var absoluteURL: URL
     public var destinationURL: URL
     public var headers: [String: String]

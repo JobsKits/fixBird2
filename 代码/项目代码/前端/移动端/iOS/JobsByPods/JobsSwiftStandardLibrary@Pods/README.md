@@ -21,7 +21,67 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
 
-> 当前总行数：30（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：64（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+<!-- component-guide -->
+<span id="component-guide"></span>**数组与标准库扩展**　[组件官网](https://jobskits.github.io/JobsSwiftBaseConfigDemo/JobsByPods/JobsSwiftStandardLibrary/) · [本地官网](./官网/index.html) · [AI 维护规约](./AGENTS.md)
+
+扩展数组构造、可选值处理与时长显示。
+
+**适用环境**　`JobsSwiftStandardLibrary 0.0.1` · `iOS 12.0 及以上 · Swift 5.0`　[JobsSwiftStandardLibrary.podspec](./JobsSwiftStandardLibrary.podspec)
+
+最低系统按组件清单列出。宿主还需满足所选子模块及传递依赖的要求。
+
+**清单依赖**　[JobsSwiftBaseDefines](../JobsSwiftBaseDefines@Pods/官网/index.html)。
+
+**接入示例**　在宿主 Podfile 的目标内声明本地路径，补齐本地依赖后运行 pod install，打开生成的工作空间。
+
+```ruby
+pod 'JobsSwiftStandardLibrary', :path => 'JobsByPods/JobsSwiftStandardLibrary@Pods'
+```
+
+**调用示例**　需要条件组装列表时在 Array.build 闭包中连续调用 addBy。构造完成后传递结果数组，避免跨线程共享可变构造器。
+
+```swift
+import JobsSwiftStandardLibrary
+
+let titles: [String] = .build { items in
+    items.addBy("消息")
+        .addBy("联系人")
+        .addBy("设置")
+}
+```
+
+**架构图**　[**Mermaid**](https://mermaid.js.org)
+
+```mermaid
+flowchart TD
+  H["iOS 宿主"] --> P["JobsSwiftStandardLibrary"]
+  P --> A["Array.build"]
+  A --> B["依次调用 addBy"]
+  P -.-> D["JobsSwiftBaseDefines"]
+```
+
+**关键流程图**
+
+```mermaid
+flowchart LR
+  A["列表元素"] --> B["Array.build"] --> C["依次调用 addBy"] --> D["生成有序数组"]
+```
+
+**数据库与版本**　此接入流程不要求独立的业务数据库。业务数据的持久化和迁移策略由宿主决定。
+
+**工程评分 · 接入就绪度 95/100**　清单、入口、接入与说明共 70 分。可复核检查占 5 分，自动化通过率占 15 分，全过且无跳过再得 5 分，应用联验占 5 分。网页模拟不计分。 [验证记录](./官网/验证记录.json)
+
+| 维度 | 得分 / 满分 | 证据与扣分原因 |
+| --- | ---: | --- |
+| 发布信息 | 20 / 20 | JobsSwiftStandardLibrary.podspec 标明版本和适用环境。 |
+| 入口与授权 | 15 / 15 | JobsSwiftStandardLibrary.podspec 可查。LICENSE 可查。 |
+| 宿主接入 | 20 / 20 | JobsByPods/JobsSwiftStandardLibrary@Pods 已出现在宿主依赖清单。 |
+| 使用说明 | 15 / 15 | 提供安装、调用、边界说明和两张可编辑图。 |
+| 自动化验证 | 25 / 25 | 2026-12-26 · Apple Swift 6.4.4 · Swift 5 语言模式。语法解析 通过 21 份源码，失败 0，跳过 0。独立核验「数组与标准库扩展」本地源码。 2026-12-26 · Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64。消费方独立 XCTest 通过 3 项，失败 0，跳过 0。保留构建器后再追加元素不会改动已返回的数组。时长格式化和可选值回退符合预期。 |
+| 应用联验 | 0 / 5 |  **待验证宿主流程「依次调用 addBy → 生成有序数组」。** |
+<!-- /component-guide -->
 
 > 中文架构入口：[架构脉络与关键设计](#jobs-architecture)。
 
@@ -42,7 +102,6 @@
 ### <span id="jobs-toc-heading-5" data-jobs-toc="v2">1.3、关键设计与边界 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span><!-- jobs-toc:heading-end -->
 
 - Array.add 返回新数组，addBy 原地修改；Builder 提供闭包内链式构建，两种 addBy 的接收类型不同。
-- Builder 持有临时数组指针，使用范围应限制在 build 闭包中，不应逃逸后继续调用。
 - Optional 的默认初始化适配不等于业务数据一定有效，空字符串、零值与缺失值仍有不同含义。
 - 例如 Int.swift 当前只含文件头，重建时不能给所有预留类型凭空补一套不存在的方法。
 

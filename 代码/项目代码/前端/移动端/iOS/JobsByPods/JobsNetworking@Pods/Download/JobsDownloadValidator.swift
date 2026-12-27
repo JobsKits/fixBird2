@@ -9,7 +9,13 @@ import Foundation
 import CommonCrypto
 
 enum JobsDownloadValidator {
-    static func validate(_ url: URL, response: HTTPURLResponse, request: JobsDownloadRequest, token: JobsRequestToken? = nil) throws {
+
+    static func validate(
+        _ url: URL,
+        response: HTTPURLResponse,
+        request: JobsDownloadRequest,
+        token: JobsRequestToken? = nil
+    ) throws {
         if token?.isCancelled == true {
             throw JobsError.cancelled
         }
@@ -21,21 +27,26 @@ enum JobsDownloadValidator {
            response.expectedContentLength >= 0 {
             expectedCount = response.expectedContentLength
         }
-        if let expectedCount, expectedCount != actualCount {
+        if let expectedCount,
+           expectedCount != actualCount {
             throw JobsError.invalidRequest(reason: "Downloaded byte count differs from expected length")
         }
         if let expectedHash = request.expectedSHA256 {
-            guard try sha256(url, isCancelled: {
-                token?.isCancelled == true
-            }) == expectedHash.lowercased() else {
+            guard try sha256(url,
+                             isCancelled: {
+                                 token?.isCancelled == true
+                             }) == expectedHash.lowercased() else {
                 throw JobsError.invalidRequest(reason: "Downloaded SHA256 differs from expected digest")
             }
         }
     }
 
-    static func sha256(_ url: URL, isCancelled: () -> Bool = {
-        false
-    }) throws -> String {
+    static func sha256(
+        _ url: URL,
+        isCancelled: () -> Bool = {
+            false
+        }
+    ) throws -> String {
         let handle = try FileHandle(forReadingFrom: url)
         defer {
             handle.closeFile()
@@ -56,13 +67,18 @@ enum JobsDownloadValidator {
                 break
             }
             chunk.withUnsafeBytes { bytes in
-                _ = CC_SHA256_Update(&context, bytes.baseAddress, CC_LONG(chunk.count))
+                _ = CC_SHA256_Update(&context,
+                                     bytes.baseAddress,
+                                     CC_LONG(chunk.count))
             }
         }
-        var hash = [UInt8](repeating: 0, count: Int(CC_SHA256_DIGEST_LENGTH))
-        CC_SHA256_Final(&hash, &context)
+        var hash = [UInt8](repeating: 0,
+                           count: Int(CC_SHA256_DIGEST_LENGTH))
+        CC_SHA256_Final(&hash,
+                        &context)
         return hash.map {
-            String(format: "%02x", $0)
+            String(format: "%02x",
+                   $0)
         }.joined()
     }
 }

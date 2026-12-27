@@ -1,0 +1,56 @@
+//
+//  JobsL10nStabilityTests.swift
+//  Jobsl10n
+//
+//  Created by Jobs on 2026年12月26日，星期六.
+//
+
+import XCTest
+import Foundation
+@testable import Jobsl10n
+
+final class JobsL10nStabilityTests: XCTestCase {
+
+    func testConsumerLanguageTableAndRegionalAliases() {
+        let cases = [
+            "zh_TW": "zh-Hant", "zh-Hans-SG": "zh-Hans", " EN_ph ": "en-PH",
+            "fil-PH": "tl", "pt_BR": "pt-BR", "es-MX": "es-MX", "ja-JP": "ja",
+            "en-US": "en", "vi-VN": "vi", "th-TH": "th", "tr-TR": "tr",
+            "ar": "ar", "ar-EG": "ar-EG"
+        ]
+        for (raw, expected) in cases {
+            XCTAssertEqual(raw.normalizedLanguageCode, expected, raw)
+        }
+    }
+
+    func testUnlistedCodesUseEnglishFallback() {
+        // 本地副本的界面资源表只声明 13 项，和学习内容的目标语种分开核对。
+        for code in ["unknown-ZZ", "  ", "bo-CN", "fr-FR", "de-DE", "ru-RU", "ko-KR"] {
+            XCTAssertEqual(code.normalizedLanguageCode, "en", code)
+        }
+    }
+
+    func testStoredLanguageOverridesSystemOnlyInCustomMode() throws {
+        let defaults = UserDefaults.standard
+        let mode = defaults.object(forKey: languageModeKey)
+        let language = defaults.object(forKey: languageCodeKey)
+        defer {
+            defaults.set(mode,
+                         forKey: languageModeKey)
+            defaults.set(language,
+                         forKey: languageCodeKey)
+        }
+        defaults.set("custom",
+                     forKey: languageModeKey)
+        defaults.set("ja-JP",
+                     forKey: languageCodeKey)
+        XCTAssertEqual(LanguageManager().currentLanguageCode, "ja")
+        defaults.set("ko-KR",
+                     forKey: languageCodeKey)
+        XCTAssertEqual(LanguageManager().currentLanguageCode, "en")
+        defaults.set("system",
+                     forKey: languageModeKey)
+        XCTAssertEqual(LanguageManager().currentLanguageCode,
+                       (Locale.preferredLanguages.first ?? "en").normalizedLanguageCode)
+    }
+}

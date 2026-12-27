@@ -6,10 +6,11 @@
 //
 
 import Foundation
-import JobsSwiftBlock
-import JobsSwiftDSL
+import JobsSwiftDSL    // 链式配置扩展
+import JobsSwiftBlock  // 闭包类型封装
 
 extension NumberFormatter {
+
     /// 统一入口：NumberFormatter.make { $0.byNumberStyle(...).byLocale(...) }
     public static func make(_ configure: jobsByNumberFormatterBlock) -> NumberFormatter {
         let formatter = NumberFormatter()

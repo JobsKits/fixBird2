@@ -5,16 +5,17 @@
 //  Created by Jobs on 2026年11月18日，星期三.
 //
 
-import Foundation
-
 #if canImport(CryptoKit)
     import CryptoKit
 #endif
+import Foundation
 
 enum WBInitialMedia {
 
-    static func confirm(order: WBOrder,
-                        submitted: [[String: Any]]) throws {
+    static func confirm(
+        order: WBOrder,
+        submitted: [[String: Any]]
+    ) throws {
         var matched = Set<String>()
         for file in submitted {
             guard let name = file["name"] as? String,
@@ -23,15 +24,24 @@ enum WBInitialMedia {
             }
             let digest: String
             let size: Int64
-            if let uploadID = file["uploadId"] as? String, !uploadID.isEmpty,
-               let bytes = file["size"] as? NSNumber, bytes.int64Value > 0,
-               let sha = file["sha256"] as? String, sha.count == 64,
-               sha.allSatisfy({ "0123456789abcdef".contains($0) }) {
+            if let uploadID = file["uploadId"] as? String,
+               !uploadID.isEmpty,
+               let bytes = file["size"] as? NSNumber,
+               bytes.int64Value > 0,
+               let sha = file["sha256"] as? String,
+               sha.count == 64,
+               sha.allSatisfy({
+                   "0123456789abcdef".contains($0)
+               }) {
                 digest = sha
                 size = bytes.int64Value
-            } else if let encoded = file["dataBase64"] as? String, let data = Data(base64Encoded: encoded) {
+            } else if let encoded = file["dataBase64"] as? String,
+                      let data = Data(base64Encoded: encoded) {
                 #if canImport(CryptoKit)
-                    digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+                    digest = SHA256.hash(data: data).map {
+                        String(format: "%02x",
+                               $0)
+                    }.joined()
                 #else
                     digest = ""
                 #endif

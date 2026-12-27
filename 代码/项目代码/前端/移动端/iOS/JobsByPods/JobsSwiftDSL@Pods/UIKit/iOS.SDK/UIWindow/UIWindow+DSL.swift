@@ -10,18 +10,19 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftBlock
+import JobsSwiftBlock  // 闭包类型封装
 
 // MARK: - 直接赋值@单参数
 extension UIWindow {
+
     /// 绑定到指定 WindowScene（不会 makeKeyAndVisible）
     /// - 兼容：iOS 12 也能编译。iOS 13+ 可进一步用 byAttach(toScene:)
     @discardableResult
     public func byAttach(to scene: Any?) -> Self {
         if #available(iOS 13.0, *) {
             return byAttach(toScene: scene as? UIWindowScene)
-        };return self
+        }
+        return self
     }
     /// 绑定到指定 WindowScene（不会 makeKeyAndVisible）
     /// - iOS 13+ 专用（真正做事）
@@ -32,7 +33,8 @@ extension UIWindow {
             if self.windowScene !== scene {
                 self.windowScene = scene
             }
-        };return self
+        }
+        return self
     }
     // MARK: - 根控制器 / 可见性
     @discardableResult
@@ -51,22 +53,29 @@ extension UIWindow {
     public func byScreen(_ screen: UIScreen) -> Self {
         if #available(iOS 13.0, *) {
             if let scene = UIApplication.shared.connectedScenes
-                .compactMap({ $0 as? UIWindowScene })
-                .first(where: { $0.screen == screen }) {
+                .compactMap({
+                    $0 as? UIWindowScene
+                })
+                .first(where: {
+                    $0.screen == screen
+                }) {
                 self.windowScene = scene
             }
         } else {
             self.screen = screen
-        };return self
+        }
+        return self
     }
 }
 // MARK: - 闭包重载@单参数
 extension UIWindow {
+
     @discardableResult
     public func byAttach(to builder: () -> Any?) -> Self {
         if #available(iOS 13.0, *) {
             return byAttach(toScene: builder() as? UIWindowScene)
-        };return self
+        }
+        return self
     }
 
     @available(iOS 13.0, tvOS 13.0, *)
@@ -77,7 +86,8 @@ extension UIWindow {
             if self.windowScene !== scene {
                 self.windowScene = scene
             }
-        };return self
+        }
+        return self
     }
 
     @discardableResult
@@ -97,17 +107,23 @@ extension UIWindow {
         let screen = builder()
         if #available(iOS 13.0, *) {
             if let scene = UIApplication.shared.connectedScenes
-                .compactMap({ $0 as? UIWindowScene })
-                .first(where: { $0.screen == screen }) {
+                .compactMap({
+                    $0 as? UIWindowScene
+                })
+                .first(where: {
+                    $0.screen == screen
+                }) {
                 self.windowScene = scene
             }
         } else {
             self.screen = screen
-        };return self
+        }
+        return self
     }
 }
 
 extension UIWindow {
+
     /// 仅 makeKey
     @discardableResult
     public func byMakeKey() -> Self {
@@ -130,36 +146,53 @@ extension UIWindow {
     /// 快照整窗（不跨进程，不含系统状态栏）
     public func snapshotImage(afterScreenUpdates: Bool = true) -> UIImage? {
         UIGraphicsImageRenderer(bounds: bounds).image { _ in
-            self.drawHierarchy(in: self.bounds, afterScreenUpdates: afterScreenUpdates)
+            self.drawHierarchy(in: self.bounds,
+                               afterScreenUpdates: afterScreenUpdates)
         }
     }
     /// 在最顶层控制器 present 一个 VC（避免直接对 window 做 VC 管理）
     @discardableResult
-    public func presentOnTop(_ vc: UIViewController,
-                             animated: Bool = true,
-                             completion: (jobsByVoidBlock)? = nil) -> Self {
-        guard let host = UIWindow.jobsTopMost(from: self.rootViewController) else { return self }
+    public func presentOnTop(
+        _ vc: UIViewController,
+        animated: Bool = true,
+        completion: (jobsByVoidBlock)? = nil
+    ) -> Self {
+        guard let host = UIWindow.jobsTopMost(from: self.rootViewController) else {
+            return self
+        }
         // 宿主正在转场就别叠
-        if host.transitionCoordinator != nil { return self }
+        if host.transitionCoordinator != nil {
+            return self
+        }
         // 目标不能已经挂载
-        if vc.parent != nil || vc.presentingViewController != nil { return self }
-        host.present(vc, animated: animated, completion: completion)
+        if vc.parent != nil || vc.presentingViewController != nil {
+            return self
+        }
+        host.present(vc,
+                     animated: animated,
+                     completion: completion)
         return self
     }
     // MARK: - 坐标转换（链式味道）
     @discardableResult
-    public func byConvert(_ point: CGPoint,
-                          to other: UIWindow?,
-                          sink: jobsByPointBlock) -> Self {
-        sink(convert(point, to: other))
+    public func byConvert(
+        _ point: CGPoint,
+        to other: UIWindow?,
+        sink: jobsByPointBlock
+    ) -> Self {
+        sink(convert(point,
+                     to: other))
         return self
     }
 
     @discardableResult
-    public func byConvert(_ rect: CGRect,
-                          to other: UIWindow?,
-                          sink: jobsByFrameBlock) -> Self {
-        sink(convert(rect, to: other))
+    public func byConvert(
+        _ rect: CGRect,
+        to other: UIWindow?,
+        sink: jobsByFrameBlock
+    ) -> Self {
+        sink(convert(rect,
+                     to: other))
         return self
     }
 }

@@ -7,7 +7,10 @@
 
 import Foundation
 
-enum WBError: Error, LocalizedError, Equatable {
+enum WBError: Error,
+              LocalizedError,
+              Equatable {
+
     case transport(String)
     case server(Int, String, String)
     case invalidResponse(String)
@@ -21,7 +24,9 @@ enum WBError: Error, LocalizedError, Equatable {
         case .transport(let message), .unavailable(let message):
             return message
         /// 按当前枚举分支转换已验证的数据。
-        case .server(_, _, let message):
+        case .server(_,
+                     _,
+                     let message):
             return message
         /// 按当前枚举分支转换已验证的数据。
         case .invalidResponse(let message):
@@ -36,15 +41,24 @@ enum WBError: Error, LocalizedError, Equatable {
     }
 
     var isUnauthorized: Bool {
-        if case .server(401, _, _) = self {
+        if case .server(401,
+                        _,
+                        _) = self {
             return true
         }
         return false
     }
 
     var isBusinessRejection: Bool {
-        if case .server(let status, _, _) = self {
-            return [400, 403, 404, 409, 422, 429].contains(status)
+        if case .server(let status,
+                        _,
+                        _) = self {
+            return [400,
+                    403,
+                    404,
+                    409,
+                    422,
+                    429].contains(status)
         }
         return false
     }

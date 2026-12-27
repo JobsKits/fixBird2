@@ -7,7 +7,9 @@
 
 import Foundation
 
-struct WBQuote: Equatable, Sendable {
+struct WBQuote: Equatable,
+                Sendable {
+
     var version = 0
     var amountCents: Int64 = 0
     var description = ""

@@ -6,16 +6,19 @@
 //
 
 import UIKit
+import JobsByUIKit  // UIKit 控件与配置封装
 
-import JobsByUIKit
+final class WBSceneDelegate: UIResponder,
+                             UIWindowSceneDelegate {
 
-final class WBSceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
     private var coordinator: WBAppCoordinator?
 
-    func scene(_ scene: UIScene,
-               willConnectTo session: UISceneSession,
-               options connectionOptions: UIScene.ConnectionOptions) {
+    func scene(
+        _ scene: UIScene,
+        willConnectTo session: UISceneSession,
+        options connectionOptions: UIScene.ConnectionOptions
+    ) {
         guard let windowScene = scene as? UIWindowScene else {
             return
         }

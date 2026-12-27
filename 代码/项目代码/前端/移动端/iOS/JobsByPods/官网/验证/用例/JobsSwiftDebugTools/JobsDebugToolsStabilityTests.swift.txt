@@ -1,0 +1,31 @@
+//
+//  JobsDebugToolsStabilityTests.swift
+//  JobsSwiftDebugTools
+//
+//  Created by Jobs on 2026年12月26日，星期六.
+//
+
+import XCTest
+import Foundation
+import JobsSwiftDebugTools
+
+final class JobsDebugToolsStabilityTests: XCTestCase {
+
+    @MainActor
+    func testDeinitTipPreferenceUsesDefaultAndPersistsChanges() {
+        let key = "com.jobs.debug.showsControllerDeinitTips"
+        let defaults = UserDefaults.standard
+        let previous = defaults.object(forKey: key)
+        defer {
+            defaults.set(previous,
+                         forKey: key)
+        }
+        defaults.removeObject(forKey: key)
+        XCTAssertTrue(VCDebugDeallocDebug.showsDeinitTips)
+        for enabled in [false, true] {
+            VCDebugDeallocDebug.showsDeinitTips = enabled
+            XCTAssertEqual(defaults.object(forKey: key) as? Bool, enabled)
+            XCTAssertEqual(VCDebugDeallocDebug.showsDeinitTips, enabled)
+        }
+    }
+}

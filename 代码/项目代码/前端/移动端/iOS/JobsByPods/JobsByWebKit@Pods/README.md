@@ -22,7 +22,64 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
 
-> 当前总行数：27（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：59（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+<!-- component-guide -->
+<span id="component-guide"></span>**网页视图配置**　[组件官网](https://jobskits.github.io/JobsSwiftBaseConfigDemo/JobsByPods/JobsByWebKit/) · [本地官网](./官网/index.html) · [AI 维护规约](./AGENTS.md)
+
+保留 WKWebView 配置的兼容导入路径。
+
+**适用环境**　`JobsByWebKit 0.0.1` · `iOS 12.0 及以上 · Swift 5.0`　[JobsByWebKit.podspec](./JobsByWebKit.podspec)
+
+最低系统按组件清单列出。宿主还需满足所选子模块及传递依赖的要求。
+
+**清单依赖**　[JobsByUIKit](../JobsByUIKit@Pods/官网/index.html)、[JobsSwiftDSL](../JobsSwiftDSL@Pods/官网/index.html)。
+
+**接入示例**　在宿主 Podfile 的目标内声明本地路径，补齐本地依赖后运行 pod install，打开生成的工作空间。
+
+```ruby
+pod 'JobsByWebKit', :path => 'JobsByPods/JobsByWebKit@Pods'
+```
+
+**调用示例**　configuration 是已有 WKWebViewConfiguration，创建 WKWebView 前设置。视频还需在网页端支持行内播放。
+
+```swift
+import WebKit
+import JobsByWebKit
+
+configuration.byAllowsInlineMediaPlayback(true)
+```
+
+**架构图**　[**Mermaid**](https://mermaid.js.org)
+
+```mermaid
+flowchart TD
+  H["iOS 宿主"] --> P["JobsByWebKit"]
+  P --> A["byAllowsInlineMediaPlayback"]
+  A --> B["构建网页视图"]
+  P -.-> D["JobsByUIKit · JobsSwiftDSL"]
+```
+
+**关键流程图**
+
+```mermaid
+flowchart LR
+  A["WKWebViewConfiguration"] --> B["byAllowsInlineMediaPlayback"] --> C["构建网页视图"] --> D["允许页内播放"]
+```
+
+**数据库与版本**　此接入流程不要求独立的业务数据库。业务数据的持久化和迁移策略由宿主决定。
+
+**工程评分 · 接入就绪度 95/100**　清单、入口、接入与说明共 70 分。可复核检查占 5 分，自动化通过率占 15 分，全过且无跳过再得 5 分，应用联验占 5 分。网页模拟不计分。 [验证记录](./官网/验证记录.json)
+
+| 维度 | 得分 / 满分 | 证据与扣分原因 |
+| --- | ---: | --- |
+| 发布信息 | 20 / 20 | JobsByWebKit.podspec 标明版本和适用环境。 |
+| 入口与授权 | 15 / 15 | JobsByWebKit.podspec 可查。LICENSE 可查。 |
+| 宿主接入 | 20 / 20 | JobsByPods/JobsByWebKit@Pods 已出现在宿主依赖清单。 |
+| 使用说明 | 15 / 15 | 提供安装、调用、边界说明和两张可编辑图。 |
+| 自动化验证 | 25 / 25 | 2026-12-26 · Apple Swift 6.4.4 · Swift 5 语言模式。语法解析 通过 1 份源码，失败 0，跳过 0。独立核验「网页视图配置」本地源码。 2026-12-26 · Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64。消费方独立 XCTest 通过 1 项，失败 0，跳过 0。无需创建网页视图，即可设置增量渲染开关、用户代理中的应用名和 AirPlay 开关。 |
+| 应用联验 | 0 / 5 |  **待验证宿主流程「构建网页视图 → 允许页内播放」。** |
+<!-- /component-guide -->
 
 > 中文架构入口：[架构脉络与关键设计](#jobs-architecture)。
 
@@ -30,7 +87,7 @@
 ## <span id="前言">DSL 迁移说明 <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a></span>
 
 - 本 Pod 原有的链式 DSL / 点语法封装已经抽离到 `JobsSwiftDSL`。
-- 继续使用 `byXxx(...)`、`dsl { ... }` 这类语法时，请在调用文件显式 `import JobsSwiftDSL`。
+- 继续使用 `byXxx(...)`、`dsl(_:)` 这类语法时，请在调用文件显式 `import JobsSwiftDSL`。
 - 本 Pod 保留薄桥接文件和 `JobsSwiftDSL` 依赖，用于兼容旧代码的过渡期。
 
 <a id="jobs-architecture"></a>

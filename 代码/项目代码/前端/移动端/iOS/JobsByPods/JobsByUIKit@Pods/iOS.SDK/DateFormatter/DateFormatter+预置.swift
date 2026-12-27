@@ -10,9 +10,8 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftBlock
-import JobsSwiftDSL
+import JobsSwiftDSL    // 链式配置扩展
+import JobsSwiftBlock  // 闭包类型封装
 
 // MARK: - 工厂 & 预置
 /**
@@ -31,6 +30,7 @@ import JobsSwiftDSL
      label.text = uiFmt.format(Date())
  */
 extension DateFormatter {
+
     /// 统一入口：创建后在同一个 closure 内完成链式配置。
     public static func make(_ configure: jobsByDateFormatterBlock) -> DateFormatter {
         let formatter = DateFormatter()
@@ -46,8 +46,7 @@ extension DateFormatter {
         calendar: Calendar = Calendar(identifier: .gregorian)
     ) -> DateFormatter {
         DateFormatter.make { formatter in
-            formatter
-                .byCalendar(calendar)
+            formatter.byCalendar(calendar)
                 .byLocale(locale)
                 .byTimeZone(timeZone)
                 .byDateFormat("yyyy-MM-dd HH:mm:ss.SSS ZZZZZ (VV) EEEE G")
@@ -56,8 +55,7 @@ extension DateFormatter {
     // MARK: - ISO8601（带毫秒，时区 Z/±hh:mm）
     public static func jobs_iso8601Millis() -> DateFormatter {
         DateFormatter.make { formatter in
-            formatter
-                .byLocale(Locale(identifier: "en_US_POSIX"))
+            formatter.byLocale(Locale(identifier: "en_US_POSIX"))
                 .byTimeZone(TimeZone(secondsFromGMT: 0)!)
                 .byDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXXXX")
         }
@@ -65,8 +63,7 @@ extension DateFormatter {
     // MARK: - RFC3339（常见后端日志/接口）
     public static func jobs_rfc3339() -> DateFormatter {
         DateFormatter.make { formatter in
-            formatter
-                .byLocale(Locale(identifier: "en_US_POSIX"))
+            formatter.byLocale(Locale(identifier: "en_US_POSIX"))
                 .byTimeZone(TimeZone(secondsFromGMT: 0)!)
                 .byDateFormat("yyyy-MM-dd'T'HH:mm:ssXXXXX")
         }
@@ -76,8 +73,7 @@ extension DateFormatter {
         locale: Locale = .current
     ) -> DateFormatter {
         DateFormatter.make { formatter in
-            formatter
-                .byLocale(locale)
+            formatter.byLocale(locale)
                 .byLocalizedTemplate("yMd") // 例如 en_US -> 1/2/2025, zh_CN -> 2025/1/2
         }
     }

@@ -11,10 +11,13 @@ import AppKit
 import UIKit
 #endif
 #if canImport(UniformTypeIdentifiers)
-import UniformTypeIdentifiers // iOS 14+
+import UniformTypeIdentifiers
+
+// UniformTypeIdentifiers：iOS 14+
 #endif
 
 extension UIDocumentPickerViewController {
+
     // MARK: Factory (Open / Import)
     /// iOS14+：打开/导入文件（推荐）
     @available(iOS 14.0, *)
@@ -24,7 +27,8 @@ extension UIDocumentPickerViewController {
         allowsMultipleSelection: Bool = false,
         shouldShowFileExtensions: Bool = true
     ) -> UIDocumentPickerViewController {
-        UIDocumentPickerViewController(forOpeningContentTypes: contentTypes, asCopy: asCopy)
+        UIDocumentPickerViewController(forOpeningContentTypes: contentTypes,
+                                       asCopy: asCopy)
             .byAllowsMultipleSelection(allowsMultipleSelection)
             .byShouldShowFileExtensions(shouldShowFileExtensions)
     }
@@ -35,12 +39,10 @@ extension UIDocumentPickerViewController {
         allowsMultipleSelection: Bool = false,
         shouldShowFileExtensions: Bool = true
     ) -> UIDocumentPickerViewController {
-        jobs_opening(
-            [UTType(filenameExtension: "xlsx") ?? .data],
-            asCopy: asCopy,
-            allowsMultipleSelection: allowsMultipleSelection,
-            shouldShowFileExtensions: shouldShowFileExtensions
-        )
+        jobs_opening([UTType(filenameExtension: "xlsx") ?? .data],
+                     asCopy: asCopy,
+                     allowsMultipleSelection: allowsMultipleSelection,
+                     shouldShowFileExtensions: shouldShowFileExtensions)
     }
     /// 常规“表格类”（Numbers/Excel 等更泛）
     @available(iOS 14.0, *)
@@ -49,12 +51,10 @@ extension UIDocumentPickerViewController {
         allowsMultipleSelection: Bool = false,
         shouldShowFileExtensions: Bool = true
     ) -> UIDocumentPickerViewController {
-        jobs_opening(
-            [.spreadsheet],
-            asCopy: asCopy,
-            allowsMultipleSelection: allowsMultipleSelection,
-            shouldShowFileExtensions: shouldShowFileExtensions
-        )
+        jobs_opening([.spreadsheet],
+                     asCopy: asCopy,
+                     allowsMultipleSelection: allowsMultipleSelection,
+                     shouldShowFileExtensions: shouldShowFileExtensions)
     }
     // MARK: Factory (Export)
     /// iOS14+：导出/移动文件
@@ -64,12 +64,14 @@ extension UIDocumentPickerViewController {
         asCopy: Bool = false,
         shouldShowFileExtensions: Bool = true
     ) -> UIDocumentPickerViewController {
-        UIDocumentPickerViewController(forExporting: urls, asCopy: asCopy)
+        UIDocumentPickerViewController(forExporting: urls,
+                                       asCopy: asCopy)
             .byShouldShowFileExtensions(shouldShowFileExtensions)
     }
 }
 // MARK: - 直接赋值@单参数
 extension UIDocumentPickerViewController {
+
     @discardableResult
     public func byDelegate(_ v: UIDocumentPickerDelegate?) -> Self {
         self.delegate = v
@@ -96,6 +98,7 @@ extension UIDocumentPickerViewController {
 }
 // MARK: - 闭包重载@单参数
 extension UIDocumentPickerViewController {
+
     @discardableResult
     public func byDelegate(_ builder: () -> UIDocumentPickerDelegate?) -> Self {
         self.delegate = builder()

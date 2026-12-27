@@ -10,11 +10,11 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
 import QuartzCore
 import CoreGraphics
 
 extension CATextLayer {
+
     @discardableResult
     public func byString(_ value: Any?) -> Self {
         self.string = value

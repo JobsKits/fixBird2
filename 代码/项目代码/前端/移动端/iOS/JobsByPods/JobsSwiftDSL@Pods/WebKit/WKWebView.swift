@@ -10,12 +10,12 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
 import WebKit
-import JobsSwiftBlock
-import JobsSwiftBaseDefines
+import JobsSwiftBlock        // 闭包类型封装
+import JobsSwiftBaseDefines  // 基础常量与系统工具
 
 extension WKWebView {
+
     @discardableResult
     public func byScrollView(_ block: (UIScrollView) -> Void) -> Self {
         block(self.scrollView)
@@ -24,7 +24,9 @@ extension WKWebView {
 
     @discardableResult
     public func loadURL(_ urlString: String) -> Self {
-        guard let url = URL(string: urlString) else { return self }
+        guard let url = URL(string: urlString) else {
+            return self
+        }
         let request = URLRequest(url: url)
         self.load(request)
         return self
@@ -39,16 +41,21 @@ extension WKWebView {
     /// - Parameter enabled: 是否开启；传 nil 时不做任何处理
     @discardableResult
     public func byInspectable(_ enabled: Bool? = true) -> Self {
-        guard let enabled else { return self }
+        guard let enabled else {
+            return self
+        }
         if #available(iOS 16.4, *) {
             isInspectable = enabled
-        };return self
+        }
+        return self
     }
     /// 设置 customUserAgent
     /// - Parameter userAgent: 传 nil 时不做处理
     @discardableResult
     public func byCustomUserAgent(_ userAgent: String? = nil) -> Self {
-        guard let userAgent else { return self }
+        guard let userAgent else {
+            return self
+        }
         self.customUserAgent = userAgent
         return self
     }
@@ -83,37 +90,49 @@ extension WKWebView {
             configuration.defaultWebpagePreferences.allowsContentJavaScript = enabled
         } else {
             configuration.preferences.javaScriptEnabled = enabled
-        };return self
+        }
+        return self
     }
 }
 @MainActor
 extension WKWebView {
+
     /// fire-and-forget：不关心回调
     public func jobsEval(_ js: String) {
         if #available(iOS 15.0, *) {
             onMainAsync { [weak self] in
-                guard let self else { return }
+                guard let self else {
+                    return
+                }
                 try? await self.evaluateJavaScript(js)
             }
         } else {
-            self.evaluateJavaScript(js, completionHandler: nil)
+            self.evaluateJavaScript(js,
+                                    completionHandler: nil)
         }
     }
     /// 带回调（@Sendable 友好）
-    public func jobsEval(_ js: String,
-                         completion: JobsByAnyErrMASendableBlock?) {
+    public func jobsEval(
+        _ js: String,
+        completion: JobsByAnyErrMASendableBlock?
+    ) {
         if #available(iOS 15.0, *) {
             onMainAsync { [weak self] in
-                guard let self else { return }
+                guard let self else {
+                    return
+                }
                 do {
                     let result = try await self.evaluateJavaScript(js)
-                    completion?(result, nil)
+                    completion?(result,
+                                nil)
                 } catch {
-                    completion?(nil, error)
+                    completion?(nil,
+                                error)
                 }
             }
         } else {
-            self.evaluateJavaScript(js, completionHandler: completion)
+            self.evaluateJavaScript(js,
+                                    completionHandler: completion)
         }
     }
 }

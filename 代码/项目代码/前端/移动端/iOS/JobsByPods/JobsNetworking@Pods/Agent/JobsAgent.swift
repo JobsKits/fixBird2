@@ -8,6 +8,7 @@
 import Foundation
 
 public protocol JobsAgent: Sendable {
+
     var config: JobsRequestConfig { get }
     var headerHook: JobsHeaderHook { get }
 

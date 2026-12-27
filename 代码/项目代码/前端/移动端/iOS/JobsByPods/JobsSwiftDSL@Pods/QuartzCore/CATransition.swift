@@ -6,9 +6,10 @@
 //
 
 import QuartzCore
-import JobsSwiftBlock
+import JobsSwiftBlock  // 闭包类型封装
 
 extension CATransition {
+
     /// 统一入口：CATransition.make { $0.byType(...).bySubtype(...) }
     public static func make(_ configure: jobsByCATransitionBlock) -> CATransition {
         let t = CATransition()
@@ -18,6 +19,7 @@ extension CATransition {
 }
 
 extension CATransition {
+
     @discardableResult
     public func byType(_ type: CATransitionType) -> Self {
         self.type = type
@@ -43,11 +45,11 @@ extension CATransition {
     }
 
     #if targetEnvironment(macCatalyst)
-    @available(macCatalyst 13.1, *)
+        @available(macCatalyst 13.1, *)
     @discardableResult
     public func byCIFilter(_ filter: CIFilter?) -> Self {
-        self.filter = filter
-        return self
-    }
+            self.filter = filter
+            return self
+        }
     #endif
 }

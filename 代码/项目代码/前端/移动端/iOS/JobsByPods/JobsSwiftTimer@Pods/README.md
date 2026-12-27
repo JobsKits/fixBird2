@@ -37,7 +37,69 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 <font id=前言>前言</font></span><!-- jobs-toc:heading-end -->
 
-> 当前总行数：135（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：172（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+<!-- component-guide -->
+<span id="component-guide"></span>**多内核计时器**　[组件官网](https://jobskits.github.io/JobsSwiftBaseConfigDemo/JobsByPods/JobsSwiftTimer/) · [本地官网](./官网/index.html) · [AI 维护规约](./AGENTS.md)
+
+用相同生命周期管理四种计时内核。
+
+**适用环境**　`JobsSwiftTimer 0.1.0` · `iOS 12.0 及以上 · Swift 5.0`　[JobsSwiftTimer.podspec](./JobsSwiftTimer.podspec)
+
+最低系统按组件清单列出。宿主还需满足所选子模块及传递依赖的要求。
+
+**清单依赖**　清单未列出额外的包依赖。
+
+**接入示例**　在宿主 Podfile 的目标内声明本地路径，补齐本地依赖后运行 pod install，打开生成的工作空间。
+
+```ruby
+pod 'JobsSwiftTimer', :path => 'JobsByPods/JobsSwiftTimer@Pods'
+```
+
+**调用示例**　在主线程创建并持有 Foundation 计时器。页面离开时调用 timer.stop()，回调中避免强持有页面。
+
+```swift
+import JobsSwiftTimer
+
+let config = JobsSwiftTimerConfig(interval: 1,
+                                  repeats: true,
+                                  tolerance: 0.1)
+let timer = JobsTimer(kind: .foundation,
+                      config: config) {
+    print("刷新时间")
+}
+timer.start()
+```
+
+**架构图**　[**Mermaid**](https://mermaid.js.org)
+
+```mermaid
+flowchart TD
+  H["iOS 宿主"] --> P["JobsSwiftTimer"]
+  P --> A["JobsTimer"]
+  A --> B["启动 Foundation 计时器"]
+```
+
+**关键流程图**
+
+```mermaid
+flowchart LR
+  A["时间间隔与容差"] --> B["JobsTimer"] --> C["启动 Foundation 计时器"] --> D["定期触发回调"]
+```
+
+**数据库与版本**　此接入流程不要求独立的业务数据库。业务数据的持久化和迁移策略由宿主决定。
+
+**工程评分 · 接入就绪度 95/100**　清单、入口、接入与说明共 70 分。可复核检查占 5 分，自动化通过率占 15 分，全过且无跳过再得 5 分，应用联验占 5 分。网页模拟不计分。 [验证记录](./官网/验证记录.json)
+
+| 维度 | 得分 / 满分 | 证据与扣分原因 |
+| --- | ---: | --- |
+| 发布信息 | 20 / 20 | JobsSwiftTimer.podspec 标明版本和适用环境。 |
+| 入口与授权 | 15 / 15 | JobsSwiftTimer.podspec 可查。LICENSE 可查。 |
+| 宿主接入 | 20 / 20 | JobsByPods/JobsSwiftTimer@Pods 已出现在宿主依赖清单。 |
+| 使用说明 | 15 / 15 | 提供安装、调用、边界说明和两张可编辑图。 |
+| 自动化验证 | 25 / 25 | 2026-12-26 · Apple Swift 6.4.4 · Swift 5 语言模式。语法解析 通过 5 份源码，失败 0，跳过 0。独立核验「多内核计时器」本地源码。 2026-12-26 · Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64。消费方独立 XCTest 通过 3 项，失败 0，跳过 0。无效或过大的计时参数会被修正，未启动计时器时也可读取一致的倒计时初始状态。 |
+| 应用联验 | 0 / 5 |  **待验证宿主流程「启动 Foundation 计时器 → 定期触发回调」。** |
+<!-- /component-guide -->
 
 > `JobsSwiftTimer` 统一四种定时器内核，并负责线程亲和、回调防穿透和应用活跃态治理。
 

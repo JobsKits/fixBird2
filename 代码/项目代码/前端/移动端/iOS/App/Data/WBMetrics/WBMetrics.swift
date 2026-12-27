@@ -7,7 +7,9 @@
 
 import Foundation
 
-struct WBMetrics: Equatable, Sendable {
+struct WBMetrics: Equatable,
+                  Sendable {
+
     var openCount = 0
     var settlingCount = 0
     var remainingCents: Int64 = 0

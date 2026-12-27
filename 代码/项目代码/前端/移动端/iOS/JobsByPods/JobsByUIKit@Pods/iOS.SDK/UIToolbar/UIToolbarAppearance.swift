@@ -10,11 +10,11 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftBlock
+import JobsSwiftBlock  // 闭包类型封装
 
 @available(iOS 13.0, *)
 extension UIToolbarAppearance {
+
     // MARK: - Configure presets
     @discardableResult
     public func byConfigureWithDefaultBackground() -> Self {

@@ -6,12 +6,15 @@
 //
 
 import UIKit
-import JobsSwiftBaseDefines
-import JobsSwiftDSL
+import JobsSwiftDSL          // 链式配置扩展
+import JobsSwiftBaseDefines  // 基础常量与系统工具
 
 @MainActor
 enum WBTheme {
-    enum Mode: String, CaseIterable {
+
+    enum Mode: String,
+               CaseIterable {
+
         case system
         case light
         case dark
@@ -60,11 +63,16 @@ enum WBTheme {
     }
 
     static func set(_ value: Mode) {
-        UserDefaults.standard.set(value.rawValue, forKey: "WBTheme.mode")
+        UserDefaults.standard.set(value.rawValue,
+                                  forKey: "WBTheme.mode")
         UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
+            .compactMap {
+                $0 as? UIWindowScene
+            }
             .flatMap(\.windows)
-            .forEach { apply(to: $0) }
+            .forEach {
+                apply(to: $0)
+            }
     }
 
     static func apply(to window: UIWindow) {

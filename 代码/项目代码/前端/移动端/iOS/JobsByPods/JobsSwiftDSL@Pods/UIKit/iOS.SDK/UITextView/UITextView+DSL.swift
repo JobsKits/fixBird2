@@ -10,11 +10,11 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftBaseDefines
+import JobsSwiftBaseDefines  // 基础常量与系统工具
 
 // MARK: - 直接赋值@单参数
 extension UITextView {
+
     // MARK: 文本基础属性
     @discardableResult
     public func byText(_ string: String?) -> Self {
@@ -26,11 +26,13 @@ extension UITextView {
     public func byTextColor(_ color: UIColor) -> Self {
         let slot = "UITextView.textColor"
         if let key = color.jobsThemeColorKey {
-            JobsThemeCenter.shared.bind(self, slot: slot) { object, center in
+            JobsThemeCenter.shared.bind(self,
+                                        slot: slot) { object, center in
                 (object as? UITextView)?.textColor = center.resolvedColor(key)
             }
         } else {
-            JobsThemeCenter.shared.unbind(self, slot: slot)
+            JobsThemeCenter.shared.unbind(self,
+                                          slot: slot)
             textColor = color
         }
         return self
@@ -185,12 +187,15 @@ extension UITextView {
     /// DSL：专门给 lineFragmentPadding 赋值（更短）
     @discardableResult
     public func byLineFragmentPadding(_ padding: CGFloat) -> Self {
-        return byTextContainer { $0.lineFragmentPadding = padding }
+        return byTextContainer {
+            $0.lineFragmentPadding = padding
+        }
     }
 }
 
 // MARK: - 闭包重载@单参数
 extension UITextView {
+
     @discardableResult
     public func byText(_ builder: () -> String?) -> Self {
         self.text = builder()
@@ -353,11 +358,14 @@ extension UITextView {
 
     @discardableResult
     public func byLineFragmentPadding(_ builder: () -> CGFloat) -> Self {
-        return byTextContainer { $0.lineFragmentPadding = builder() }
+        return byTextContainer {
+            $0.lineFragmentPadding = builder()
+        }
     }
 }
 
 extension UITextView {
+
     // MARK: 滚动与范围
     @discardableResult
     public func byScrollToVisible(range: NSRange) -> Self {
@@ -368,10 +376,12 @@ extension UITextView {
     @discardableResult
     public func byTextContainer(_ block: (NSTextContainer) -> Void) -> Self {
         #if os(OSX)
-        guard let tc = self.textContainer else { return self }
-        block(tc)
+            guard let tc = self.textContainer else {
+                return self
+            }
+            block(tc)
         #else
-        block(self.textContainer)
+            block(self.textContainer)
         #endif
         return self
     }
@@ -387,7 +397,10 @@ extension UITextView {
             .byBorderWidth(width)
             .byCornerRadius(radius)
             .byMasksToBounds(true)
-        if let bg = background { backgroundColor = bg };return self
+        if let bg = background {
+            backgroundColor = bg
+        }
+        return self
     }
     // MARK: 类似“bezel”的外观（简易版）
     @discardableResult

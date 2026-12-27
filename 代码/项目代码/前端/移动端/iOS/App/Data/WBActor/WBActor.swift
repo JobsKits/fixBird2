@@ -7,7 +7,9 @@
 
 import Foundation
 
-struct WBActor: Equatable, Sendable {
+struct WBActor: Equatable,
+                Sendable {
+
     let id: String
     let username: String
     let name: String
@@ -16,9 +18,15 @@ struct WBActor: Equatable, Sendable {
     let status: String
     let authVersion: Int
 
-    static let roles = [
-        "admin", "dispatcher", "engineer", "outsource", "warehouse", "qc", "finance", "customer", "supplier",
-    ]
+    static let roles = ["admin",
+                        "dispatcher",
+                        "engineer",
+                        "outsource",
+                        "warehouse",
+                        "qc",
+                        "finance",
+                        "customer",
+                        "supplier",]
 
     var roleLabel: String {
         [
@@ -28,7 +36,9 @@ struct WBActor: Equatable, Sendable {
     }
 
     var isInternal: Bool {
-        !["customer", "supplier", "outsource"].contains(role)
+        !["customer",
+          "supplier",
+          "outsource"].contains(role)
     }
 
     func matches(_ other: WBActor) -> Bool {

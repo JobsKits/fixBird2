@@ -7,7 +7,9 @@
 
 import Foundation
 
-struct WBSummary: Equatable, Sendable {
+struct WBSummary: Equatable,
+                  Sendable {
+
     var documentStatus = "待确认需求"
     var invoiceStatus = "待确认需求"
     var collectedCents: Int64 = 0

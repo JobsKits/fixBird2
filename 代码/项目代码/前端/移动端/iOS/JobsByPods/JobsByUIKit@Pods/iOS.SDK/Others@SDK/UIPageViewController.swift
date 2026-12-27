@@ -10,15 +10,17 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftBlock
+import JobsSwiftBlock  // 闭包类型封装
 
 extension UIPageViewController {
+
     @discardableResult
-    public func byViewControllers(_ viewControllers: [UIViewController],
-                                  direction: NavigationDirection,
-                                  animated: Bool = true,
-                                  completion: (jobsByBoolBlock)? = nil) -> Self {
+    public func byViewControllers(
+        _ viewControllers: [UIViewController],
+        direction: NavigationDirection,
+        animated: Bool = true,
+        completion: (jobsByBoolBlock)? = nil
+    ) -> Self {
         self.setViewControllers(viewControllers,
                                 direction: direction,
                                 animated: animated,
@@ -39,11 +41,13 @@ extension UIPageViewController {
     }
 
     @discardableResult
-    public func byTransitionStyle(_ style: UIPageViewController.TransitionStyle,
-                                  navigationOrientation: UIPageViewController.NavigationOrientation,
-                                  options: [UIPageViewController.OptionsKey : Any]? = nil) -> Self {
+    public func byTransitionStyle(
+        _ style: UIPageViewController.TransitionStyle,
+        navigationOrientation: UIPageViewController.NavigationOrientation,
+        options: [UIPageViewController.OptionsKey : Any]? = nil
+    ) -> Self {
         UIPageViewController(transitionStyle: style,
-                                    navigationOrientation: navigationOrientation,
-                                    options: options) as! Self
+                             navigationOrientation: navigationOrientation,
+                             options: options) as! Self
     }
 }

@@ -8,7 +8,9 @@
 import Foundation
 
 public struct JobsSSLPinning: Sendable {
+
     public enum Mode: Sendable {
+
         case certificates
         case publicKeys
     }

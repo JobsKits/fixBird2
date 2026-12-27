@@ -7,7 +7,9 @@
 
 import Foundation
 
-struct WBOrder: Equatable, Sendable {
+struct WBOrder: Equatable,
+                Sendable {
+
     var raw: [String: WBJSON]
     var quote: WBQuote
     var summary: WBSummary

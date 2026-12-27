@@ -6,12 +6,14 @@
 //
 
 import Foundation
-
 #if canImport(JobsSwiftBlock)
-    import JobsSwiftBlock
+    import JobsSwiftBlock  // 闭包类型封装
 #endif
 
-indirect enum WBJSON: Codable, Equatable, Sendable {
+indirect enum WBJSON: Codable,
+                      Equatable,
+                      Sendable {
+
     case object([String: WBJSON])
     case array([WBJSON])
     case string(String)
@@ -28,7 +30,8 @@ indirect enum WBJSON: Codable, Equatable, Sendable {
             self = .boolean(result)
         } else if let result = try? value.decode(Int64.self) {
             self = .integer(result)
-        } else if let result = try? value.decode(Double.self), result.isFinite {
+        } else if let result = try? value.decode(Double.self),
+                  result.isFinite {
             self = .number(result)
         } else if let result = try? value.decode(String.self) {
             self = .string(result)

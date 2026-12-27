@@ -9,6 +9,10 @@ import Foundation
 
 @MainActor
 protocol WBTransport {
+
     /// 生产适配器及测试替身均在主线程交付结果。
-    func send(_ request: WBRequest, completion: @escaping (Result<WBJSON, WBError>) -> Void)
+    func send(
+        _ request: WBRequest,
+        completion: @escaping (Result<WBJSON, WBError>) -> Void
+    )
 }

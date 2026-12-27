@@ -8,6 +8,7 @@
 import Foundation
 
 public struct JobsTrace: Sendable {
+
     public var requestId: String
     public var traceId: String
     public var spanId: String

@@ -10,11 +10,11 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftDSL
+import JobsSwiftDSL  // 链式配置扩展
 
 // MARK: String? 扩展：nil 安全
 extension Optional where Wrapped == String {
+
     @inlinable public var byTrimmedOrNil: String? {
         self?.byTrimmedOrNil
     }
@@ -34,6 +34,7 @@ extension Optional where Wrapped == String {
      b.isNilOrEmpty  // true
  */
 extension Optional where Wrapped == String {
+
     public var isNilOrEmpty: Bool {
         self?.isEmpty ?? true
     }

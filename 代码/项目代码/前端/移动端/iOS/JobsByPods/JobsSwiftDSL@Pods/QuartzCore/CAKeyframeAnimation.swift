@@ -9,6 +9,7 @@ import QuartzCore
 import CoreGraphics
 
 extension CAKeyframeAnimation {
+
     /// values
     @discardableResult
     public func byValues(_ values: [Any]?) -> Self {
@@ -64,11 +65,11 @@ extension CAKeyframeAnimation {
         return self
     }
     #if canImport(UIKit)
-    /// 方便直接传 UIBezierPath
-    @discardableResult
+        /// 方便直接传 UIBezierPath
+        @discardableResult
     public func byPath(_ bezierPath: UIBezierPath?) -> Self {
-        self.path = bezierPath?.cgPath
-        return self
-    }
+            self.path = bezierPath?.cgPath
+            return self
+        }
     #endif
 }

@@ -10,13 +10,13 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
 import ObjectiveC
-import JobsSwiftBlock
-import JobsSwiftDSL
+import JobsSwiftDSL    // 链式配置扩展
+import JobsSwiftBlock  // 闭包类型封装
 
 // MARK: - 直接赋值@单参数
 extension UICollectionViewCell {
+
     // MARK: - autoUpdate@Configuration (iOS 14+)
     /// iOS14+: 是否自动根据状态更新 contentConfiguration
     @available(iOS 14.0, *)
@@ -48,6 +48,7 @@ extension UICollectionViewCell {
 }
 // MARK: - 闭包重载@单参数
 extension UICollectionViewCell {
+
     @available(iOS 14.0, *)
     @discardableResult
     public func byAutomaticallyUpdatesContentConfiguration(_ builder: () -> Bool) -> Self {
@@ -73,10 +74,14 @@ extension UICollectionViewCell {
 }
 
 extension UICollectionViewCell {
+
     // MARK: - state@selected / highlighted
     /// 选中状态（可选动画）
     @discardableResult
-    public func bySelected(_ selected: Bool, animated: Bool = false) -> Self {
+    public func bySelected(
+        _ selected: Bool,
+        animated: Bool = false
+    ) -> Self {
         // 没有 setSelected(_:animated:) 接口，直接赋值 + 可选动画过渡
         if animated {
             UIView.transition(with: contentView,
@@ -86,11 +91,15 @@ extension UICollectionViewCell {
             }
         } else {
             self.isSelected = selected
-        };return self
+        }
+        return self
     }
     /// 高亮状态（可选动画）
     @discardableResult
-    public func byHighlighted(_ highlighted: Bool, animated: Bool = false) -> Self {
+    public func byHighlighted(
+        _ highlighted: Bool,
+        animated: Bool = false
+    ) -> Self {
         if animated {
             UIView.transition(with: contentView,
                               duration: 0.15,
@@ -99,14 +108,17 @@ extension UICollectionViewCell {
             }
         } else {
             self.isHighlighted = highlighted
-        };return self
+        }
+        return self
     }
     // MARK: - autoUpdate@Configuration (iOS 14+)
     /// iOS14+: 主内容配置（UIListContentConfiguration）
     @available(iOS 14.0, *)
     @discardableResult
-    public func byContentConfiguration(_ build: (inout UIListContentConfiguration) -> Void,
-                                       automaticallyUpdates: Bool = false) -> Self {
+    public func byContentConfiguration(
+        _ build: (inout UIListContentConfiguration) -> Void,
+        automaticallyUpdates: Bool = false
+    ) -> Self {
         // UICollectionViewCell 没有 defaultContentConfiguration；
         // UICollectionViewListCell 才有。做个兜底：
         var cfg = (self as? UICollectionViewListCell)?.defaultContentConfiguration()
@@ -119,8 +131,10 @@ extension UICollectionViewCell {
     /// iOS14+: 背景配置（UIBackgroundConfiguration）
     @available(iOS 14.0, *)
     @discardableResult
-    public func byBackgroundConfiguration(_ build: jobsByInoutBackgroundConfigurationBlock,
-                                          automaticallyUpdates: Bool = false) -> Self {
+    public func byBackgroundConfiguration(
+        _ build: jobsByInoutBackgroundConfigurationBlock,
+        automaticallyUpdates: Bool = false
+    ) -> Self {
         var bg = UIBackgroundConfiguration.listPlainCell()
         build(&bg)
         self.automaticallyUpdatesBackgroundConfiguration = automaticallyUpdates
@@ -139,10 +153,12 @@ extension UICollectionViewCell {
     /// iOS14+: 快捷设置文本 / 副标题 / 图片
     @available(iOS 14.0, *)
     @discardableResult
-    public func byListContent(text: String? = nil,
-                              secondaryText: String? = nil,
-                              image: UIImage? = nil,
-                              config: (jobsByInoutListContentConfigBlock)? = nil) -> Self {
+    public func byListContent(
+        text: String? = nil,
+        secondaryText: String? = nil,
+        image: UIImage? = nil,
+        config: (jobsByInoutListContentConfigBlock)? = nil
+    ) -> Self {
         return byContentConfiguration { cfg in
             cfg.text = text
             cfg.secondaryText = secondaryText
@@ -153,8 +169,10 @@ extension UICollectionViewCell {
     /// iOS14+: 快捷设置背景色（普通 & 选中）
     @available(iOS 14.0, *)
     @discardableResult
-    public func byListBackground(normal: UIColor? = nil,
-                                 selected: UIColor? = nil) -> Self {
+    public func byListBackground(
+        normal: UIColor? = nil,
+        selected: UIColor? = nil
+    ) -> Self {
         if let normal {
             _ = byBackgroundConfiguration { bg in
                 bg.backgroundColor = normal
@@ -162,7 +180,8 @@ extension UICollectionViewCell {
         }
         if let selected {
             self.selectedBackgroundView = UIView().byBackgroundColor(selected)
-        };return self
+        }
+        return self
     }
     // MARK: - invalidate@Configuration (iOS 14+)
     /// iOS14+: 请求按当前状态更新配置（系统会合并请求时机）

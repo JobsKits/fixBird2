@@ -6,11 +6,11 @@
 //
 
 import UIKit
-
-import JobsByUIKit
-import JobsInheritance
+import JobsByUIKit      // UIKit 控件与配置封装
+import JobsInheritance  // 页面和控件基类
 
 final class WBSignatureVC: BaseVC {
+
     private let order: WBOrder
     private let action: String
     private let openingActor: WBActor?
@@ -19,34 +19,42 @@ final class WBSignatureVC: BaseVC {
     private var consent = false
     private var submitting = false
     private lazy var page = WBPageView()
-    private lazy var canvas = WBSignatureCanvas()
-        .byDrawingStateChanged { [weak self] drawing in
-            self?.page.byScrollEnabled(!drawing)
-        }
-    private lazy var instructions = WBUI.label(WBL10n.staticText("请先核对本次条款，再在白色区域留下本人手写签名。"), secondary: true)
+    private lazy var canvas = WBSignatureCanvas().byDrawingStateChanged { [weak self] drawing in
+        self?.page.byScrollEnabled(!drawing)
+    }
+    private lazy var instructions = WBUI.label(WBL10n.staticText("请先核对本次条款，再在白色区域留下本人手写签名。"),
+                                               secondary: true)
     private lazy var terms = WBUI.label(termsDescription)
-    private lazy var decision = WBFormField("passed", "验收结论", kind: .choice([
-        ("true", "验收通过"),
-        ("false", "验收不通过，提交复核说明")
-    ]), value: "true")
-    private lazy var note = WBFormField("note", "验收说明（不通过时必填）", kind: .multiline)
+    private lazy var decision = WBFormField("passed",
+                                            "验收结论",
+                                            kind: .choice([("true", "验收通过"),
+                                                           ("false", "验收不通过，提交复核说明")]),
+                                            value: "true")
+    private lazy var note = WBFormField("note",
+                                        "验收说明（不通过时必填）",
+                                        kind: .multiline)
     private lazy var clearButton = WBUI.button(WBL10n.staticText("清除当前签名")) { [weak self] in
         self?.canvas.clearSignature()
     }
     private lazy var consentButton = WBUI.button(WBL10n.staticText("确认已核对本次条款")) { [weak self] in
         self?.toggleConsent()
     }
-    private lazy var submitButton = WBUI.button(WBL10n.staticText("提交本人签署"), primary: true) { [weak self] in
+    private lazy var submitButton = WBUI.button(WBL10n.staticText("提交本人签署"),
+                                                primary: true) { [weak self] in
         self?.submit()
     }
 
-    init(order: WBOrder, action: String) {
+    init(
+        order: WBOrder,
+        action: String
+    ) {
         self.order = order
         self.action = action
         openingActor = WBStore.shared.actor
         openingEndpoint = WBStore.shared.endpoint
         openingDemo = WBStore.shared.isDemo
-        super.init(nibName: nil, bundle: nil)
+        super.init(nibName: nil,
+                   bundle: nil)
     }
 
     required init?(coder: NSCoder) {
@@ -85,12 +93,17 @@ final class WBSignatureVC: BaseVC {
     }
 
     private func installForm() {
-        var rows: [UIView] = [terms, instructions]
+        var rows: [UIView] = [terms,
+                              instructions]
         if action == "accept" {
             rows.append(decision)
             rows.append(note)
         }
-        rows.append(contentsOf: [canvas, clearButton, consentButton, submitButton, page.message])
+        rows.append(contentsOf: [canvas,
+                                 clearButton,
+                                 consentButton,
+                                 submitButton,
+                                 page.message])
         page.replace(rows)
     }
 
@@ -103,13 +116,18 @@ final class WBSignatureVC: BaseVC {
         guard !submitting else {
             return
         }
-        guard let openingActor, let currentActor = WBStore.shared.actor,
-              openingActor.matches(currentActor), openingEndpoint == WBStore.shared.endpoint,
+        guard let openingActor,
+              let currentActor = WBStore.shared.actor,
+              openingActor.matches(currentActor),
+              openingEndpoint == WBStore.shared.endpoint,
               openingDemo == WBStore.shared.isDemo else {
             page.status(WBL10n.staticText("身份或数据来源已改变，请返回详情重新加载。"))
             return
         }
-        guard ["sign_quote", "accept"].contains(action), order.can(action), !order.isSummary else {
+        guard ["sign_quote",
+               "accept"].contains(action),
+              order.can(action),
+              !order.isSummary else {
             page.status(WBL10n.staticText("当前工单或身份不可办理，请返回详情重新加载。"))
             return
         }
@@ -135,7 +153,9 @@ final class WBSignatureVC: BaseVC {
         }
         submitting = true
         page.status(WBL10n.staticText("正在提交签署，请等待结果。"))
-        WBStore.shared.perform(order: order, action: action, payload: payload) { [weak self] result in
+        WBStore.shared.perform(order: order,
+                               action: action,
+                               payload: payload) { [weak self] result in
             guard let self else {
                 return
             }

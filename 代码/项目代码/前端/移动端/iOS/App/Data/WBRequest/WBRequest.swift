@@ -8,6 +8,7 @@
 import Foundation
 
 struct WBRequest {
+
     let endpoint: String
     let path: String
     let method: String

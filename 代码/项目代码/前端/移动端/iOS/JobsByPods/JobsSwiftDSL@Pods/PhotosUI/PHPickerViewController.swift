@@ -10,13 +10,13 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
 import PhotosUI
 
 @available(iOS 14.0, *)
 @available(watchOS, unavailable)
 @available(tvOS, unavailable)
 extension PHPickerViewController {
+
     // MARK: - Delegate
     /// 设置 `PHPickerViewControllerDelegate`
     ///
@@ -93,7 +93,9 @@ extension PHPickerViewController {
         animated: Bool = true,
         completion: (() -> Void)? = nil
     ) -> Self {
-        presenter.present(self, animated: animated, completion: completion)
+        presenter.present(self,
+                          animated: animated,
+                          completion: completion)
         return self
     }
     /// 若传入 presenter 不为空，则 present 当前 picker
@@ -103,8 +105,12 @@ extension PHPickerViewController {
         animated: Bool = true,
         completion: (() -> Void)? = nil
     ) -> Self {
-        guard let presenter else { return self }
-        presenter.present(self, animated: animated, completion: completion)
+        guard let presenter else {
+            return self
+        }
+        presenter.present(self,
+                          animated: animated,
+                          completion: completion)
         return self
     }
 }

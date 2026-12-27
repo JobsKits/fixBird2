@@ -10,14 +10,18 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsTextTools
-import JobsSwiftBaseDefines
+import JobsTextTools         // 文本布局与处理
+import JobsSwiftBaseDefines  // 基础常量与系统工具
 
 // MARK: 设置富文本
 extension UITextView {
-    public func richTextBy(_ runs: [JobsRichRun], paragraphStyle: NSMutableParagraphStyle? = nil) {
-        attributedText = JobsRichText.make(runs, paragraphStyle: paragraphStyle)
+
+    public func richTextBy(
+        _ runs: [JobsRichRun],
+        paragraphStyle: NSMutableParagraphStyle? = nil
+    ) {
+        attributedText = JobsRichText.make(runs,
+                                           paragraphStyle: paragraphStyle)
         isEditable = false
         isScrollEnabled = false
         dataDetectorTypes = [] // 仅走自定义 link

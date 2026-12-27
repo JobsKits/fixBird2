@@ -9,6 +9,7 @@ import Foundation
 
 @main
 struct WBDataRunner {
+
     @MainActor
     static func main() {
         var failures = 0

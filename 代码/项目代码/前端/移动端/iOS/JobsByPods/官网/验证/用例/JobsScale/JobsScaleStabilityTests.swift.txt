@@ -1,0 +1,44 @@
+//
+//  JobsScaleStabilityTests.swift
+//  JobsScale
+//
+//  Created by Jobs on 2026年12月26日，星期六.
+//
+
+import UIKit
+import XCTest
+import JobsScale
+
+@MainActor
+final class JobsScaleStabilityTests: XCTestCase {
+
+    func testIndependentDesignAxes() {
+        let size = JobsScale.screenSize
+        XCTAssertGreaterThan(size.width, 0)
+        XCTAssertGreaterThan(size.height, 0)
+        JobsScale.setup(designWidth: size.width / 2,
+                        designHeight: size.height * 2)
+        defer {
+            JobsScale.setup(designWidth: 375,
+                            designHeight: 812)
+        }
+        XCTAssertEqual(JobsScale.x, 2, accuracy: 0.0001)
+        XCTAssertEqual(JobsScale.y, 0.5, accuracy: 0.0001)
+    }
+
+    func testContinuousFontScaleRespectsBounds() {
+        let size = JobsScale.screenSize
+        defer {
+            JobsScale.setup(designWidth: 375,
+                            designHeight: 812)
+        }
+        for (ratio, expected): (CGFloat, CGFloat) in [(2, 1.2), (0.25, 0.8), (1, 1)] {
+            JobsScale.setup(designWidth: size.width / ratio,
+                            designHeight: size.height,
+                            fontMode: .continuous,
+                            fontMinScale: 0.8,
+                            fontMaxScale: 1.2)
+            XCTAssertEqual(JobsScale.fontScale, expected, accuracy: 0.0001)
+        }
+    }
+}

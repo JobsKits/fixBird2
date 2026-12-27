@@ -14,7 +14,8 @@ import UIKit
 // MARK: —— Cocoapods
 /// Cocoapods@Kingfisher
 #if canImport(Kingfisher)
-import Kingfisher
+import Kingfisher  // 网络图片下载与缓存
+
 public typealias KFCompleted = (Result<RetrieveImageResult, KingfisherError>) -> Void
 #else
 // 没有集成 Kingfisher 时给一个退化版本，避免整个工程编不过
@@ -22,7 +23,8 @@ public typealias KFCompleted = (Result<UIImage, Error>) -> Void
 #endif
 /// Cocoapods@SnapKit
 #if canImport(SnapKit)
-import SnapKit
+import SnapKit     // 自动布局约束
+
 /// SnapKit 语法糖🍬
 // 存的就是这个类型
 public typealias jobsByConstraintMakerBlock = (_ make: ConstraintMaker) -> Void
@@ -31,7 +33,8 @@ public typealias JobsEmptyViewLayout = (UIView, ConstraintMaker, UIScrollView) -
 #endif
 /// Cocoapods@YTKNetwork
 #if canImport(YTKNetwork)
-import YTKNetwork
+import YTKNetwork  // 网络请求与批量任务
+
 public typealias JobsYTKBatchJobsVoidBlock = (_ batch: YTKBatchRequest) -> Void
 public typealias JobsYTKJobsVoidBlock = (_ request: YTKBaseRequest) -> Void
 public typealias JobsYTKChainSuccess = (_ chain: YTKChainRequest) -> Void
@@ -42,6 +45,7 @@ public typealias JobsYTKChainStepCallback = (_ chain: YTKChainRequest,
 #endif
 /// Cocoapods@Moya
 #if canImport(Moya)
-import Moya
+import Moya        // 类型化网络请求
+
 public typealias jobsByMoyaResultBlock = (Result<Response, MoyaError>) -> Void
 #endif

@@ -21,7 +21,69 @@
 
 ## <span id="jobs-toc-heading-1" data-jobs-toc="v2">🔥 前言</span><!-- jobs-toc:heading-end -->
 
-> 当前总行数：34（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：71（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+<!-- component-guide -->
+<span id="component-guide"></span>**设计稿尺寸换算**　[组件官网](https://jobskits.github.io/JobsSwiftBaseConfigDemo/JobsByPods/JobsScale/) · [本地官网](./官网/index.html) · [AI 维护规约](./AGENTS.md)
+
+根据设计稿和当前窗口宽高计算适合页面的尺寸与字号。
+
+**适用环境**　`JobsScale 0.1.14` · `iOS 12.0 及以上 · Swift 5.0`　[JobsScale.podspec](./JobsScale.podspec)
+
+最低系统按组件清单列出。宿主还需满足所选子模块及传递依赖的要求。
+
+**清单依赖**　[JobsGetWindow](../JobsGetWindow@Pods/官网/index.html)。
+
+**接入示例**　在宿主 Podfile 的目标内声明本地路径，补齐本地依赖后运行 pod install，打开生成的工作空间。
+
+```ruby
+pod 'JobsScale', :path => 'JobsByPods/JobsScale@Pods'
+```
+
+**调用示例**　启动时配置设计稿尺寸，待视图加入窗口后使用该 UIWindow 计算缩放比例。旋转或分屏变化时重新计算布局。
+
+```swift
+import UIKit
+import JobsScale
+
+JobsScale.setup(designWidth: 375,
+                designHeight: 812)
+if let window = view.window {
+    let margin = 16 * JobsScale.widthScale(in: window)
+    print(margin)
+}
+```
+
+**架构图**　[**Mermaid**](https://mermaid.js.org)
+
+```mermaid
+flowchart TD
+  H["iOS 宿主"] --> P["JobsScale"]
+  P --> A["JobsScale.setup"]
+  A --> B["按窗口计算宽度比例"]
+  P -.-> D["JobsGetWindow"]
+```
+
+**关键流程图**
+
+```mermaid
+flowchart LR
+  A["设计稿宽高"] --> B["JobsScale.setup"] --> C["按窗口计算宽度比例"] --> D["换算页面边距"]
+```
+
+**数据库与版本**　此接入流程不要求独立的业务数据库。业务数据的持久化和迁移策略由宿主决定。
+
+**工程评分 · 接入就绪度 95/100**　清单、入口、接入与说明共 70 分。可复核检查占 5 分，自动化通过率占 15 分，全过且无跳过再得 5 分，应用联验占 5 分。网页模拟不计分。 [验证记录](./官网/验证记录.json)
+
+| 维度 | 得分 / 满分 | 证据与扣分原因 |
+| --- | ---: | --- |
+| 发布信息 | 20 / 20 | JobsScale.podspec 标明版本和适用环境。 |
+| 入口与授权 | 15 / 15 | JobsScale.podspec 可查。LICENSE 可查。 |
+| 宿主接入 | 20 / 20 | JobsByPods/JobsScale@Pods 已出现在宿主依赖清单。 |
+| 使用说明 | 15 / 15 | 提供安装、调用、边界说明和两张可编辑图。 |
+| 自动化验证 | 25 / 25 | 2026-12-26 · Apple Swift 6.4.4 · Swift 5 语言模式。语法解析 通过 1 份源码，失败 0，跳过 0。独立核验「设计稿尺寸换算」本地源码。 2026-12-26 · Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64。消费方独立 XCTest 通过 2 项，失败 0，跳过 0。按当前屏幕尺寸单独验证横纵比例，连续字号缩放在指定上下界内生效。 |
+| 应用联验 | 0 / 5 |  **待验证宿主流程「按窗口计算宽度比例 → 换算页面边距」。** |
+<!-- /component-guide -->
 
 # <span id="前言">📏比例尺</span>
 

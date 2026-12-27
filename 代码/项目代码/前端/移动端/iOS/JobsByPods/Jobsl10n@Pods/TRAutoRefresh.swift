@@ -17,8 +17,10 @@ import UIKit
 //
 // MARK: - Core
 public enum TRAutoRefresh {
+
     // MARK: - 线程本地标记（.tr 内部调用）
     public enum Marker {
+
         private static let threadKey = "jobs.tr.marker.key"
         /// .tr 调用尾部调用：把 key/table 放到当前线程词典里，然后原样返回翻译后的字符串
         public static func pack(
@@ -26,13 +28,17 @@ public enum TRAutoRefresh {
             key: String,
             table: String?
         ) -> String {
-            Thread.current.threadDictionary[threadKey] = Info(key: key, table: table, translated: translated)
+            Thread.current.threadDictionary[threadKey] = Info(key: key,
+                                                              table: table,
+                                                              translated: translated)
             return translated
         }
         /// 由控件入口（UILabel/UIButton 等）“消费”最近一次的 Key；消费后即清空
         static func consume(matching translated: String? = nil) -> Info? {
             let dict = Thread.current.threadDictionary
-            guard let info = dict[threadKey] as? Info else { return nil }
+            guard let info = dict[threadKey] as? Info else {
+                return nil
+            }
             dict.removeObject(forKey: threadKey)
             guard translated == nil || translated == info.translated else {
                 return nil
@@ -42,10 +48,15 @@ public enum TRAutoRefresh {
         /// 注意：ThreadDictionary 存 Swift struct 会走桥接（_SwiftValue），在 Release -O 下更容易触发编译器/优化器的角落问题
         /// 这里改为 NSObject 子类，避免桥接与类型擦除带来的不稳定因素
         public final class Info: NSObject {
+
             public let key: String
             public let table: String?
             public let translated: String?
-            public init(key: String, table: String?, translated: String? = nil) {
+            public init(
+                key: String,
+                table: String?,
+                translated: String? = nil
+            ) {
                 self.key = key
                 self.table = table
                 self.translated = translated
@@ -54,6 +65,7 @@ public enum TRAutoRefresh {
     }
     // MARK: - 注册表
     private final class Entry {
+
         weak var target: AnyObject?
         let key: String
         let table: String?
@@ -89,19 +101,20 @@ public enum TRAutoRefresh {
             if let target {
                 targets.append(target)
             }
-            return predicate(entry, target)
+            return predicate(entry,
+                             target)
         }
         return (previous, targets)
     }
     // MARK: - 注册与刷新
     private static func ensureObserver() {
-        guard !isObserving else { return }
+        guard !isObserving else {
+            return
+        }
         isObserving = true
-        token = NotificationCenter.default.addObserver(
-            forName: .JobsLanguageDidChange,
-            object: nil,
-            queue: .main
-        ) { _ in
+        token = NotificationCenter.default.addObserver(forName: .JobsLanguageDidChange,
+                                                       object: nil,
+                                                       queue: .main) { _ in
             TRAutoRefresh.refreshAll()
         }
     }
@@ -113,14 +126,13 @@ public enum TRAutoRefresh {
         slot: String = "default",
         apply: @escaping (T, String) -> Void
     ) {
-        let entry = Entry(
-            target: target,
-            key: key,
-            table: table,
-            slot: slot
-        ) { obj, text in
+        let entry = Entry(target: target,
+                          key: key,
+                          table: table,
+                          slot: slot) { obj, text in
             if let t = obj as? T {
-                apply(t, text)
+                apply(t,
+                      text)
             }
         }
         lock.lock()
@@ -141,34 +153,45 @@ public enum TRAutoRefresh {
             }
             return
         }
-        guard !_isRefreshing else { return }     // 防 re-entrancy
+        guard !_isRefreshing else {
+            return
+        }     // 防 re-entrancy
         _isRefreshing = true
-        defer { _isRefreshing = false }
+        defer {
+            _isRefreshing = false
+        }
         lock.lock()
-        let retired = removeEntriesLocked { _, target in target == nil }
+        let retired = removeEntriesLocked { _, target in
+            target == nil
+        }
         let snapshot = entries
         lock.unlock()
         withExtendedLifetime(retired) {}
         let bundle = TRLang.bundle()
         for e in snapshot {
             lock.lock()
-            let isCurrent = entries.contains { $0 === e }
+            let isCurrent = entries.contains {
+                $0 === e
+            }
             lock.unlock()
-            guard isCurrent, let obj = e.target else {
+            guard isCurrent,
+                  let obj = e.target else {
                 continue
             }
-            let translated = NSLocalizedString(
-                e.key,
-                tableName: e.table,
-                bundle: bundle,
-                value: e.key,
-                comment: ""
-            )
-            e.apply(obj, translated)
+            let translated = NSLocalizedString(e.key,
+                                               tableName: e.table,
+                                               bundle: bundle,
+                                               value: e.key,
+                                               comment: "")
+            e.apply(obj,
+                    translated)
         }
     }
 
-    public static func unbind(_ target: AnyObject, slot: String? = nil) {
+    public static func unbind(
+        _ target: AnyObject,
+        slot: String? = nil
+    ) {
         lock.lock()
         let retired = removeEntriesLocked { entry, existing in
             existing == nil || (existing === target && (slot == nil || entry.slot == slot))
@@ -179,7 +202,9 @@ public enum TRAutoRefresh {
 
     public static var bindingCount: Int {
         lock.lock()
-        let retired = removeEntriesLocked { _, target in target == nil }
+        let retired = removeEntriesLocked { _, target in
+            target == nil
+        }
         let count = entries.count
         lock.unlock()
         withExtendedLifetime(retired) {}
@@ -190,6 +215,7 @@ public enum TRAutoRefresh {
 /// 你的“最小开销做最大事”落地：
 /// - 任何对象/任何属性，只要能在语言变化后重新 apply，就能自动刷新
 public enum TRBind {
+
     /// 通用绑定：消费最近一次 ".tr" 的 marker，先 apply 一次，再注册语言变化自动 apply
     public static func bind<T: AnyObject>(
         _ target: T,
@@ -199,19 +225,23 @@ public enum TRBind {
     ) {
         let info = TRAutoRefresh.Marker.consume(matching: translated)
         guard let info else {
-            TRAutoRefresh.unbind(target, slot: slot)
-            applyOnMain(target, text: translated, apply: apply)
+            TRAutoRefresh.unbind(target,
+                                 slot: slot)
+            applyOnMain(target,
+                        text: translated,
+                        apply: apply)
             return
         }
-        TRAutoRefresh.register(
-            target,
-            key: info.key,
-            table: info.table,
-            slot: slot
-        ) { t, text in
-            apply(t, text)
+        TRAutoRefresh.register(target,
+                               key: info.key,
+                               table: info.table,
+                               slot: slot) { t, text in
+            apply(t,
+                  text)
         }
-        applyOnMain(target, text: translated, apply: apply)
+        applyOnMain(target,
+                    text: translated,
+                    apply: apply)
     }
 
     /// 显式 key 绑定不依赖最近一次 .tr 的线程标记。
@@ -223,17 +253,31 @@ public enum TRBind {
         apply: @escaping (T, String) -> Void
     ) {
         _ = TRAutoRefresh.Marker.consume()
-        TRAutoRefresh.register(target, key: key, table: table, slot: slot, apply: apply)
-        let translated = TRLang.bundle().localizedString(forKey: key, value: key, table: table)
-        applyOnMain(target, text: translated, apply: apply)
+        TRAutoRefresh.register(target,
+                               key: key,
+                               table: table,
+                               slot: slot,
+                               apply: apply)
+        let translated = TRLang.bundle().localizedString(forKey: key,
+                                                         value: key,
+                                                         table: table)
+        applyOnMain(target,
+                    text: translated,
+                    apply: apply)
     }
 
-    private static func applyOnMain<T: AnyObject>(_ target: T, text: String, apply: @escaping (T, String) -> Void) {
+    private static func applyOnMain<T: AnyObject>(
+        _ target: T,
+        text: String,
+        apply: @escaping (T, String) -> Void
+    ) {
         if Thread.isMainThread {
-            apply(target, text)
+            apply(target,
+                  text)
         } else {
             DispatchQueue.main.async {
-                apply(target, text)
+                apply(target,
+                      text)
             }
         }
     }

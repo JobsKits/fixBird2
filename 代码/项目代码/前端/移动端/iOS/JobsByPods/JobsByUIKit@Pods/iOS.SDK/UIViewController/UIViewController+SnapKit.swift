@@ -10,25 +10,33 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftBlock
-import JobsSwiftDSL
+import JobsSwiftDSL    // 链式配置扩展
+import JobsSwiftBlock  // 闭包类型封装
 
 #if canImport(SnapKit)
-import SnapKit
+import SnapKit         // 自动布局约束
+
 /// 利用SnapKit 给 UIViewController 加背景图（UIImageView）
 extension UIViewController {
+
     // MARK: - AO Key（UInt8 哨兵）
     private struct _JobsAssocKeys {
+
         static var imageView: UInt8 = 0
     }
     // MARK: - 懒载 imageView（挂在 VC 上）
     public var jobsImageView: UIImageView {
-        if let iv = objc_getAssociatedObject(self, &_JobsAssocKeys.imageView) as? UIImageView {
+        if let iv = objc_getAssociatedObject(self,
+                                             &_JobsAssocKeys.imageView) as? UIImageView {
             return iv
         }
-        let iv = UIImageView().byUserInteractionEnabled(false).byClipsToBounds(true).byContentMode(.scaleAspectFill)
-        objc_setAssociatedObject(self, &_JobsAssocKeys.imageView, iv, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        let iv = UIImageView().byUserInteractionEnabled(false)
+            .byClipsToBounds(true)
+            .byContentMode(.scaleAspectFill)
+        objc_setAssociatedObject(self,
+                                 &_JobsAssocKeys.imageView,
+                                 iv,
+                                 .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         return iv
     }
     // MARK: - 安装并约束（默认铺满 Safe Area）
@@ -47,10 +55,16 @@ extension UIViewController {
             holder?.addSubview(iv)
         }
         iv.byContentMode(contentMode)
-        if let bg = backgroundColor { iv.backgroundColor = bg }
+        if let bg = backgroundColor {
+            iv.backgroundColor = bg
+        }
         if let layout = layout {
-            if remakeConstraints { iv.snp.remakeConstraints(layout) }
-            else { iv.snp.makeConstraints(layout) }
+            if remakeConstraints {
+                iv.snp.remakeConstraints(layout)
+            }
+            else {
+                iv.snp.makeConstraints(layout)
+            }
         } else {
             if remakeConstraints {
                 iv.snp.remakeConstraints { make in

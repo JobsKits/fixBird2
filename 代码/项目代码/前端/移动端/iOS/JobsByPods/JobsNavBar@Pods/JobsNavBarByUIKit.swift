@@ -10,14 +10,14 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
 import WebKit
-import JobsSwiftBlock
-import JobsSwiftDSL
-import SnapKit
-import SwiftMessages
+import SnapKit         // 自动布局约束
+import SwiftMessages   // 应用内提示消息
+import JobsSwiftDSL    // 链式配置扩展
+import JobsSwiftBlock  // 闭包类型封装
 
 extension UILabel {
+
     @discardableResult
     func byAttributedString(_ attributed: NSAttributedString?) -> Self {
         self.attributedText = attributed
@@ -36,13 +36,18 @@ extension UILabel {
 }
 
 extension UIView {
+
     @discardableResult
-    func byAddTo(_ superView: UIView,
-                 _ closure: (_ v: UIView, _ make: ConstraintMaker) -> Void) -> Self {
+    func byAddTo(
+        _ superView: UIView,
+        _ closure: (_ v: UIView, _ make: ConstraintMaker) -> Void
+    ) -> Self {
         superView.addSubview(self)
         self.snp.makeConstraints { make in
-            closure(self, make)
-        };return self
+            closure(self,
+                    make)
+        }
+        return self
     }
 
     @discardableResult
@@ -60,29 +65,42 @@ extension UIView {
     @MainActor
     @discardableResult
     func byVisible(_ visible: Bool) -> Self {
-        self
-            .byHidden(!visible)
+        self.byHidden(!visible)
             .byAlpha(visible ? 1 : 0)
         return self
     }
 }
 private var actionKey: Void?
 extension UIButton {
+
     @discardableResult
-    private func _bindTapClosure(_ action: @escaping jobsByBtnBlock,
-                                 for events: UIControl.Event = .touchUpInside) -> Self {
-        objc_setAssociatedObject(self, &actionKey, action, .OBJC_ASSOCIATION_COPY_NONATOMIC)
-        removeTarget(self, action: #selector(_jobsHandleAction(_:)), for: events)
-        addTarget(self, action: #selector(_jobsHandleAction(_:)), for: events)
+    private func _bindTapClosure(
+        _ action: @escaping jobsByBtnBlock,
+        for events: UIControl.Event = .touchUpInside
+    ) -> Self {
+        objc_setAssociatedObject(self,
+                                 &actionKey,
+                                 action,
+                                 .OBJC_ASSOCIATION_COPY_NONATOMIC)
+        removeTarget(self,
+                     action: #selector(_jobsHandleAction(_:)),
+                     for: events)
+        addTarget(self,
+                  action: #selector(_jobsHandleAction(_:)),
+                  for: events)
         return self
     }
     @discardableResult
-    func jobs_addTapClosure(_ action: @escaping jobsByBtnBlock,
-                            for events: UIControl.Event = .touchUpInside) -> Self {
-        _bindTapClosure(action, for: events)
+    func jobs_addTapClosure(
+        _ action: @escaping jobsByBtnBlock,
+        for events: UIControl.Event = .touchUpInside
+    ) -> Self {
+        _bindTapClosure(action,
+                        for: events)
     }
     @objc private func _jobsHandleAction(_ sender: UIButton) {
-        if let action = objc_getAssociatedObject(self, &actionKey) as? (UIButton) -> Void {
+        if let action = objc_getAssociatedObject(self,
+                                                 &actionKey) as? (UIButton) -> Void {
             action(sender)
         }
     }
@@ -91,11 +109,15 @@ extension UIButton {
     func onTap(_ handler: @escaping jobsByBtnBlock) -> Self {
         if #available(iOS 14.0, *) {
             (self as UIControl).addAction(UIAction { [weak self] _ in
-                guard let s = self else { return }
+                guard let s = self else {
+                    return
+                }
                 handler(s)
-            }, for: .touchUpInside)
+            },
+                                          for: .touchUpInside)
         } else {
             self.jobs_addTapClosure(handler)
-        };return self
+        }
+        return self
     }
 }

@@ -13,6 +13,7 @@ import UIKit
 
 // MARK: - 路径编排
 public extension UIBezierPath {
+
     @discardableResult
     func byMove(to point: CGPoint) -> Self {
         move(to: point)
@@ -26,18 +27,19 @@ public extension UIBezierPath {
     }
 
     @discardableResult
-    func byAddArc(withCenter center: CGPoint,
-                  radius: CGFloat,
-                  startAngle: CGFloat,
-                  endAngle: CGFloat,
-                  clockwise: Bool) -> Self {
-        addArc(
-            withCenter: center,
-            radius: radius,
-            startAngle: startAngle,
-            endAngle: endAngle,
-            clockwise: clockwise
-        );return self
+    func byAddArc(
+        withCenter center: CGPoint,
+        radius: CGFloat,
+        startAngle: CGFloat,
+        endAngle: CGFloat,
+        clockwise: Bool
+    ) -> Self {
+        addArc(withCenter: center,
+               radius: radius,
+               startAngle: startAngle,
+               endAngle: endAngle,
+               clockwise: clockwise)
+        return self
     }
 
     @discardableResult
@@ -65,9 +67,12 @@ public extension UIBezierPath {
     }
 
     @discardableResult
-    func byFill(with blendMode: CGBlendMode,
-                alpha: CGFloat = 1) -> Self {
-        fill(with: blendMode, alpha: alpha)
+    func byFill(
+        with blendMode: CGBlendMode,
+        alpha: CGFloat = 1
+    ) -> Self {
+        fill(with: blendMode,
+             alpha: alpha)
         return self
     }
 }

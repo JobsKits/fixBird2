@@ -6,15 +6,16 @@
 //
 
 import Foundation
-
-import JobsSwiftDSL
+import JobsSwiftDSL  // 链式配置扩展
 
 public enum JobsEnvelopeStrategy: Sendable {
+
     case none
     case standard(successCodes: Set<Int>)
 }
 
 public struct JobsRequestConfig: Sendable {
+
     public var baseURL: URL
     public var timeout: TimeInterval
     public var version: String
@@ -55,6 +56,7 @@ public struct JobsRequestConfig: Sendable {
 }
 
 public extension JSONDecoder {
+
     static var jobsDefault: JSONDecoder {
         let decoder = JSONDecoder.make { _ in }
         decoder.keyDecodingStrategy = .useDefaultKeys

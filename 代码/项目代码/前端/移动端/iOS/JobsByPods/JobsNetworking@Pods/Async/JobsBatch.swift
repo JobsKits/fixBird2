@@ -9,6 +9,7 @@ import Foundation
 
 @available(iOS 13.0, *)
 public enum JobsBatch {
+
     public static func concurrent<Value: Sendable>(
         _ tasks: [@Sendable () async throws -> Value]
     ) async throws -> [Value] {

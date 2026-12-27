@@ -10,11 +10,11 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftDSL
+import JobsSwiftDSL  // 链式配置扩展
 
 // MARK: - 防止快速连点
 extension UIButton {
+
     public func disableAfterClick(interval: TimeInterval = 1.0) {
         byUserInteractionEnabled(false)
         DispatchQueue.main.asyncAfter(deadline: .now() + interval) {

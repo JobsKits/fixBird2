@@ -10,12 +10,16 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsTextTools
+import JobsTextTools  // 文本布局与处理
 
 // MARK: - 设置富文本（UITextField）
 extension UITextField {
-     public func richTextBy(_ runs: [JobsRichRun], paragraphStyle: NSMutableParagraphStyle? = nil) {
-        self.attributedText = JobsRichText.make(runs, paragraphStyle: paragraphStyle)
+
+    public func richTextBy(
+        _ runs: [JobsRichRun],
+        paragraphStyle: NSMutableParagraphStyle? = nil
+    ) {
+        self.attributedText = JobsRichText.make(runs,
+                                                paragraphStyle: paragraphStyle)
     }
 }

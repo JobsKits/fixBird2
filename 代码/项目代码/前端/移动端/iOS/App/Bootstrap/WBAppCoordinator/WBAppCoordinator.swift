@@ -6,12 +6,12 @@
 //
 
 import UIKit
-
-import JobsByUIKit
-import JobsSwiftBaseDefines
+import JobsByUIKit           // UIKit 控件与配置封装
+import JobsSwiftBaseDefines  // 基础常量与系统工具
 
 @MainActor
 final class WBAppCoordinator {
+
     private weak var window: UIWindow?
     private var observer: UUID?
     private var identity: String?
@@ -44,8 +44,13 @@ final class WBAppCoordinator {
         guard let actor = WBStore.shared.actor else {
             return "guest|" + WBL10n.language
         }
-        return [actor.id, actor.role, actor.companyId, String(actor.authVersion),
-                WBStore.shared.endpoint, WBStore.shared.isDemo ? "demo" : "server", WBL10n.language].joined(separator: "|")
+        return [actor.id,
+                actor.role,
+                actor.companyId,
+                String(actor.authVersion),
+                WBStore.shared.endpoint,
+                WBStore.shared.isDemo ? "demo" : "server",
+                WBL10n.language].joined(separator: "|")
     }
 
     private func synchronizeIdentity() {
@@ -68,14 +73,17 @@ final class WBAppCoordinator {
         guard WBStore.shared.actor != nil else {
             let controller = WBLoginVC()
             login = controller
-            return makeNavigation(controller, title: "登录")
+            return makeNavigation(controller,
+                                  title: "登录")
         }
-        navigationControllers = [
-            makeNavigation(WBDashboardVC(), title: "工作台"),
-            makeNavigation(WBOrdersVC(), title: "工单"),
-            makeNavigation(WBInventoryVC(), title: "库存借还"),
-            makeNavigation(WBSettingsVC(), title: "我的")
-        ]
+        navigationControllers = [makeNavigation(WBDashboardVC(),
+                                                title: "工作台"),
+                                 makeNavigation(WBOrdersVC(),
+                                                title: "工单"),
+                                 makeNavigation(WBInventoryVC(),
+                                                title: "库存借还"),
+                                 makeNavigation(WBSettingsVC(),
+                                                title: "我的")]
         let controller = UITabBarController.jobsMake { tab in
             tab.byViewControllers(navigationControllers)
                 .byTabBarTintColor(JobsCor.label)
@@ -85,7 +93,10 @@ final class WBAppCoordinator {
         return controller
     }
 
-    private func makeNavigation(_ controller: UIViewController, title: String) -> UINavigationController {
+    private func makeNavigation(
+        _ controller: UIViewController,
+        title: String
+    ) -> UINavigationController {
         return UINavigationController.jobsMake { navigation in
             navigation.byViewControllers([controller])
                 .byTitle(WBL10n.text(title))

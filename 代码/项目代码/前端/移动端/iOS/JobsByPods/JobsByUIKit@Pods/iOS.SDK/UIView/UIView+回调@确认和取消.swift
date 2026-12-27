@@ -10,18 +10,20 @@ import AppKit
 #elseif os(iOS) || os(tvOS)
 import UIKit
 #endif
-
-import JobsSwiftBlock
+import JobsSwiftBlock  // 闭包类型封装
 
 private struct JobsConfirmKeys {
+
     static var confirm: UInt8 = 0
     static var cancel:  UInt8 = 0
 }
 
 extension UIView {
+
     public var confirmHandler: jobsByVoidBlock? {
         get {
-            objc_getAssociatedObject(self, &JobsConfirmKeys.confirm) as? jobsByVoidBlock
+            objc_getAssociatedObject(self,
+                                     &JobsConfirmKeys.confirm) as? jobsByVoidBlock
         }
         set {
             objc_setAssociatedObject(self,
@@ -33,7 +35,8 @@ extension UIView {
 
     public var cancelHandler: jobsByVoidBlock? {
         get {
-            objc_getAssociatedObject(self, &JobsConfirmKeys.cancel) as? jobsByVoidBlock
+            objc_getAssociatedObject(self,
+                                     &JobsConfirmKeys.cancel) as? jobsByVoidBlock
         }
         set {
             objc_setAssociatedObject(self,

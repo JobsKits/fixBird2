@@ -7,7 +7,9 @@
 
 import Foundation
 
-struct WBPart: Equatable, Sendable {
+struct WBPart: Equatable,
+               Sendable {
+
     let id: String
     let name: String
     let sku: String
