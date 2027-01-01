@@ -57,7 +57,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27.5'
-          cache-dependency-path: 代码/项目代码/后端/后端代码/go.sum
+          cache-dependency-path: 项目代码/服务端代码/后端代码/go.sum
       - name: 编译、回归、解包并启动成品
         run: go run .github/Distribution/build.go -target ${{ matrix.target }} -out "${{ runner.temp }}/packages"
       - name: 本目标验收通过后向 Release 传递成品

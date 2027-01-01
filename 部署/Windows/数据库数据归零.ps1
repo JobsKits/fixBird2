@@ -5,7 +5,7 @@
 param([switch]$Lan)
 
 function Invoke-Main {
-    $script = Join-Path $PSScriptRoot 'Undeployment\【Windows】反部署.ps1\【Windows】反部署.ps1'
+    $script = Join-Path $PSScriptRoot '反部署\【Windows】反部署.ps1\【Windows】反部署.ps1'
     & $script -ResetDatabase -Lan:$Lan
     if (-not $?) { exit 1 }
 }

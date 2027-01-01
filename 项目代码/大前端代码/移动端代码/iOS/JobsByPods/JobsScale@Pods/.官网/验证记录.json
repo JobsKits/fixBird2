@@ -1,0 +1,39 @@
+{
+  "package": "JobsScale@Pods",
+  "hostTests": [
+    "Podfile",
+    "Podfile.deps",
+    "Podfile.lock",
+    "JobsByPods/.官网/验证/复验消费方.rb",
+    "JobsByPods/.官网/验证/用例/JobsScale/JobsScaleStabilityTests.swift.txt"
+  ],
+  "digest": "ff8c0fd7a5a4798948fd769c5b4bd62aa5a7509d71683566650dc534dddc0451",
+  "runs": [
+    {
+      "date": "2026-12-26",
+      "environment": "Apple Swift 6.4.4 · Swift 5 语言模式",
+      "kind": "语法解析",
+      "scope": "独立核验「设计稿尺寸换算」本地源码。",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "root": "组件目录",
+      "command": "xcrun swiftc -frontend -parse -swift-version 5 'JobsScale.swift'"
+    },
+    {
+      "date": "2026-12-26",
+      "environment": "Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64",
+      "kind": "消费方独立 XCTest",
+      "scope": "按当前屏幕尺寸单独验证横纵比例，连续字号缩放在指定上下界内生效。",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        "JobsScaleStabilityTests/testContinuousFontScaleRespectsBounds()",
+        "JobsScaleStabilityTests/testIndependentDesignAxes()"
+      ],
+      "root": "啄木鸟维修平台 iOS 工程根目录",
+      "command": "ruby JobsByPods/.官网/验证/复验消费方.rb \"$SIMULATOR_UDID\""
+    }
+  ]
+}

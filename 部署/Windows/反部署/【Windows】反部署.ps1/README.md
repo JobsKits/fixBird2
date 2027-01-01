@@ -123,7 +123,7 @@ flowchart TD
 
 ## 四、<span id="validation">验证与故障处理</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-[隔离回归入口](../../../../测试/部署/Windows/【Windows】验证反部署.ps1/README.md)使用临时工程、合成数据和权限／存储替身验证恢复行为，不操作现有 Runtime。语法与跨宿主 PowerShell 验证不能替代 Windows 原生 ACL、文件共享／重命名、Job Object、已安装 SDK、真实 TiDB 及目标机反部署验收。
+[隔离回归入口](../../../../.测试/部署/Windows/【Windows】验证反部署.ps1/README.md)使用临时工程、合成数据和权限／存储替身验证恢复行为，不操作现有 Runtime。语法与跨宿主 PowerShell 验证不能替代 Windows 原生 ACL、文件共享／重命名、Job Object、已安装 SDK、真实 TiDB 及目标机反部署验收。
 
 发生错误时保留活动原点、外置备份和阶段信息，先核对提示范围；不要删除清单、写锁或覆盖恢复副本来绕过拒绝。共享资源或后续人工修改被保留时，逐项处理差异再继续。
 

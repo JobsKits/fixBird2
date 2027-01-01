@@ -74,7 +74,7 @@ flowchart TD
 
 备份后出现新内容或旧数据路径被重建时，源与备份均保留；不自动重新备份或清零，须先核清其它写入者。失败保留活动收据与已核验外置备份；重新运行保持相同数据策略，逐项核对后继续，不重新覆盖首次部署原点。完整恢复成功后才移除活动记录，完成标记及必要审计副本在 Runtime 外保留；重复调用不会猜测清理其它目录。没有历史原点的旧部署仅可审阅，不能把一次新扫描当成部署前证明。
 
-[正式隔离回归](../../../测试/部署/Windows/【Windows】验证反部署.ps1/README.md)使用临时工程及替身存储CLI核对文件行为。Windows原生ACL、文件共享／原子重命名、Job Object、PowerShell5.1和真实数据库仍须分别在目标环境验收；没有执行用户现有部署的反部署。
+[正式隔离回归](../../../.测试/部署/Windows/【Windows】验证反部署.ps1/README.md)使用临时工程及替身存储CLI核对文件行为。Windows原生ACL、文件共享／原子重命名、Job Object、PowerShell5.1和真实数据库仍须分别在目标环境验收；没有执行用户现有部署的反部署。
 
 ## 四、<span id="local-tunnel">本地部署＋内网穿透的停止与撤回</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 

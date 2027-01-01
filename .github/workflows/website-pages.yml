@@ -27,8 +27,8 @@ jobs:
       - name: Build and export public site files
         shell: bash
         run: |
-          npm --prefix "官网" ci --ignore-scripts --no-audit --no-fund
-          npm --prefix "官网" run build
+          npm --prefix ".官网" ci --ignore-scripts --no-audit --no-fund
+          npm --prefix ".官网" run build
           node .github/Pages/Build.mjs "$RUNNER_TEMP/site"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

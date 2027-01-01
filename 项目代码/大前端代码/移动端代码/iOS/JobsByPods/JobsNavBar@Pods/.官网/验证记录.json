@@ -1,0 +1,39 @@
+{
+  "package": "JobsNavBar@Pods",
+  "hostTests": [
+    "Podfile",
+    "Podfile.deps",
+    "Podfile.lock",
+    "JobsByPods/.官网/验证/复验消费方.rb",
+    "JobsByPods/.官网/验证/用例/JobsNavBar/JobsNavBarStabilityTests.swift.txt"
+  ],
+  "digest": "94f6a0155eaad6b4dece18c8aa0cb3aa7e62876c65a1671b509821726d4c276d",
+  "runs": [
+    {
+      "date": "2026-12-26",
+      "environment": "Apple Swift 6.4.4 · Swift 5 语言模式",
+      "kind": "语法解析",
+      "scope": "独立核验「自定义导航栏」本地源码。",
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "root": "组件目录",
+      "command": "xcrun swiftc -frontend -parse -swift-version 5 'JobsNavBar.swift' 'JobsNavBarByUIKit.swift' 'JobsNavBarDef.swift' 'JobsNavBarTools.swift'"
+    },
+    {
+      "date": "2026-12-26",
+      "environment": "Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64",
+      "kind": "消费方独立 XCTest",
+      "scope": "导航栏底线样式在初始化时生效，未挂载网页或导航控制器时也能更新加载标题。",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        "JobsNavBarStabilityTests/testHairlineStyleAppliesAtConstruction()",
+        "JobsNavBarStabilityTests/testLoadingTitleCanRefreshWithoutWebViewOrNavigationHost()"
+      ],
+      "root": "啄木鸟维修平台 iOS 工程根目录",
+      "command": "ruby JobsByPods/.官网/验证/复验消费方.rb \"$SIMULATOR_UDID\""
+    }
+  ]
+}

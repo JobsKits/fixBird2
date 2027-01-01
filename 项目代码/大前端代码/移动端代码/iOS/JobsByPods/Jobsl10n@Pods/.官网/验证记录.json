@@ -1,0 +1,40 @@
+{
+  "package": "Jobsl10n@Pods",
+  "hostTests": [
+    "Podfile",
+    "Podfile.deps",
+    "Podfile.lock",
+    "JobsByPods/.官网/验证/复验消费方.rb",
+    "JobsByPods/.官网/验证/用例/Jobsl10n/JobsL10nStabilityTests.swift.txt"
+  ],
+  "digest": "9f34d550a281e6dc3bad0455ed9c41955324f1eecace55d50625af8c01a11324",
+  "runs": [
+    {
+      "date": "2026-12-26",
+      "environment": "Apple Swift 6.4.4 · Swift 5 语言模式",
+      "kind": "语法解析",
+      "scope": "独立核验「运行时语言切换」本地源码。",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "root": "组件目录",
+      "command": "xcrun swiftc -frontend -parse -swift-version 5 'Foundation&UIKit/Bundle+多语言国际化.swift' 'Foundation&UIKit/Notification+多语言国际化.swift' 'Foundation&UIKit/String+多语言国际化.swift' 'Foundation&UIKit/UIKit+多语言国际化.swift' 'Jobsl10n.swift' 'LanguageManager.swift' 'TRAutoRefresh.swift' 'TRLang.swift'"
+    },
+    {
+      "date": "2026-12-26",
+      "environment": "Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64",
+      "kind": "消费方独立 XCTest",
+      "scope": "初测沿用基础工程语言表，两个用例与本地支持范围不符。按本包声明复测。核对本地 13 个界面语言代码、用户选择与跟随系统。藏、法、德、俄、韩语未列入本包界面资源表，回退到英语。",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        "JobsL10nStabilityTests/testConsumerLanguageTableAndRegionalAliases()",
+        "JobsL10nStabilityTests/testStoredLanguageOverridesSystemOnlyInCustomMode()",
+        "JobsL10nStabilityTests/testUnlistedCodesUseEnglishFallback()"
+      ],
+      "root": "啄木鸟维修平台 iOS 工程根目录",
+      "command": "ruby JobsByPods/.官网/验证/复验消费方.rb \"$SIMULATOR_UDID\""
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "package": "JobsToast@Pods",
+  "hostTests": [
+    "Podfile",
+    "Podfile.deps",
+    "Podfile.lock",
+    "JobsByPods/.官网/验证/复验消费方.rb",
+    "JobsByPods/.官网/验证/用例/JobsToast/JobsToastStabilityTests.swift.txt"
+  ],
+  "digest": "98b2e15743e17d6cb7bce46f2afe48ecd3b7e1718d3b2c2069ea067bc9906ba3",
+  "runs": [
+    {
+      "date": "2026-12-26",
+      "environment": "Apple Swift 6.4.4 · Swift 5 语言模式",
+      "kind": "语法解析",
+      "scope": "独立核验「轻量提示」本地源码。",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "root": "组件目录",
+      "command": "xcrun swiftc -frontend -parse -swift-version 5 'JobsToast.swift'"
+    },
+    {
+      "date": "2026-12-26",
+      "environment": "Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64",
+      "kind": "消费方独立 XCTest",
+      "scope": "链式调整提示时长、偏移和内边距后，原配置保持不变。",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        "JobsToastStabilityTests/testFluentConfigurationReturnsAnIndependentValue()"
+      ],
+      "root": "啄木鸟维修平台 iOS 工程根目录",
+      "command": "ruby JobsByPods/.官网/验证/复验消费方.rb \"$SIMULATOR_UDID\""
+    }
+  ]
+}

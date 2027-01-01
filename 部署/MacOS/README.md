@@ -34,7 +34,9 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-> 当前总行数：172（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：173（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+
+只部署 MacOS 时，请保留干净的 `项目代码/` 与完整的 `部署/MacOS/`，保持相对层级。其他操作系统的目录、部署根的说明和旧机器的运行文件都无需复制。
 
 本目录提供前台部署与停止说明。本地部署优先提供 Web 调试 Tunnel，可单独选择仅本机或同一 Wi-Fi 真机联调。配对反部署支持原点恢复和数据备份／清零选择。
 
@@ -55,7 +57,7 @@
 | [部署脚本](./部署/README.md) | 现有本机启动入口及其说明 |
 | [停止说明](./反部署/README.md) | 配对反部署、备份默认／清零选择及停止说明 |
 | [项目部署文档](../README.md) | 既有运行方式、数据、安全和备份约束 |
-| [实现范围](../../需求/技术方案与实现范围/技术方案与实现范围.md) | 业务能力及已验证／未验证边界 |
+| [实现范围](../../.需求/技术方案与实现范围/技术方案与实现范围.md) | 业务能力及已验证／未验证边界 |
 | [环境说明](../README.md#machine-environment) | 公共 SDK、依赖缓存与本项目运行资料的机器目录 |
 
 ### 1.1、<span id="minimum-machine">最低支持的机器配置</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
@@ -77,7 +79,7 @@
 
 ### 1.2、<span id="deployment-flow">部署流程图</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-[打开交互部署流程图](../../官网/diagrams.html#macos)。本地克隆后可直接在浏览器打开，支持双指捏合、滚轮缩放和拖动平移。运行中的官网也提供同一交互入口。
+[打开交互部署流程图](../../.官网/diagrams.html#macos)。本地克隆后可直接在浏览器打开，支持双指捏合、滚轮缩放和拖动平移。运行中的官网也提供同一交互入口。
 
 ```mermaid
 flowchart TD
@@ -137,7 +139,7 @@ flowchart TD
 
 真机联调在用户 Library/Application Support 内使用按当前源码路径区分的 `Runtime-LAN-<项目路径校验值>`，首次初始化合成数据，退出保留所产生的测试记录。默认 `Runtime` 登记为其他源码位置时，其余本地模式也选用这个合成资料目录，原部署资料保留。通过 `WB_RUNTIME_DIR` 可显式选择新的独立联调目录，启动器使用该目录的 `data/` 和 `keys/storage.key`。配对反部署用 `--lan` 选择该独立目录，也适用于其余本地模式使用同一合成资料目录的情况。[联调实例反部署](./反部署/README.md#paired-undeployment)
 
-手机连不上时，先确认两台设备在同一允许设备互访的 Wi-Fi、终端仍开着，以及实际地址和 CA 信任均已生效。服务证书有效期为一天，重启后自动签发。真机联调直接通过本轮 Wi-Fi HTTPS 接入，防火墙由本机系统管理。[需求与验收](../../需求/项目需求与开发评审/项目需求与开发评审.md#macos-lan-debug)
+手机连不上时，先确认两台设备在同一允许设备互访的 Wi-Fi、终端仍开着，以及实际地址和 CA 信任均已生效。服务证书有效期为一天，重启后自动签发。真机联调直接通过本轮 Wi-Fi HTTPS 接入，防火墙由本机系统管理。[需求与验收](../../.需求/项目需求与开发评审/项目需求与开发评审.md#macos-lan-debug)
 
 ### 2.2、<span id="runtime-result">部署结果、运行菜单与管理端</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
@@ -166,7 +168,7 @@ flowchart TD
 /bin/zsh './部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command'
 ```
 
-- 模式确认后先核对 Go 和 fzf。仅 Tunnel 模式在回环 HTTPS 就绪后查询 cloudflared。三项工具有健康旧版时，直接回车沿用，输入任意字符后回车才尝试升级。缺少可用版本时校验来源、SHA-256、版本及必要参数后准备。Go 或 fzf 无法完成必要复检时停止部署。cloudflared 更新失败后复检可用旧工具，仍无可用版本则保留本机 HTTPS。穿透客户端使用本次会话配置和公开 CA 验证源站，清除继承的 `TUNNEL_*` 后启动。[工具与依赖策略](../README.md#tool-updates) · [锁定文件](../deploy-tools.lock.tsv)
+- 模式确认后先核对 Go 和 fzf。仅 Tunnel 模式在回环 HTTPS 就绪后查询 cloudflared。三项工具有健康旧版时，直接回车沿用，输入任意字符后回车才尝试升级。缺少可用版本时校验来源、SHA-256、版本及必要参数后准备。Go 或 fzf 无法完成必要复检时停止部署。cloudflared 更新失败后复检可用旧工具，仍无可用版本则保留本机 HTTPS。穿透客户端使用本次会话配置和公开 CA 验证源站，清除继承的 `TUNNEL_*` 后启动。[工具与依赖策略](../README.md#tool-updates) · [内嵌工具清单](./部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command)
 
 - 有后端稳定版候选时，直接回车升级，输入任意字符后回车或结束输入则跳过。只有临时锁通过下载、校验和 Go 单元回归才更新源码锁。二维码业务库仅报告候选。[工具与依赖策略](../README.md#tool-updates)
 

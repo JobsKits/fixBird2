@@ -28,29 +28,29 @@ import (
 	"time"
 )
 
-const backend = "代码/项目代码/后端/后端代码"
+const backend = "项目代码/服务端代码/后端代码"
 
 const (
 	product = "RepairWorkbench"
 	entry   = "workbench"
-	tests   = "测试/后端/单元"
+	tests   = ".测试/后端/单元"
 	health  = "/api/v38/healthz"
 )
 
 func mapTest(rel string) string { return rel }
 
-const front = "代码/项目代码/前端/"
-const pc = front + "PC端/Web/维修工作台/"
+const front = "项目代码/大前端代码/"
+const pc = front + "PC／Web端代码/Web/维修工作台/"
 const admin = front + "后台管理端/Web/"
 const shared = front + "共享组件/Flutter/assets/"
 const contract = front + "后台管理端/共享契约/"
-const site = "官网/"
+const site = ".官网/"
 
 func publicFiles() map[string]string {
 	files := map[string]string{}
 	for dir, names := range map[string]string{
 		pc:       "app.js appearance.js assets/RepairLogo.png data.js index.html localization.js navigation-sound.js personal.js styles.css",
-		admin:    "app.mjs assets/RepairLogo.png core.mjs index.html localization.js styles.css workbench-i18n.mjs workbench.css workbench.mjs",
+		admin:    "app.mjs assets/RepairLogo.png core.mjs index.html localization.js styles.css support-logs.mjs support-logs.css workbench-i18n.mjs workbench.css workbench.mjs",
 		contract: "admin-ui.json",
 		shared:   "NotoSansCJK-OFL.txt NotoSansCJKsc-Regular.otf NotoSansSC-OFL.txt NotoSansSC.ttf NotoSerifTibetan-OFL.txt NotoSerifTibetan.ttf ui-l10n.json",
 		site:     "index.html diagrams.html styles.css scene.js technician.jpg diagram-architecture.js diagram-assets.js diagram-viewport.js diagrams.js page-jump.css page-jump.js",
@@ -69,6 +69,7 @@ func serverEnv(addr, base, tmp string) []string {
 func probes() map[string]string {
 	return map[string]string{"/": "", "/app.js": pc + "app.js", "/admin/": admin + "index.html",
 		"/admin/app.mjs": admin + "app.mjs", "/admin-contract/admin-ui.json": contract + "admin-ui.json",
+		"/admin/support-logs.mjs": admin + "support-logs.mjs", "/admin/support-logs.css": admin + "support-logs.css",
 		"/admin-font/ui-l10n.json": shared + "ui-l10n.json", "/website/": "", "/website/scene.js": site + "scene.js"}
 }
 

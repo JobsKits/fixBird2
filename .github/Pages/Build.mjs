@@ -3,7 +3,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
-const site = join(root, '官网')
+const site = join(root, '.官网')
 const output = resolve(process.argv[2])
 // 从空目录开始，只有公开资源可以进入 Pages 制品。
 mkdirSync(output)

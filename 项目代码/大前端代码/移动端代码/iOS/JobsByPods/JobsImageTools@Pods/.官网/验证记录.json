@@ -1,0 +1,39 @@
+{
+  "package": "JobsImageTools@Pods",
+  "hostTests": [
+    "Podfile",
+    "Podfile.deps",
+    "Podfile.lock",
+    "JobsByPods/.官网/验证/复验消费方.rb",
+    "JobsByPods/.官网/验证/用例/JobsImageTools/JobsImageToolsStabilityTests.swift.txt"
+  ],
+  "digest": "220aa337af34298a7ef1872a9c2902c0ff2c6ef13b26addff2351b27750c58d6",
+  "runs": [
+    {
+      "date": "2026-12-26",
+      "environment": "Apple Swift 6.4.4 · Swift 5 语言模式",
+      "kind": "语法解析",
+      "scope": "独立核验「图片加载与缓存」本地源码。",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "root": "组件目录",
+      "command": "xcrun swiftc -frontend -parse -swift-version 5 'JobsImageCacheCleaner.swift' 'JobsImageCacheCleanerByUIKit.swift' 'JobsSimpleImageLoader.swift'"
+    },
+    {
+      "date": "2026-12-26",
+      "environment": "Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64",
+      "kind": "消费方独立 XCTest",
+      "scope": "空白图片来源会被拒绝，网址和本地资源名可正确区分，重复取消仅触发一次回调。",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        "JobsImageToolsStabilityTests/testImageLoadTokenCancellationIsIdempotent()",
+        "JobsImageToolsStabilityTests/testImageSourceRejectsBlankInputAndClassifiesTrimmedSources()"
+      ],
+      "root": "啄木鸟维修平台 iOS 工程根目录",
+      "command": "ruby JobsByPods/.官网/验证/复验消费方.rb \"$SIMULATOR_UDID\""
+    }
+  ]
+}

@@ -1,0 +1,2929 @@
+{
+  "schema": 1,
+  "brand": "啄木鸟维修平台",
+  "adminTitle": "管理工作台",
+  "supportLogs": {
+    "id": "support-logs",
+    "label": "内部日志平台",
+    "labels": {
+      "zh-CN": {
+        "title": "内部日志平台",
+        "searchTitle": "日志查询",
+        "view": "日志数据视图",
+        "range": "时间范围",
+        "search": "搜索条件",
+        "run": "查询",
+        "reset": "清空",
+        "refresh": "刷新",
+        "results": "查询结果",
+        "more": "加载更多",
+        "readOnly": "只读",
+        "last15": "近 15 分钟",
+        "last60": "近 1 小时",
+        "last1440": "近 24 小时",
+        "custom": "自定义",
+        "from": "开始时间",
+        "to": "结束时间",
+        "at": "时间",
+        "service": "服务",
+        "level": "级别",
+        "status": "状态码",
+        "code": "诊断码",
+        "duration": "耗时",
+        "traceId": "排查码",
+        "warn": "警告",
+        "error": "错误",
+        "empty": "没有匹配的日志，请调整条件或时间范围。",
+        "invalid": "请检查筛选条件，时间范围需在近 24 小时内。",
+        "idle": "选择数据视图和时间范围，点击「查询」查看日志。",
+        "limited": "部分时段可能缺少日志。",
+        "oldest": "最早可查时间",
+        "failed": "暂时无法读取日志，请重试。",
+        "unconfigured": "暂无日志数据视图，请联系运维配置。",
+        "denied": "当前账号没有日志查询权限。",
+        "retry": "重试",
+        "loading": "加载中…",
+        "busy": "查询过于频繁，请稍后重试。",
+        "advice": "排查建议",
+        "authHint": "确认登录是否过期，并核对操作权限。",
+        "rateHint": "请降低请求频率，稍后重试。",
+        "serverHint": "检查同一服务是否连续报错，向运维提供排查码和时间。",
+        "clientHint": "核对客户端版本、请求参数和目标资源。",
+        "available": "覆盖服务",
+        "scene": "业务场景",
+        "login": "登录失败",
+        "account": "账号异常",
+        "rate": "请求过多",
+        "server": "服务异常",
+        "request": "业务请求",
+        "authorize": "身份校验",
+        "last5": "近 5 分钟",
+        "last30": "近 30 分钟",
+        "last360": "近 6 小时",
+        "today": "今天",
+        "previous": "上一时段",
+        "next": "下一时段",
+        "moreFilters": "更多筛选",
+        "client": "客户端",
+        "version": "版本",
+        "user": "用户",
+        "ident": "用户 ID、登录名或姓名",
+        "star": "收藏查询",
+        "unstar": "取消收藏",
+        "saved": "我的查询",
+        "history": "最近查询",
+        "remove": "移除",
+        "none": "暂无记录",
+        "interval": "自动刷新",
+        "pause": "暂停",
+        "resetFilters": "清除筛选",
+        "lookup": "排查码、诊断码、状态码或服务",
+        "userSearch": "按用户查",
+        "total": "异常总数",
+        "users": "涉及用户",
+        "services": "异常服务",
+        "comparison": "上一时段",
+        "groups": "故障汇总",
+        "records": "逐条记录",
+        "count": "次数",
+        "latest": "最近发生",
+        "rank": "服务排行",
+        "collecting": "采集正常",
+        "partial": "数据可能不完整",
+        "trend": "异常趋势",
+        "nearby": "前后 5 分钟",
+        "timeline": "请求时间线",
+        "report": "客户端自报",
+        "copyTrace": "复制排查码",
+        "copyReply": "复制回复",
+        "copied": "已复制",
+        "copyFail": "无法复制，请手动选择文本",
+        "related": "相邻操作",
+        "current": "当前请求",
+        "ops": "工单与告警",
+        "tickets": "诊断工单",
+        "alerts": "异常告警",
+        "create": "创建诊断单",
+        "resolve": "标为已解决",
+        "resolved": "已解决",
+        "ack": "确认告警",
+        "acked": "已确认",
+        "threshold": "各服务 5 分钟内的 5xx 告警阈值，0 为关闭",
+        "save": "保存",
+        "updated": "已更新",
+        "missing": "记录已过期或不可用",
+        "monitor": "查看服务监控",
+        "analysis": "AI 辅助分析",
+        "fallback": "本地规则建议",
+        "cause": "可能原因",
+        "reply": "建议回复",
+        "replyAuth": "请重新登录后重试，如仍有问题，请提供排查码。",
+        "replyRate": "操作较频繁，请稍候再试。",
+        "replyServer": "服务暂时不可用，请稍后重试。如仍有问题，请提供排查码。",
+        "replyClient": "请检查操作内容及应用版本，重试后仍有问题请提供排查码。",
+        "note": "仅供参考，请核实后再处理。",
+        "session": "仅本页保留",
+        "invalidExtra": "请检查客户端版本或用户条件。",
+        "http404": "资源不存在或已移除",
+        "replyForbidden": "访问受限，请核实当前账号是否有权限。",
+        "find": "快速搜索",
+        "orders": "工单异常",
+        "inventory": "库存异常",
+        "purchases": "采购异常",
+        "identity": "身份认证",
+        "all": "全部",
+        "received": "服务端接收",
+        "responded": "响应返回",
+        "health": "近 5 分钟 · HTTP 5xx"
+      },
+      "zh-TW": {
+        "title": "內部日誌平台",
+        "searchTitle": "日誌查詢",
+        "view": "日誌資料檢視",
+        "range": "時間範圍",
+        "search": "搜尋條件",
+        "run": "查詢",
+        "reset": "清空",
+        "refresh": "重新整理",
+        "results": "查詢結果",
+        "more": "載入更多",
+        "readOnly": "唯讀",
+        "last15": "近 15 分鐘",
+        "last60": "近 1 小時",
+        "last1440": "近 24 小時",
+        "custom": "自訂",
+        "from": "開始時間",
+        "to": "結束時間",
+        "at": "時間",
+        "service": "服務",
+        "level": "層級",
+        "status": "狀態碼",
+        "code": "診斷碼",
+        "duration": "耗時",
+        "traceId": "排查碼",
+        "warn": "警告",
+        "error": "錯誤",
+        "empty": "沒有符合的日誌，請調整條件或時間範圍。",
+        "invalid": "請檢查篩選條件，時間範圍需在近 24 小時內。",
+        "idle": "選擇資料檢視與時間範圍，按「查詢」檢視日誌。",
+        "limited": "部分時段可能缺少日誌。",
+        "oldest": "最早可查時間",
+        "failed": "暫時無法讀取日誌，請重試。",
+        "unconfigured": "尚無日誌資料檢視，請聯絡維運人員設定。",
+        "denied": "目前帳號沒有日誌查詢權限。",
+        "retry": "重試",
+        "loading": "載入中…",
+        "busy": "查詢過於頻繁，請稍後重試。",
+        "advice": "排查建議",
+        "authHint": "確認登入是否過期並核對權限。",
+        "rateHint": "降低請求頻率，稍後重試。",
+        "serverHint": "檢查同一服務是否持續報錯，向維運提供排查碼和時間。",
+        "clientHint": "核對用戶端版本、請求參數及目標資源。",
+        "available": "涵蓋服務",
+        "scene": "業務情境",
+        "login": "登入失敗",
+        "account": "帳號異常",
+        "rate": "請求過多",
+        "server": "服務異常",
+        "request": "業務請求",
+        "authorize": "身分驗證",
+        "last5": "近 5 分鐘",
+        "last30": "近 30 分鐘",
+        "last360": "近 6 小時",
+        "today": "今天",
+        "previous": "上一時段",
+        "next": "下一時段",
+        "moreFilters": "更多篩選",
+        "client": "用戶端",
+        "version": "版本",
+        "user": "使用者",
+        "ident": "用戶 ID、登入名稱或姓名",
+        "star": "收藏查詢",
+        "unstar": "取消收藏",
+        "saved": "我的查詢",
+        "history": "最近查詢",
+        "remove": "移除",
+        "none": "暫無紀錄",
+        "interval": "自動重新整理",
+        "pause": "暫停",
+        "resetFilters": "清除篩選",
+        "lookup": "排查碼、診斷碼、狀態碼或服務",
+        "userSearch": "依使用者查詢",
+        "total": "異常總數",
+        "users": "涉及使用者",
+        "services": "異常服務",
+        "comparison": "上一時段",
+        "groups": "故障彙總",
+        "records": "逐筆紀錄",
+        "count": "次數",
+        "latest": "最近發生",
+        "rank": "服務排行",
+        "collecting": "收集正常",
+        "partial": "資料可能不完整",
+        "trend": "異常趨勢",
+        "nearby": "前後 5 分鐘",
+        "timeline": "請求時間軸",
+        "report": "用戶端回報",
+        "copyTrace": "複製排查碼",
+        "copyReply": "複製回覆",
+        "copied": "已複製",
+        "copyFail": "無法複製，請手動選取文字",
+        "related": "相鄰操作",
+        "current": "目前請求",
+        "ops": "工單與警示",
+        "tickets": "診斷工單",
+        "alerts": "異常警示",
+        "create": "建立診斷單",
+        "resolve": "標為已解決",
+        "resolved": "已解決",
+        "ack": "確認警示",
+        "acked": "已確認",
+        "threshold": "各服務 5 分鐘內的 5xx 警示門檻，0 為關閉",
+        "save": "儲存",
+        "updated": "已更新",
+        "missing": "紀錄已過期或無法使用",
+        "monitor": "查看服務監控",
+        "analysis": "AI 輔助分析",
+        "fallback": "本機規則建議",
+        "cause": "可能原因",
+        "reply": "建議回覆",
+        "replyAuth": "請重新登入，若問題持續請提供排查碼。",
+        "replyRate": "操作頻繁，請稍後再試。",
+        "replyServer": "服務暫時無法使用，請稍後重試。若問題持續請提供排查碼。",
+        "replyClient": "請確認操作內容與應用程式版本。若問題持續請提供排查碼。",
+        "note": "僅供參考，請先核實。",
+        "session": "僅保留於此頁",
+        "invalidExtra": "請檢查版本或使用者條件。",
+        "http404": "資源不存在或已移除",
+        "replyForbidden": "存取受限，請確認目前帳號的權限。",
+        "find": "快速搜尋",
+        "orders": "工單異常",
+        "inventory": "庫存異常",
+        "purchases": "採購異常",
+        "identity": "身分認證",
+        "all": "全部",
+        "received": "伺服器接收",
+        "responded": "回傳回應",
+        "health": "近 5 分鐘 · HTTP 5xx"
+      },
+      "en": {
+        "title": "Internal logs",
+        "searchTitle": "Log search",
+        "view": "Log data view",
+        "range": "Time range",
+        "search": "Search terms",
+        "run": "Search",
+        "reset": "Clear",
+        "refresh": "Refresh",
+        "results": "Results",
+        "more": "Load more",
+        "readOnly": "Read only",
+        "last15": "Last 15 minutes",
+        "last60": "Last hour",
+        "last1440": "Last 24 hours",
+        "custom": "Custom",
+        "from": "From",
+        "to": "To",
+        "at": "Time",
+        "service": "Service",
+        "level": "Level",
+        "status": "Status",
+        "code": "Diagnostic code",
+        "duration": "Duration",
+        "traceId": "Trace ID",
+        "warn": "Warning",
+        "error": "Error",
+        "empty": "No matching logs. Try a different query or time range.",
+        "invalid": "Check the filters and select a range in the last 24 hours.",
+        "idle": "Choose a data view and time range, then select Search.",
+        "limited": "Some logs may be missing.",
+        "oldest": "Available since",
+        "failed": "Unable to read logs. Try again.",
+        "unconfigured": "No log data views. Contact operations to configure one.",
+        "denied": "This account cannot search logs.",
+        "retry": "Retry",
+        "loading": "Loading…",
+        "busy": "Too many searches. Try again later.",
+        "advice": "Next step",
+        "authHint": "Check session expiry and permissions.",
+        "rateHint": "Reduce the request rate and try again later.",
+        "serverHint": "Check for repeated service failures. Give operations the trace ID and timestamp.",
+        "clientHint": "Verify the client version, request parameters and target resource.",
+        "available": "Included services",
+        "scene": "Scenario",
+        "login": "Sign-in failed",
+        "account": "Account issue",
+        "rate": "Too many requests",
+        "server": "Service error",
+        "request": "Request",
+        "authorize": "Access check",
+        "last5": "Last 5 minutes",
+        "last30": "Last 30 minutes",
+        "last360": "Last 6 hours",
+        "today": "Today",
+        "previous": "Previous period",
+        "next": "Next period",
+        "moreFilters": "More filters",
+        "client": "Client",
+        "version": "Version",
+        "user": "User",
+        "ident": "User ID, username or name",
+        "star": "Save search",
+        "unstar": "Unsave",
+        "saved": "My searches",
+        "history": "Recent searches",
+        "remove": "Remove",
+        "none": "No records",
+        "interval": "Auto-refresh",
+        "pause": "Pause",
+        "resetFilters": "Clear filters",
+        "lookup": "Trace ID, diagnostic code, HTTP status or service",
+        "userSearch": "Find user",
+        "total": "Total errors",
+        "users": "Users affected",
+        "services": "Services affected",
+        "comparison": "Previous period",
+        "groups": "Grouped issues",
+        "records": "Events",
+        "count": "Count",
+        "latest": "Last seen",
+        "rank": "Top services",
+        "collecting": "Collecting",
+        "partial": "Data may be incomplete",
+        "trend": "Error trend",
+        "nearby": "±5 minutes",
+        "timeline": "Request timeline",
+        "report": "Client report",
+        "copyTrace": "Copy trace ID",
+        "copyReply": "Copy reply",
+        "copied": "Copied",
+        "copyFail": "Select and copy the text manually",
+        "related": "Nearby activity",
+        "current": "This request",
+        "ops": "Tickets & alerts",
+        "tickets": "Support tickets",
+        "alerts": "Alerts",
+        "create": "Create ticket",
+        "resolve": "Resolve",
+        "resolved": "Resolved",
+        "ack": "Acknowledge",
+        "acked": "Acknowledged",
+        "threshold": "5xx alerts per service over 5 minutes. Set 0 to disable.",
+        "save": "Save",
+        "updated": "Updated",
+        "missing": "Record expired or unavailable",
+        "monitor": "Service monitor",
+        "analysis": "AI analysis",
+        "fallback": "Local guidance",
+        "cause": "Possible cause",
+        "reply": "Suggested reply",
+        "replyAuth": "Please sign in again. If the issue continues, send us the trace ID.",
+        "replyRate": "Please wait a moment and try again.",
+        "replyServer": "The service is temporarily unavailable. Please retry later and share the trace ID if the issue persists.",
+        "replyClient": "Check the input and app version. If the issue persists, share the trace ID.",
+        "note": "Verify this suggestion before acting.",
+        "session": "This page only",
+        "invalidExtra": "Check the client version or user filter.",
+        "http404": "Resource missing or removed",
+        "replyForbidden": "Access is restricted. Check your account permissions.",
+        "find": "Quick search",
+        "orders": "Order failures",
+        "inventory": "Inventory failures",
+        "purchases": "Purchase failures",
+        "identity": "Identity",
+        "all": "All",
+        "received": "Server received",
+        "responded": "Response sent",
+        "health": "Last 5 min · HTTP 5xx"
+      },
+      "ja": {
+        "title": "内部ログ管理",
+        "searchTitle": "ログ検索",
+        "view": "ログデータビュー",
+        "range": "期間",
+        "search": "検索条件",
+        "run": "検索",
+        "reset": "クリア",
+        "refresh": "更新",
+        "results": "検索結果",
+        "more": "さらに読み込む",
+        "readOnly": "読み取り専用",
+        "last15": "直近 15 分",
+        "last60": "直近 1 時間",
+        "last1440": "直近 24 時間",
+        "custom": "カスタム",
+        "from": "開始",
+        "to": "終了",
+        "at": "時刻",
+        "service": "サービス",
+        "level": "レベル",
+        "status": "ステータス",
+        "code": "診断コード",
+        "duration": "所要時間",
+        "traceId": "トレース ID",
+        "warn": "警告",
+        "error": "エラー",
+        "empty": "一致するログがありません。条件や期間を変更してください。",
+        "invalid": "条件と過去24時間内の範囲を確認してください。",
+        "idle": "データビューと期間を選択し、検索を実行してください。",
+        "limited": "一部のログが欠けている可能性があります。",
+        "oldest": "検索可能な開始時刻",
+        "failed": "ログを読み込めません。もう一度お試しください。",
+        "unconfigured": "ログデータビューは未設定です。運用担当者に連絡してください。",
+        "denied": "ログを検索する権限がありません。",
+        "retry": "再試行",
+        "loading": "読み込み中…",
+        "busy": "検索回数が多すぎます。しばらくしてからお試しください。",
+        "advice": "対処方法",
+        "authHint": "ログイン期限と権限を確認してください。",
+        "rateHint": "リクエスト頻度を下げて再試行してください。",
+        "serverHint": "同じサービスでのエラーの連続発生を確認し、トレース ID と時刻を運用担当者に伝えてください。",
+        "clientHint": "クライアントのバージョン、パラメーター、対象リソースを確認してください。",
+        "available": "対象サービス",
+        "scene": "操作",
+        "login": "ログイン失敗",
+        "account": "アカウント異常",
+        "rate": "リクエスト過多",
+        "server": "サービス異常",
+        "request": "リクエスト",
+        "authorize": "認証確認",
+        "last5": "直近 5 分",
+        "last30": "直近 30 分",
+        "last360": "直近 6 時間",
+        "today": "今日",
+        "previous": "前の期間",
+        "next": "次の期間",
+        "moreFilters": "詳細条件",
+        "client": "クライアント",
+        "version": "バージョン",
+        "user": "ユーザー",
+        "ident": "ユーザー ID、アカウントまたは名前",
+        "star": "検索を保存",
+        "unstar": "保存を解除",
+        "saved": "保存済み検索",
+        "history": "検索履歴",
+        "remove": "削除",
+        "none": "記録なし",
+        "interval": "自動更新",
+        "pause": "停止",
+        "resetFilters": "条件をクリア",
+        "lookup": "追跡ID、診断コード、状態コードまたはサービス",
+        "userSearch": "ユーザー検索",
+        "total": "異常件数",
+        "users": "対象ユーザー",
+        "services": "対象サービス",
+        "comparison": "前の期間",
+        "groups": "障害の集計",
+        "records": "個別記録",
+        "count": "件数",
+        "latest": "最終発生",
+        "rank": "サービス別",
+        "collecting": "収集中",
+        "partial": "データ欠落の可能性",
+        "trend": "異常の推移",
+        "nearby": "前後 5 分",
+        "timeline": "処理の時系列",
+        "report": "クライアント報告",
+        "copyTrace": "トレース ID をコピー",
+        "copyReply": "返信をコピー",
+        "copied": "コピーしました",
+        "copyFail": "手動でコピーしてください",
+        "related": "前後の操作",
+        "current": "このリクエスト",
+        "ops": "チケットと通知",
+        "tickets": "診断チケット",
+        "alerts": "アラート",
+        "create": "起票",
+        "resolve": "解決済みにする",
+        "resolved": "解決済み",
+        "ack": "確認",
+        "acked": "確認済み",
+        "threshold": "サービス別に 5 分間の 5xx 件数を設定。0 で無効。",
+        "save": "保存",
+        "updated": "更新しました",
+        "missing": "期限切れか利用できません",
+        "monitor": "サービス監視",
+        "analysis": "AI 分析",
+        "fallback": "ルールに基づく案内",
+        "cause": "考えられる原因",
+        "reply": "返信例",
+        "replyAuth": "再ログイン後も問題が続く場合はトレース ID をお知らせください。",
+        "replyRate": "少し待って再試行してください。",
+        "replyServer": "現在サービスを利用できません。再試行後も問題が続く場合はトレース ID をお知らせください。",
+        "replyClient": "入力内容とアプリのバージョンをご確認のうえ、改善しない場合はトレース ID をお知らせください。",
+        "note": "内容を確認してから対処してください。",
+        "session": "このページのみ",
+        "invalidExtra": "バージョンまたはユーザー条件を確認してください。",
+        "http404": "対象が存在しないか削除されました",
+        "replyForbidden": "アクセスが制限されています。アカウントの権限を確認してください。",
+        "find": "クイック検索",
+        "orders": "作業依頼エラー",
+        "inventory": "在庫エラー",
+        "purchases": "購入エラー",
+        "identity": "認証",
+        "all": "すべて",
+        "received": "受信",
+        "responded": "応答送信",
+        "health": "直近5分 · HTTP 5xx"
+      },
+      "fr": {
+        "title": "Journaux internes",
+        "searchTitle": "Recherche de journaux",
+        "view": "Vue de données",
+        "range": "Période",
+        "search": "Critères de recherche",
+        "run": "Rechercher",
+        "reset": "Effacer",
+        "refresh": "Actualiser",
+        "results": "Résultats",
+        "more": "Afficher plus",
+        "readOnly": "Lecture seule",
+        "last15": "15 dernières minutes",
+        "last60": "Dernière heure",
+        "last1440": "Dernières 24 heures",
+        "custom": "Personnalisée",
+        "from": "Début",
+        "to": "Fin",
+        "at": "Heure",
+        "service": "Service",
+        "level": "Niveau",
+        "status": "Statut",
+        "code": "Code de diagnostic",
+        "duration": "Durée",
+        "traceId": "ID de trace",
+        "warn": "Avertissement",
+        "error": "Erreur",
+        "empty": "Aucun résultat. Modifiez la recherche ou la période.",
+        "invalid": "Vérifiez les filtres et la période des dernières 24 h.",
+        "idle": "Choisissez une vue et une période, puis lancez la recherche.",
+        "limited": "Certains journaux sont peut-être manquants.",
+        "oldest": "Disponible depuis",
+        "failed": "Lecture impossible. Réessayez.",
+        "unconfigured": "Aucune vue configurée. Contactez l’équipe d’exploitation.",
+        "denied": "Ce compte ne peut pas consulter les journaux.",
+        "retry": "Réessayer",
+        "loading": "Chargement…",
+        "busy": "Trop de recherches. Réessayez plus tard.",
+        "advice": "Marche à suivre",
+        "authHint": "Vérifiez la validité de la session et les droits.",
+        "rateHint": "Réduisez la fréquence des requêtes et réessayez plus tard.",
+        "serverHint": "Repérez les pannes répétées du service. Envoyez l’ID de trace et l’heure à l’équipe d’exploitation.",
+        "clientHint": "Vérifiez la version du client, les paramètres et la ressource cible.",
+        "available": "Services inclus",
+        "scene": "Situation",
+        "login": "Échec de connexion",
+        "account": "Erreur de compte",
+        "rate": "Trop de requêtes",
+        "server": "Panne du service",
+        "request": "Requête",
+        "authorize": "Authentification",
+        "last5": "5 dernières minutes",
+        "last30": "30 dernières minutes",
+        "last360": "6 dernières heures",
+        "today": "Aujourd’hui",
+        "previous": "Période précédente",
+        "next": "Période suivante",
+        "moreFilters": "Plus de filtres",
+        "client": "Client",
+        "version": "Version",
+        "user": "Utilisateur",
+        "ident": "ID, identifiant ou nom",
+        "star": "Enregistrer la recherche",
+        "unstar": "Retirer des favoris",
+        "saved": "Mes recherches",
+        "history": "Recherches récentes",
+        "remove": "Retirer",
+        "none": "Aucun élément",
+        "interval": "Actualisation auto",
+        "pause": "Pause",
+        "resetFilters": "Effacer les filtres",
+        "lookup": "ID de trace, diagnostic, statut ou service",
+        "userSearch": "Chercher un utilisateur",
+        "total": "Total des erreurs",
+        "users": "Utilisateurs touchés",
+        "services": "Services touchés",
+        "comparison": "Période précédente",
+        "groups": "Incidents groupés",
+        "records": "Événements",
+        "count": "Nombre",
+        "latest": "Dernier cas",
+        "rank": "Services en tête",
+        "collecting": "Collecte active",
+        "partial": "Données potentiellement incomplètes",
+        "trend": "Tendance",
+        "nearby": "±5 minutes",
+        "timeline": "Chronologie",
+        "report": "Signalement client",
+        "copyTrace": "Copier l’ID de trace",
+        "copyReply": "Copier la réponse",
+        "copied": "Copié",
+        "copyFail": "Copiez le texte manuellement",
+        "related": "Activité proche",
+        "current": "Cette requête",
+        "ops": "Tickets et alertes",
+        "tickets": "Tickets de diagnostic",
+        "alerts": "Alertes",
+        "create": "Créer un ticket",
+        "resolve": "Résoudre",
+        "resolved": "Résolu",
+        "ack": "Acquitter",
+        "acked": "Acquittée",
+        "threshold": "Seuil 5xx par service sur 5 minutes. 0 désactive les alertes.",
+        "save": "Enregistrer",
+        "updated": "Mis à jour",
+        "missing": "Élément expiré ou indisponible",
+        "monitor": "Suivi des services",
+        "analysis": "Analyse IA",
+        "fallback": "Conseils locaux",
+        "cause": "Cause possible",
+        "reply": "Réponse proposée",
+        "replyAuth": "Reconnectez-vous. Si le problème persiste, indiquez l’ID de trace.",
+        "replyRate": "Réessayez dans un instant.",
+        "replyServer": "Service momentanément indisponible. Réessayez plus tard et indiquez l’ID de trace si nécessaire.",
+        "replyClient": "Vérifiez la saisie et la version. Si le problème persiste, indiquez l’ID de trace.",
+        "note": "À vérifier avant toute action.",
+        "session": "Sur cette page uniquement",
+        "invalidExtra": "Vérifiez la version ou le filtre utilisateur.",
+        "http404": "Ressource absente ou supprimée",
+        "replyForbidden": "Accès limité. Vérifiez les droits de votre compte.",
+        "find": "Recherche rapide",
+        "orders": "Interventions en erreur",
+        "inventory": "Erreurs de stock",
+        "purchases": "Erreurs d’achat",
+        "identity": "Identité",
+        "all": "Tout",
+        "received": "Requête reçue",
+        "responded": "Réponse envoyée",
+        "health": "5 dernières min · HTTP 5xx"
+      },
+      "es": {
+        "title": "Registros internos",
+        "searchTitle": "Búsqueda de registros",
+        "view": "Vista de datos",
+        "range": "Intervalo",
+        "search": "Criterios de búsqueda",
+        "run": "Buscar",
+        "reset": "Limpiar",
+        "refresh": "Actualizar",
+        "results": "Resultados",
+        "more": "Cargar más",
+        "readOnly": "Solo lectura",
+        "last15": "Últimos 15 minutos",
+        "last60": "Última hora",
+        "last1440": "Últimas 24 horas",
+        "custom": "Personalizado",
+        "from": "Desde",
+        "to": "Hasta",
+        "at": "Hora",
+        "service": "Servicio",
+        "level": "Nivel",
+        "status": "Estado",
+        "code": "Código de diagnóstico",
+        "duration": "Duración",
+        "traceId": "ID de traza",
+        "warn": "Aviso",
+        "error": "Error",
+        "empty": "Sin resultados. Cambia los criterios o el intervalo.",
+        "invalid": "Revise los filtros y el periodo de las últimas 24 h.",
+        "idle": "Elige una vista y un intervalo y pulsa Buscar.",
+        "limited": "Pueden faltar registros.",
+        "oldest": "Disponible desde",
+        "failed": "No se pueden leer los registros. Inténtalo otra vez.",
+        "unconfigured": "No hay vistas. Pide al equipo de operaciones que configure una.",
+        "denied": "Esta cuenta no puede consultar registros.",
+        "retry": "Reintentar",
+        "loading": "Cargando…",
+        "busy": "Demasiadas búsquedas. Inténtalo más tarde.",
+        "advice": "Siguiente paso",
+        "authHint": "Comprueba la sesión y los permisos.",
+        "rateHint": "Reduce la frecuencia de las solicitudes y vuelve a intentarlo.",
+        "serverHint": "Comprueba si el fallo se repite. Envía el ID de traza y la hora a operaciones.",
+        "clientHint": "Comprueba la versión del cliente, los parámetros y el recurso de destino.",
+        "available": "Servicios incluidos",
+        "scene": "Situación",
+        "login": "Error de acceso",
+        "account": "Error de cuenta",
+        "rate": "Demasiadas solicitudes",
+        "server": "Error de servicio",
+        "request": "Solicitud",
+        "authorize": "Autorización",
+        "last5": "Últimos 5 minutos",
+        "last30": "Últimos 30 minutos",
+        "last360": "Últimas 6 horas",
+        "today": "Hoy",
+        "previous": "Intervalo anterior",
+        "next": "Intervalo siguiente",
+        "moreFilters": "Más filtros",
+        "client": "Cliente",
+        "version": "Versión",
+        "user": "Usuario",
+        "ident": "ID, usuario o nombre",
+        "star": "Guardar búsqueda",
+        "unstar": "Quitar de favoritos",
+        "saved": "Mis búsquedas",
+        "history": "Recientes",
+        "remove": "Quitar",
+        "none": "Sin registros",
+        "interval": "Actualización auto.",
+        "pause": "Pausa",
+        "resetFilters": "Borrar filtros",
+        "lookup": "ID de traza, diagnóstico, estado o servicio",
+        "userSearch": "Buscar usuario",
+        "total": "Total de errores",
+        "users": "Usuarios afectados",
+        "services": "Servicios afectados",
+        "comparison": "Intervalo anterior",
+        "groups": "Incidentes agrupados",
+        "records": "Eventos",
+        "count": "Cantidad",
+        "latest": "Último evento",
+        "rank": "Servicios principales",
+        "collecting": "Recopilando",
+        "partial": "Puede que falten datos",
+        "trend": "Tendencia",
+        "nearby": "±5 minutos",
+        "timeline": "Cronología",
+        "report": "Informe del cliente",
+        "copyTrace": "Copiar ID de rastreo",
+        "copyReply": "Copiar respuesta",
+        "copied": "Copiado",
+        "copyFail": "Copia el texto manualmente",
+        "related": "Actividad cercana",
+        "current": "Solicitud actual",
+        "ops": "Tickets y alertas",
+        "tickets": "Incidencias",
+        "alerts": "Alertas",
+        "create": "Abrir incidencia",
+        "resolve": "Resolver",
+        "resolved": "Resuelto",
+        "ack": "Confirmar",
+        "acked": "Confirmada",
+        "threshold": "Umbral 5xx por servicio en 5 minutos. 0 desactiva las alertas.",
+        "save": "Guardar",
+        "updated": "Actualizado",
+        "missing": "Registro caducado o no disponible",
+        "monitor": "Monitor de servicios",
+        "analysis": "Análisis de IA",
+        "fallback": "Ayuda local",
+        "cause": "Posible causa",
+        "reply": "Respuesta sugerida",
+        "replyAuth": "Vuelve a iniciar sesión. Si persiste el problema, envía el ID de rastreo.",
+        "replyRate": "Espera un momento y vuelve a intentarlo.",
+        "replyServer": "Servicio no disponible. Reinténtalo más tarde y envía el ID de rastreo si el problema persiste.",
+        "replyClient": "Revisa los datos y la versión. Si persiste el problema, envía el ID de rastreo.",
+        "note": "Verifica la sugerencia antes de actuar.",
+        "session": "Solo esta página",
+        "invalidExtra": "Revisa la versión o el usuario.",
+        "http404": "Recurso ausente o eliminado",
+        "replyForbidden": "Acceso restringido. Compruebe los permisos de su cuenta.",
+        "find": "Búsqueda rápida",
+        "orders": "Órdenes fallidas",
+        "inventory": "Fallos de inventario",
+        "purchases": "Fallos de compra",
+        "identity": "Identidad",
+        "all": "Todo",
+        "received": "Solicitud recibida",
+        "responded": "Respuesta enviada",
+        "health": "Últimos 5 min · HTTP 5xx"
+      },
+      "de": {
+        "title": "Interne Protokolle",
+        "searchTitle": "Protokollsuche",
+        "view": "Protokolldatenansicht",
+        "range": "Zeitraum",
+        "search": "Suchbegriffe",
+        "run": "Suchen",
+        "reset": "Leeren",
+        "refresh": "Aktualisieren",
+        "results": "Ergebnisse",
+        "more": "Mehr laden",
+        "readOnly": "Nur lesen",
+        "last15": "Letzte 15 Minuten",
+        "last60": "Letzte Stunde",
+        "last1440": "Letzte 24 Stunden",
+        "custom": "Benutzerdefiniert",
+        "from": "Von",
+        "to": "Bis",
+        "at": "Zeit",
+        "service": "Dienst",
+        "level": "Stufe",
+        "status": "Status",
+        "code": "Diagnosecode",
+        "duration": "Dauer",
+        "traceId": "Trace-ID",
+        "warn": "Warnung",
+        "error": "Fehler",
+        "empty": "Keine Treffer. Suchbegriffe oder Zeitraum ändern.",
+        "invalid": "Filter und Zeitraum der letzten 24 Stunden prüfen.",
+        "idle": "Datenansicht und Zeitraum wählen und auf Suchen klicken.",
+        "limited": "Einige Einträge könnten fehlen.",
+        "oldest": "Verfügbar seit",
+        "failed": "Protokolle können nicht gelesen werden. Bitte erneut versuchen.",
+        "unconfigured": "Keine Datenansichten. Betriebsteam um Einrichtung bitten.",
+        "denied": "Dieses Konto darf keine Protokolle durchsuchen.",
+        "retry": "Erneut versuchen",
+        "loading": "Wird geladen…",
+        "busy": "Zu viele Suchanfragen. Später erneut versuchen.",
+        "advice": "Nächster Schritt",
+        "authHint": "Sitzungsablauf und Berechtigungen prüfen.",
+        "rateHint": "Anfragehäufigkeit senken und später erneut versuchen.",
+        "serverHint": "Auf wiederholte Ausfälle des Dienstes prüfen. Trace-ID und Zeitpunkt an das Betriebsteam senden.",
+        "clientHint": "Clientversion, Anfrageparameter und Zielressource prüfen.",
+        "available": "Enthaltene Dienste",
+        "scene": "Vorgang",
+        "login": "Anmeldung fehlgeschlagen",
+        "account": "Kontoproblem",
+        "rate": "Zu viele Anfragen",
+        "server": "Dienstfehler",
+        "request": "Anfrage",
+        "authorize": "Berechtigung",
+        "last5": "Letzte 5 Minuten",
+        "last30": "Letzte 30 Minuten",
+        "last360": "Letzte 6 Stunden",
+        "today": "Heute",
+        "previous": "Vorheriger Zeitraum",
+        "next": "Nächster Zeitraum",
+        "moreFilters": "Mehr Filter",
+        "client": "Client",
+        "version": "Version",
+        "user": "Benutzer",
+        "ident": "ID, Benutzername oder Name",
+        "star": "Suche speichern",
+        "unstar": "Entfernen",
+        "saved": "Meine Suchen",
+        "history": "Letzte Suchen",
+        "remove": "Löschen",
+        "none": "Keine Einträge",
+        "interval": "Auto-Aktualisierung",
+        "pause": "Pause",
+        "resetFilters": "Filter löschen",
+        "lookup": "Trace-ID, Diagnosecode, Status oder Dienst",
+        "userSearch": "Benutzer suchen",
+        "total": "Fehler gesamt",
+        "users": "Betroffene Benutzer",
+        "services": "Betroffene Dienste",
+        "comparison": "Vorheriger Zeitraum",
+        "groups": "Fehlergruppen",
+        "records": "Ereignisse",
+        "count": "Anzahl",
+        "latest": "Letztes Auftreten",
+        "rank": "Häufigste Dienste",
+        "collecting": "Erfassung aktiv",
+        "partial": "Daten evtl. unvollständig",
+        "trend": "Fehlerverlauf",
+        "nearby": "±5 Minuten",
+        "timeline": "Zeitlicher Ablauf",
+        "report": "Clientmeldung",
+        "copyTrace": "Trace-ID kopieren",
+        "copyReply": "Antwort kopieren",
+        "copied": "Kopiert",
+        "copyFail": "Text manuell kopieren",
+        "related": "Zeitnahe Vorgänge",
+        "current": "Diese Anfrage",
+        "ops": "Tickets und Alarme",
+        "tickets": "Diagnosetickets",
+        "alerts": "Alarme",
+        "create": "Ticket anlegen",
+        "resolve": "Lösen",
+        "resolved": "Gelöst",
+        "ack": "Bestätigen",
+        "acked": "Bestätigt",
+        "threshold": "5xx-Grenzwert pro Dienst in 5 Minuten. 0 schaltet Alarme aus.",
+        "save": "Speichern",
+        "updated": "Aktualisiert",
+        "missing": "Eintrag nicht verfügbar",
+        "monitor": "Dienstüberwachung",
+        "analysis": "KI-Analyse",
+        "fallback": "Lokale Hinweise",
+        "cause": "Mögliche Ursache",
+        "reply": "Antwortvorschlag",
+        "replyAuth": "Bitte erneut anmelden. Bei weiteren Problemen die Trace-ID angeben.",
+        "replyRate": "Bitte kurz warten und erneut versuchen.",
+        "replyServer": "Dienst derzeit nicht verfügbar. Bitte später versuchen und ggf. die Trace-ID senden.",
+        "replyClient": "Eingabe und Version prüfen. Bei weiteren Problemen die Trace-ID senden.",
+        "note": "Hinweise vorab prüfen.",
+        "session": "Nur auf dieser Seite",
+        "invalidExtra": "Version oder Benutzerfilter prüfen.",
+        "http404": "Ressource fehlt oder wurde entfernt",
+        "replyForbidden": "Zugriff beschränkt. Prüfen Sie Ihre Kontoberechtigungen.",
+        "find": "Schnellsuche",
+        "orders": "Auftragsfehler",
+        "inventory": "Lagerfehler",
+        "purchases": "Einkaufsfehler",
+        "identity": "Anmeldung",
+        "all": "Alle",
+        "received": "Anfrage eingegangen",
+        "responded": "Antwort gesendet",
+        "health": "Letzte 5 Min. · HTTP 5xx"
+      },
+      "ru": {
+        "title": "Внутренние журналы",
+        "searchTitle": "Поиск по журналам",
+        "view": "Представление данных",
+        "range": "Период",
+        "search": "Условия поиска",
+        "run": "Найти",
+        "reset": "Очистить",
+        "refresh": "Обновить",
+        "results": "Результаты",
+        "more": "Загрузить ещё",
+        "readOnly": "Только чтение",
+        "last15": "Последние 15 минут",
+        "last60": "Последний час",
+        "last1440": "Последние 24 часа",
+        "custom": "Свой интервал",
+        "from": "Начало",
+        "to": "Конец",
+        "at": "Время",
+        "service": "Сервис",
+        "level": "Уровень",
+        "status": "Статус",
+        "code": "Код диагностики",
+        "duration": "Длительность",
+        "traceId": "ID трассировки",
+        "warn": "Предупреждение",
+        "error": "Ошибка",
+        "empty": "Записей нет. Измените условия или период.",
+        "invalid": "Проверьте фильтры и период за последние 24 ч.",
+        "idle": "Выберите представление и период, затем нажмите «Найти».",
+        "limited": "Некоторые записи могут отсутствовать.",
+        "oldest": "Доступно с",
+        "failed": "Не удалось прочитать журнал. Повторите попытку.",
+        "unconfigured": "Нет представлений. Обратитесь в отдел эксплуатации для настройки.",
+        "denied": "У этой учётной записи нет доступа к журналам.",
+        "retry": "Повторить",
+        "loading": "Загрузка…",
+        "busy": "Слишком много запросов. Повторите позже.",
+        "advice": "Рекомендации",
+        "authHint": "Проверьте срок действия сеанса и права доступа.",
+        "rateHint": "Снизьте частоту запросов и повторите позже.",
+        "serverHint": "Проверьте, повторяются ли сбои сервиса. Передайте ID трассировки и время в отдел эксплуатации.",
+        "clientHint": "Проверьте версию клиента, параметры запроса и целевой ресурс.",
+        "available": "Включённые сервисы",
+        "scene": "Сценарий",
+        "login": "Ошибка входа",
+        "account": "Проблема с аккаунтом",
+        "rate": "Много запросов",
+        "server": "Сбой сервиса",
+        "request": "Запрос",
+        "authorize": "Авторизация",
+        "last5": "Последние 5 минут",
+        "last30": "Последние 30 минут",
+        "last360": "Последние 6 часов",
+        "today": "Сегодня",
+        "previous": "Предыдущий период",
+        "next": "Следующий период",
+        "moreFilters": "Ещё фильтры",
+        "client": "Клиент",
+        "version": "Версия",
+        "user": "Пользователь",
+        "ident": "ID, логин или имя",
+        "star": "Сохранить поиск",
+        "unstar": "Убрать из избранного",
+        "saved": "Мои запросы",
+        "history": "Недавние запросы",
+        "remove": "Удалить",
+        "none": "Нет записей",
+        "interval": "Автообновление",
+        "pause": "Пауза",
+        "resetFilters": "Сбросить фильтры",
+        "lookup": "ID трассы, код, статус или сервис",
+        "userSearch": "Найти пользователя",
+        "total": "Всего ошибок",
+        "users": "Пользователи",
+        "services": "Сервисы",
+        "comparison": "Предыдущий период",
+        "groups": "Сводка сбоев",
+        "records": "События",
+        "count": "Количество",
+        "latest": "Последний случай",
+        "rank": "По сервисам",
+        "collecting": "Сбор активен",
+        "partial": "Данные могут быть неполными",
+        "trend": "Динамика",
+        "nearby": "±5 минут",
+        "timeline": "Хронология",
+        "report": "Отчёт клиента",
+        "copyTrace": "Копировать ID",
+        "copyReply": "Копировать ответ",
+        "copied": "Скопировано",
+        "copyFail": "Скопируйте вручную",
+        "related": "Соседние события",
+        "current": "Этот запрос",
+        "ops": "Заявки и оповещения",
+        "tickets": "Техподдержка",
+        "alerts": "Оповещения",
+        "create": "Создать заявку",
+        "resolve": "Решить",
+        "resolved": "Решено",
+        "ack": "Подтвердить",
+        "acked": "Подтверждено",
+        "threshold": "Порог 5xx для сервиса за 5 минут. 0 отключает оповещения.",
+        "save": "Сохранить",
+        "updated": "Обновлено",
+        "missing": "Запись недоступна",
+        "monitor": "Мониторинг",
+        "analysis": "Анализ ИИ",
+        "fallback": "Локальные рекомендации",
+        "cause": "Возможная причина",
+        "reply": "Вариант ответа",
+        "replyAuth": "Войдите повторно. Если ошибка осталась, пришлите ID трассировки.",
+        "replyRate": "Подождите немного и повторите попытку.",
+        "replyServer": "Сервис временно недоступен. Попробуйте позже и при необходимости пришлите ID трассировки.",
+        "replyClient": "Проверьте данные и версию приложения. Если ошибка осталась, пришлите ID трассировки.",
+        "note": "Проверьте рекомендации перед применением.",
+        "session": "Только на этой странице",
+        "invalidExtra": "Проверьте версию или фильтр пользователя.",
+        "http404": "Ресурс отсутствует или удалён",
+        "replyForbidden": "Доступ ограничен. Проверьте права своей учётной записи.",
+        "find": "Быстрый поиск",
+        "orders": "Ошибки заявок",
+        "inventory": "Ошибки склада",
+        "purchases": "Ошибки закупок",
+        "identity": "Вход",
+        "all": "Все",
+        "received": "Запрос получен",
+        "responded": "Ответ отправлен",
+        "health": "За 5 мин · HTTP 5xx"
+      },
+      "ko": {
+        "title": "내부 로그",
+        "searchTitle": "로그 검색",
+        "view": "로그 데이터 보기",
+        "range": "시간 범위",
+        "search": "검색 조건",
+        "run": "검색",
+        "reset": "지우기",
+        "refresh": "새로고침",
+        "results": "검색 결과",
+        "more": "더 보기",
+        "readOnly": "읽기 전용",
+        "last15": "최근 15분",
+        "last60": "최근 1시간",
+        "last1440": "최근 24시간",
+        "custom": "직접 설정",
+        "from": "시작",
+        "to": "종료",
+        "at": "시간",
+        "service": "서비스",
+        "level": "수준",
+        "status": "상태",
+        "code": "진단 코드",
+        "duration": "소요 시간",
+        "traceId": "추적 ID",
+        "warn": "경고",
+        "error": "오류",
+        "empty": "일치하는 로그가 없습니다. 조건이나 시간 범위를 변경하세요.",
+        "invalid": "조건과 최근 24시간 범위를 확인하세요.",
+        "idle": "데이터 보기와 시간 범위를 선택하고 검색하세요.",
+        "limited": "일부 로그가 누락되었을 수 있습니다.",
+        "oldest": "조회 가능 시작 시간",
+        "failed": "로그를 읽지 못했습니다. 다시 시도하세요.",
+        "unconfigured": "설정된 보기가 없습니다. 운영팀에 문의하세요.",
+        "denied": "이 계정에는 로그 검색 권한이 없습니다.",
+        "retry": "다시 시도",
+        "loading": "로딩 중…",
+        "busy": "검색 횟수가 너무 많습니다. 나중에 다시 시도하세요.",
+        "advice": "조치 방법",
+        "authHint": "세션 만료와 권한을 확인하세요.",
+        "rateHint": "요청 빈도를 낮추고 나중에 다시 시도하세요.",
+        "serverHint": "서비스 오류가 반복되는지 확인하고 운영팀에 추적 ID와 시간을 전달하세요.",
+        "clientHint": "클라이언트 버전, 요청 매개변수와 대상 리소스를 확인하세요.",
+        "available": "포함된 서비스",
+        "scene": "상황",
+        "login": "로그인 실패",
+        "account": "계정 오류",
+        "rate": "요청 초과",
+        "server": "서비스 오류",
+        "request": "요청",
+        "authorize": "권한 확인",
+        "last5": "최근 5분",
+        "last30": "최근 30분",
+        "last360": "최근 6시간",
+        "today": "오늘",
+        "previous": "이전 기간",
+        "next": "다음 기간",
+        "moreFilters": "추가 필터",
+        "client": "클라이언트",
+        "version": "버전",
+        "user": "사용자",
+        "ident": "사용자 ID, 계정 또는 이름",
+        "star": "검색 저장",
+        "unstar": "저장 해제",
+        "saved": "내 검색",
+        "history": "최근 검색",
+        "remove": "삭제",
+        "none": "기록 없음",
+        "interval": "자동 새로고침",
+        "pause": "일시 정지",
+        "resetFilters": "필터 초기화",
+        "lookup": "추적 ID, 진단 코드, 상태 코드 또는 서비스",
+        "userSearch": "사용자 검색",
+        "total": "전체 오류",
+        "users": "영향받은 사용자",
+        "services": "영향받은 서비스",
+        "comparison": "이전 기간",
+        "groups": "오류 요약",
+        "records": "개별 기록",
+        "count": "횟수",
+        "latest": "최근 발생",
+        "rank": "서비스 순위",
+        "collecting": "수집 중",
+        "partial": "데이터가 누락될 수 있음",
+        "trend": "오류 추이",
+        "nearby": "전후 5분",
+        "timeline": "요청 타임라인",
+        "report": "클라이언트 보고",
+        "copyTrace": "추적 ID 복사",
+        "copyReply": "답변 복사",
+        "copied": "복사됨",
+        "copyFail": "직접 복사하세요",
+        "related": "인접 작업",
+        "current": "현재 요청",
+        "ops": "티켓 및 알림",
+        "tickets": "진단 티켓",
+        "alerts": "오류 알림",
+        "create": "티켓 생성",
+        "resolve": "해결 처리",
+        "resolved": "해결됨",
+        "ack": "확인",
+        "acked": "확인됨",
+        "threshold": "서비스별 5분 동안의 5xx 알림 기준. 0이면 해제됩니다.",
+        "save": "저장",
+        "updated": "업데이트됨",
+        "missing": "기록을 사용할 수 없음",
+        "monitor": "서비스 모니터링",
+        "analysis": "AI 분석",
+        "fallback": "로컬 규칙 안내",
+        "cause": "가능한 원인",
+        "reply": "답변 예시",
+        "replyAuth": "다시 로그인해 주세요. 문제가 계속되면 추적 ID를 알려주세요.",
+        "replyRate": "잠시 후 다시 시도해 주세요.",
+        "replyServer": "일시적으로 이용할 수 없습니다. 나중에 재시도 후 문제가 계속되면 추적 ID를 알려주세요.",
+        "replyClient": "입력 내용과 앱 버전을 확인하고 문제가 계속되면 추적 ID를 알려주세요.",
+        "note": "확인 후 처리하세요.",
+        "session": "이 페이지에서만 유지",
+        "invalidExtra": "버전이나 사용자 조건을 확인하세요.",
+        "http404": "대상이 없거나 삭제됨",
+        "replyForbidden": "접근이 제한되었습니다. 계정 권한을 확인하세요.",
+        "find": "빠른 검색",
+        "orders": "작업 오류",
+        "inventory": "재고 오류",
+        "purchases": "구매 오류",
+        "identity": "인증",
+        "all": "전체",
+        "received": "서버 수신",
+        "responded": "응답 전송",
+        "health": "최근 5분 · HTTP 5xx"
+      },
+      "bo": {
+        "title": "ནང་ཁུལ་གྱི་ཐོ་དེབ།",
+        "searchTitle": "ཐོ་དེབ་འཚོལ་ཞིབ།",
+        "view": "ཐོ་དེབ་གཞི་གྲངས་མཐོང་རིས།",
+        "range": "དུས་ཚོད་ཀྱི་ཁྱབ་ཁོངས།",
+        "search": "འཚོལ་ཞིབ་ཆ་རྐྱེན།",
+        "run": "འཚོལ།",
+        "reset": "གཙང་སེལ།",
+        "refresh": "གསར་སྒྱུར།",
+        "results": "འཚོལ་འབྲས།",
+        "more": "དེ་ལས་མང་བ།",
+        "readOnly": "ཀློག་ཁོ་ན།",
+        "last15": "སྐར་མ་ 15 ནང་།",
+        "last60": "ཆུ་ཚོད་ 1 ནང་།",
+        "last1440": "ཆུ་ཚོད་ 24 ནང་།",
+        "custom": "རང་བཟོ།",
+        "from": "འགོ་འཛུགས།",
+        "to": "མཇུག་སྒྲིལ།",
+        "at": "དུས་ཚོད།",
+        "service": "ཞབས་ཞུ།",
+        "level": "རིམ་པ།",
+        "status": "གནས་སྟངས།",
+        "code": "བརྟག་དཔྱད་ཨང་རྟགས།",
+        "duration": "འགོར་ཡུན།",
+        "traceId": "རྗེས་འདེད་ ID",
+        "warn": "ཐ་ཚིག",
+        "error": "ནོར་འཁྲུལ།",
+        "empty": "མཐུན་པའི་ཐོ་མེད། ཆ་རྐྱེན་ནམ་དུས་ཚོད་བསྒྱུར།",
+        "invalid": "ཆ་རྐྱེན་དང་ཆུ་ཚོད་ 24 ནང་གི་དུས་ཚོད་ཞིབ་བཤེར་གནང་།",
+        "idle": "མཐོང་རིས་དང་དུས་ཚོད་བདམས་ནས་འཚོལ།",
+        "limited": "ཐོ་ཁ་ཤས་ཆད་སྲིད།",
+        "oldest": "འཚོལ་ཐུབ་པའི་འགོ་དུས།",
+        "failed": "ཐོ་དེབ་ཀློག་མི་ཐུབ། ཡང་བསྐྱར་ཚོད་ལྟ་གནང་།",
+        "unconfigured": "མཐོང་རིས་མེད། དོ་དམ་པ་ལ་སྒྲིག་འཇུག་རེ་སྐུལ་ཞུས།",
+        "denied": "རྩིས་ཐོ་འདིར་ཐོ་དེབ་འཚོལ་དབང་མེད།",
+        "retry": "བསྐྱར་ཚོད།",
+        "loading": "འཇུག་བཞིན་པ།",
+        "busy": "འཚོལ་ཐེངས་མང་དྲགས། རྗེས་སུ་བསྐྱར་ཚོད་གནང་།",
+        "advice": "གྲོས་འགོ།",
+        "authHint": "འབྲེལ་མཐུད་དུས་ཡུན་དང་དབང་ཆ་ཞིབ་བཤེར་གནང་།",
+        "rateHint": "རེ་ཞུ་ཉུང་དུ་བཏང་ནས་བསྐྱར་ཚོད་གནང་།",
+        "serverHint": "ཞབས་ཞུའི་ནོར་འཁྲུལ་བསྟུད་མར་ཡོད་མེད་ལ་བལྟས་ནས་ ID དང་དུས་ཚོད་དོ་དམ་པར་སྐྱེལ།",
+        "clientHint": "མཉེན་ཆས་ཀྱི་པར་གཞི་དང་རེ་ཞུའི་ཆ་རྐྱེན་ཞིབ་བཤེར་གནང་།",
+        "available": "འདུས་པའི་ཞབས་ཞུ།",
+        "scene": "ལས་སྒོ།",
+        "login": "ནང་འཛུལ་ཕམ།",
+        "account": "རྩིས་ཐོ་ནོར།",
+        "rate": "རེ་ཞུ་མང་དྲགས།",
+        "server": "ཞབས་ཞུ་ནོར།",
+        "request": "རེ་ཞུ།",
+        "authorize": "དབང་ཆ་ཞིབ་བཤེར།",
+        "last5": "སྐར་མ་ 5 ནང་།",
+        "last30": "སྐར་མ་ 30 ནང་།",
+        "last360": "ཆུ་ཚོད་ 6 ནང་།",
+        "today": "དེ་རིང་།",
+        "previous": "སྔ་མ།",
+        "next": "རྗེས་མ།",
+        "moreFilters": "འདེམས་སྒྲུག་གཞན།",
+        "client": "སྤྱོད་མཁན་ཕྱོགས།",
+        "version": "པར་གཞི།",
+        "user": "སྤྱོད་མཁན།",
+        "ident": "ID ཡང་ན་མིང་།",
+        "star": "འཚོལ་ཞིབ་ཉར།",
+        "unstar": "ཉར་བ་མེད་པ་བཟོ།",
+        "saved": "ངའི་འཚོལ་ཞིབ།",
+        "history": "ཉེ་བའི་འཚོལ་ཞིབ།",
+        "remove": "བསུབ།",
+        "none": "ཐོ་མེད།",
+        "interval": "རང་འགུལ་གསར་བརྗེ།",
+        "pause": "མཚམས་འཇོག",
+        "resetFilters": "འདེམས་སྒྲུག་བསུབ།",
+        "lookup": "ID ཡང་ན་ཨང་རྟགས་དང་ཞབས་ཞུ།",
+        "userSearch": "སྤྱོད་མཁན་འཚོལ།",
+        "total": "ནོར་བ་བསྡོམས།",
+        "users": "སྤྱོད་མཁན།",
+        "services": "ཞབས་ཞུ།",
+        "comparison": "སྔ་མ།",
+        "groups": "སྐྱོན་བསྡོམས།",
+        "records": "ཟིན་ཐོ།",
+        "count": "ཐེངས།",
+        "latest": "མཐའ་མ།",
+        "rank": "ཞབས་ཞུ་རིམ་པ།",
+        "collecting": "སྡུད་བཞིན་པ།",
+        "partial": "གཞི་གྲངས་མི་ཚང་།",
+        "trend": "སྐྱོན་གྱི་འཕེལ་ཚུལ།",
+        "nearby": "སྔ་རྗེས་སྐར་མ་ 5",
+        "timeline": "རེ་ཞུའི་རིམ་པ།",
+        "report": "སྤྱོད་མཁན་གྱི་སྙན་ཞུ།",
+        "copyTrace": "ID འདྲ་བཤུས།",
+        "copyReply": "ལན་འདྲ་བཤུས།",
+        "copied": "འདྲ་བཤུས་ཟིན།",
+        "copyFail": "ལག་པས་འདྲ་བཤུས་གནང་།",
+        "related": "ཉེ་བའི་བྱ་བ།",
+        "current": "ད་ལྟའི་རེ་ཞུ།",
+        "ops": "ལས་ཐོ་དང་བརྡ་གཏོང་།",
+        "tickets": "ལས་ཐོ།",
+        "alerts": "ཉེན་བརྡ།",
+        "create": "ལས་ཐོ་བཟོ།",
+        "resolve": "ཐག་གཅོད།",
+        "resolved": "ཐག་བཅད་ཟིན།",
+        "ack": "ངོས་ལེན།",
+        "acked": "ངོས་ལེན་ཟིན།",
+        "threshold": "ཞབས་ཞུ་རེ་། སྐར་མ་ 5 ནང་ 5xx གྲངས། 0 ནི་ཁ་བརྒྱབ་པ།",
+        "save": "ཉར།",
+        "updated": "གསར་བརྗེ་ཟིན།",
+        "missing": "ཐོ་མེད།",
+        "monitor": "ཞབས་ཞུ་ལྟ་ཞིབ།",
+        "analysis": "AI དབྱེ་ཞིབ།",
+        "fallback": "ས་གནས་ཀྱི་གྲོས་འགོ།",
+        "cause": "རྒྱུ་མཚན།",
+        "reply": "ལན་གྲོས།",
+        "replyAuth": "སླར་ནང་འཛུལ་གནང་། སྐྱོན་ཡོད་ན་ ID གནང་།",
+        "replyRate": "ཅུང་སྒུག་ནས་སླར་ཚོད་གནང་།",
+        "replyServer": "ཞབས་ཞུ་གནས་སྐབས་སྤྱོད་མི་ཐུབ། སྐྱོན་ཡོད་ན་ ID གནང་།",
+        "replyClient": "ནང་དོན་དང་པར་གཞི་ཞིབ་བཤེར་གནང་། སྐྱོན་ཡོད་ན་ ID གནང་།",
+        "note": "ཞིབ་བཤེར་བྱས་ནས་བྱས་དགོས།",
+        "session": "འདིར་མ་གཏོགས་མི་ཉར།",
+        "invalidExtra": "པར་གཞི་དང་སྤྱོད་མཁན་ཞིབ་བཤེར་གནང་།",
+        "http404": "དགོས་པའི་ཆ་འཕྲིན་མི་འདུག",
+        "replyForbidden": "རྩིས་ཐོའི་དབང་ཆ་ཞིབ་བཤེར་བྱོས།",
+        "find": "མྱུར་འཚོལ།",
+        "orders": "ལས་ཐོ་ནོར་བ།",
+        "inventory": "མཛོད་ནོར་བ།",
+        "purchases": "ཉོ་སྒྲུབ་ནོར་བ།",
+        "identity": "ཐོ་འཇུག",
+        "all": "ཚང་མ།",
+        "received": "འབྱོར་བ།",
+        "responded": "ལན་བཏང་།",
+        "health": "སྐར་མ་ 5 · HTTP 5xx"
+      }
+    }
+  },
+  "clientTitle": "维修服务",
+  "layout": {
+    "breakpoint": 900,
+    "sidebar": 224,
+    "padding": 24,
+    "mobilePadding": 16,
+    "radius": 16,
+    "detailWidth": 760
+  },
+  "colors": {
+    "primary": "#0F5144",
+    "background": "#F3F6F4",
+    "surface": "#FFFFFF",
+    "text": "#152820",
+    "secondary": "#53675D",
+    "border": "#D8E3DC",
+    "darkBackground": "#101C18",
+    "darkSurface": "#192A22",
+    "darkText": "#EFF6F1",
+    "darkSecondary": "#B5C7BB"
+  },
+  "navigation": [
+    {
+      "id": "overview",
+      "label": "概览"
+    },
+    {
+      "id": "orders",
+      "label": "工单"
+    },
+    {
+      "id": "inventory",
+      "label": "库存借还"
+    },
+    {
+      "id": "purchases",
+      "label": "采购"
+    },
+    {
+      "id": "settings",
+      "label": "设置"
+    }
+  ],
+  "metrics": [
+    {
+      "key": "openCount",
+      "label": "进行中"
+    },
+    {
+      "key": "settlingCount",
+      "label": "结算中"
+    },
+    {
+      "key": "remainingCents",
+      "label": "待收金额",
+      "money": true
+    },
+    {
+      "key": "readyCount",
+      "label": "待完结"
+    },
+    {
+      "key": "tasksCount",
+      "label": "待办事项"
+    },
+    {
+      "key": "blockedCount",
+      "label": "受阻工单"
+    }
+  ],
+  "roles": [
+    {
+      "id": "admin",
+      "label": "公司负责人"
+    },
+    {
+      "id": "dispatcher",
+      "label": "客服调度"
+    },
+    {
+      "id": "engineer",
+      "label": "自有工程师"
+    },
+    {
+      "id": "warehouse",
+      "label": "仓库管理员"
+    },
+    {
+      "id": "qc",
+      "label": "质检员"
+    },
+    {
+      "id": "finance",
+      "label": "财务人员"
+    },
+    {
+      "id": "customer",
+      "label": "海棠物业联系人"
+    },
+    {
+      "id": "customer-b",
+      "label": "青禾物业联系人"
+    },
+    {
+      "id": "outsource",
+      "label": "一手外包"
+    },
+    {
+      "id": "supplier",
+      "label": "配件供应商"
+    }
+  ],
+  "states": [
+    {
+      "value": "pending_intake",
+      "label": "待受理"
+    },
+    {
+      "value": "pending_arrangement",
+      "label": "待安排"
+    },
+    {
+      "value": "diagnosis_quotation",
+      "label": "检测／报价中"
+    },
+    {
+      "value": "pending_customer_confirmation",
+      "label": "待客户确认"
+    },
+    {
+      "value": "pending_execution",
+      "label": "待执行"
+    },
+    {
+      "value": "repairing",
+      "label": "维修中"
+    },
+    {
+      "value": "pending_quality_check",
+      "label": "待质检"
+    },
+    {
+      "value": "pending_delivery",
+      "label": "待交付"
+    },
+    {
+      "value": "pending_acceptance",
+      "label": "待验收"
+    },
+    {
+      "value": "settling",
+      "label": "结算中"
+    },
+    {
+      "value": "pending_completion",
+      "label": "待完结确认"
+    },
+    {
+      "value": "completed",
+      "label": "已完结"
+    }
+  ],
+  "createOrder": [
+    {
+      "key": "type",
+      "label": "服务类型",
+      "type": "select",
+      "value": "mail",
+      "required": true,
+      "options": [
+        {
+          "value": "mail",
+          "label": "寄修"
+        },
+        {
+          "value": "onsite",
+          "label": "上门"
+        },
+        {
+          "value": "sale",
+          "label": "销售"
+        }
+      ]
+    },
+    {
+      "key": "customer",
+      "label": "客户名称",
+      "type": "text",
+      "value": "海棠物业（合成）",
+      "required": true
+    },
+    {
+      "key": "customerId",
+      "label": "客户账号",
+      "type": "text",
+      "value": "customer",
+      "required": true
+    },
+    {
+      "key": "companyId",
+      "label": "客户企业编号",
+      "type": "text",
+      "value": "company-a",
+      "required": true
+    },
+    {
+      "key": "project",
+      "label": "项目位置",
+      "type": "text",
+      "value": "",
+      "required": true
+    },
+    {
+      "key": "device",
+      "label": "设备名称",
+      "type": "text",
+      "value": "",
+      "required": true
+    },
+    {
+      "key": "description",
+      "label": "故障描述",
+      "type": "textarea",
+      "value": "",
+      "required": true
+    },
+    {
+      "key": "customerNote",
+      "label": "对客说明",
+      "type": "textarea",
+      "value": "",
+      "required": false
+    }
+  ],
+  "actions": [
+    {
+      "type": "intake",
+      "label": "受理工单",
+      "fields": [
+        {
+          "key": "ownerId",
+          "label": "负责人账号",
+          "type": "text",
+          "value": "dispatcher",
+          "required": true
+        },
+        {
+          "key": "assigneeId",
+          "label": "工程师账号",
+          "type": "text",
+          "value": "engineer",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "receive",
+      "label": "确认收件",
+      "fields": [
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "assign",
+      "label": "指派工程师",
+      "fields": [
+        {
+          "key": "assigneeId",
+          "label": "工程师账号",
+          "type": "text",
+          "value": "engineer",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "diagnose",
+      "label": "开始检测",
+      "fields": [
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "report",
+      "label": "检测报告",
+      "fields": [
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "quote",
+      "label": "制定报价",
+      "fields": [
+        {
+          "key": "amountCents",
+          "label": "报价总额（元）",
+          "type": "money",
+          "value": 0,
+          "required": true
+        },
+        {
+          "key": "description",
+          "label": "报价范围",
+          "type": "textarea",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "warrantyMonths",
+          "label": "质保月数",
+          "type": "int",
+          "value": 3,
+          "required": true
+        },
+        {
+          "key": "paymentTerms",
+          "label": "付款方式",
+          "type": "select",
+          "value": "credit",
+          "required": true,
+          "options": [
+            {
+              "value": "cash",
+              "label": "现款"
+            },
+            {
+              "value": "credit",
+              "label": "账期"
+            }
+          ]
+        },
+        {
+          "key": "prepayCents",
+          "label": "约定预付款（元）",
+          "type": "money",
+          "value": 0,
+          "required": true
+        },
+        {
+          "key": "startRequiresPrepayment",
+          "label": "先款后开修",
+          "type": "bool",
+          "value": false,
+          "required": false
+        },
+        {
+          "key": "validUntil",
+          "label": "报价有效期",
+          "type": "datetime",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "autoAccept",
+          "label": "同意到期自动验收",
+          "type": "bool",
+          "value": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "approve_quote",
+      "label": "批准报价",
+      "fields": [
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "sign_quote",
+      "label": "签署报价",
+      "fields": [
+        {
+          "key": "signature",
+          "label": "请手写签名",
+          "type": "signature",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "quoteVersion",
+          "label": "当前报价版本",
+          "type": "int",
+          "value": 1,
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "start",
+      "label": "开始维修",
+      "fields": [
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "finish",
+      "label": "维修完成",
+      "fields": [
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "qc",
+      "label": "质检",
+      "fields": [
+        {
+          "key": "passed",
+          "label": "质检通过",
+          "type": "bool",
+          "value": true,
+          "required": false
+        },
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "stock_ready",
+      "label": "销售出库",
+      "fields": [
+        {
+          "key": "partId",
+          "label": "配件编号",
+          "type": "text",
+          "value": "part-power",
+          "required": true
+        },
+        {
+          "key": "quantity",
+          "label": "出库数量",
+          "type": "int",
+          "value": 1,
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "dispatch",
+      "label": "登记发货",
+      "fields": [
+        {
+          "key": "carrier",
+          "label": "承运人",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "tracking",
+          "label": "运单号",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "deliver",
+      "label": "确认交付",
+      "fields": [
+        {
+          "key": "deliveredAt",
+          "label": "交付时间",
+          "type": "datetime",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "accept",
+      "label": "客户验收",
+      "fields": [
+        {
+          "key": "signature",
+          "label": "请手写签名",
+          "type": "signature",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "passed",
+          "label": "验收通过",
+          "type": "bool",
+          "value": true,
+          "required": false
+        },
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "requirements",
+      "label": "资料与发票约定",
+      "fields": [
+        {
+          "key": "documentRequirement",
+          "label": "资料要求",
+          "type": "select",
+          "value": "unknown",
+          "required": true,
+          "options": [
+            {
+              "value": "unknown",
+              "label": "待确认"
+            },
+            {
+              "value": "required",
+              "label": "需要"
+            },
+            {
+              "value": "none",
+              "label": "不需要"
+            }
+          ]
+        },
+        {
+          "key": "documentReason",
+          "label": "资料约定原因",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        },
+        {
+          "key": "invoiceRequirement",
+          "label": "发票要求",
+          "type": "select",
+          "value": "unknown",
+          "required": true,
+          "options": [
+            {
+              "value": "unknown",
+              "label": "待确认"
+            },
+            {
+              "value": "required",
+              "label": "需要"
+            },
+            {
+              "value": "none",
+              "label": "不需要"
+            }
+          ]
+        },
+        {
+          "key": "invoiceReason",
+          "label": "发票约定原因",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        },
+        {
+          "key": "invoiceDueCents",
+          "label": "应开票金额（元）",
+          "type": "money",
+          "value": 0,
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "documents",
+      "label": "办理付款资料",
+      "fields": [
+        {
+          "key": "prepared",
+          "label": "资料已制作",
+          "type": "bool",
+          "value": false,
+          "required": false
+        },
+        {
+          "key": "sent",
+          "label": "资料已发送",
+          "type": "bool",
+          "value": false,
+          "required": false
+        },
+        {
+          "key": "recipient",
+          "label": "接收对象",
+          "type": "text",
+          "value": "",
+          "required": false
+        },
+        {
+          "key": "files",
+          "label": "原件编号（英文逗号分隔）",
+          "type": "list",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "cash",
+      "label": "登记收退款",
+      "fields": [
+        {
+          "key": "amountCents",
+          "label": "金额（元）",
+          "type": "money",
+          "value": 0,
+          "required": true
+        },
+        {
+          "key": "kind",
+          "label": "资金方向",
+          "type": "select",
+          "value": "receipt",
+          "required": true,
+          "options": [
+            {
+              "value": "receipt",
+              "label": "收款"
+            },
+            {
+              "value": "refund",
+              "label": "退款"
+            }
+          ]
+        },
+        {
+          "key": "purpose",
+          "label": "款项用途",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "receipt",
+          "label": "收据凭证",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "occurredAt",
+          "label": "发生时间",
+          "type": "datetime",
+          "value": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "verify_cash",
+      "label": "核实收退款",
+      "fields": [
+        {
+          "key": "cashId",
+          "label": "现金记录编号",
+          "type": "text",
+          "value": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "handover_cash",
+      "label": "内部交接",
+      "fields": [
+        {
+          "key": "cashId",
+          "label": "现金记录编号",
+          "type": "text",
+          "value": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "invoice",
+      "label": "登记发票",
+      "fields": [
+        {
+          "key": "number",
+          "label": "发票号码",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "amountCents",
+          "label": "发票金额（元）",
+          "type": "money",
+          "value": 0,
+          "required": true
+        },
+        {
+          "key": "files",
+          "label": "发票原件编号（英文逗号分隔）",
+          "type": "list",
+          "value": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "void_invoice",
+      "label": "红冲发票",
+      "fields": [
+        {
+          "key": "invoiceId",
+          "label": "发票记录编号",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "reason",
+          "label": "红冲原因",
+          "type": "text",
+          "value": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "adjust_receivable",
+      "label": "调整应收",
+      "fields": [
+        {
+          "key": "amountCents",
+          "label": "调整后应收（元）",
+          "type": "money",
+          "value": 0,
+          "required": true
+        },
+        {
+          "key": "reason",
+          "label": "调整原因",
+          "type": "text",
+          "value": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "remark",
+      "label": "更新备注",
+      "fields": [
+        {
+          "key": "remark",
+          "label": "内部备注",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        },
+        {
+          "key": "customerNote",
+          "label": "对客说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "evidence",
+      "label": "上传资料",
+      "fields": [
+        {
+          "key": "name",
+          "label": "资料名称",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "kind",
+          "label": "资料类型",
+          "type": "select",
+          "value": "text",
+          "required": true,
+          "options": [
+            {
+              "value": "text",
+              "label": "文字"
+            },
+            {
+              "value": "image",
+              "label": "图片"
+            },
+            {
+              "value": "document",
+              "label": "文档"
+            },
+            {
+              "value": "video",
+              "label": "视频"
+            },
+            {
+              "value": "audio",
+              "label": "音频"
+            }
+          ]
+        },
+        {
+          "key": "text",
+          "label": "文字内容",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        },
+        {
+          "key": "mime",
+          "label": "文件MIME类型",
+          "type": "text",
+          "value": "text/plain",
+          "required": false
+        },
+        {
+          "key": "data",
+          "label": "选择文件",
+          "type": "file",
+          "value": "",
+          "required": false
+        },
+        {
+          "key": "public",
+          "label": "对客户公开",
+          "type": "bool",
+          "value": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "delete_evidence",
+      "label": "删除资料",
+      "fields": [
+        {
+          "key": "evidenceId",
+          "label": "资料编号",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "reason",
+          "label": "删除原因",
+          "type": "text",
+          "value": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "issue",
+      "label": "登记异议",
+      "fields": [
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        },
+        {
+          "key": "ownerId",
+          "label": "责任人账号",
+          "type": "text",
+          "value": "dispatcher",
+          "required": true
+        },
+        {
+          "key": "dueAt",
+          "label": "办理期限",
+          "type": "datetime",
+          "value": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "resolve_issue",
+      "label": "解决异议",
+      "fields": [
+        {
+          "key": "issueId",
+          "label": "异议编号",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "failure",
+      "label": "停止履约",
+      "fields": [
+        {
+          "key": "reason",
+          "label": "停止原因",
+          "type": "select",
+          "value": "customer_refused",
+          "required": true,
+          "options": [
+            {
+              "value": "customer_refused",
+              "label": "客户不修"
+            },
+            {
+              "value": "company_refused",
+              "label": "公司拒修"
+            },
+            {
+              "value": "unrepairable",
+              "label": "技术不能修"
+            },
+            {
+              "value": "cancelled",
+              "label": "取消"
+            },
+            {
+              "value": "negotiated",
+              "label": "协商停止"
+            }
+          ]
+        },
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        },
+        {
+          "key": "amountCents",
+          "label": "协商费用（元）",
+          "type": "money",
+          "value": 0,
+          "required": true
+        },
+        {
+          "key": "returnRequired",
+          "label": "需要退件",
+          "type": "bool",
+          "value": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "obligation",
+      "label": "新增余项",
+      "fields": [
+        {
+          "key": "title",
+          "label": "余项标题",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "ownerId",
+          "label": "责任人账号",
+          "type": "text",
+          "value": "dispatcher",
+          "required": true
+        },
+        {
+          "key": "dueAt",
+          "label": "办理期限",
+          "type": "datetime",
+          "value": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "resolve_obligation",
+      "label": "办理余项",
+      "fields": [
+        {
+          "key": "obligationId",
+          "label": "余项编号",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "visit",
+      "label": "安排上门",
+      "fields": [
+        {
+          "key": "plannedAt",
+          "label": "计划上门时间",
+          "type": "datetime",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "feeMemo",
+          "label": "差旅费用说明",
+          "type": "text",
+          "value": "",
+          "required": false
+        },
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        },
+        {
+          "key": "reason",
+          "label": "改约原因",
+          "type": "text",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "start_visit",
+      "label": "开始上门",
+      "fields": [
+        {
+          "key": "visitId",
+          "label": "行程编号",
+          "type": "text",
+          "value": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "outsource",
+      "label": "转包登记",
+      "fields": [
+        {
+          "key": "provider",
+          "label": "承接方",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "contact",
+          "label": "联系方式",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "destination",
+          "label": "维修去向",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "cost",
+      "label": "登记成本",
+      "fields": [
+        {
+          "key": "category",
+          "label": "成本类别",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "amountCents",
+          "label": "成本金额（元）",
+          "type": "money",
+          "value": 0,
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "approve_cost",
+      "label": "审核成本",
+      "fields": [
+        {
+          "key": "costId",
+          "label": "成本记录编号",
+          "type": "text",
+          "value": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "commission",
+      "label": "登记提成",
+      "fields": [
+        {
+          "key": "person",
+          "label": "提成人员",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "amountCents",
+          "label": "提成金额（元）",
+          "type": "money",
+          "value": 0,
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "settle_commission",
+      "label": "结清提成",
+      "fields": [
+        {
+          "key": "commissionId",
+          "label": "提成记录编号",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "complete",
+      "label": "整单完结",
+      "fields": [
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "reopen",
+      "label": "重开工单",
+      "fields": [
+        {
+          "key": "reason",
+          "label": "重开原因",
+          "type": "text",
+          "value": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "rework",
+      "label": "创建返修",
+      "fields": [
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        },
+        {
+          "key": "free",
+          "label": "有效质保内免费",
+          "type": "bool",
+          "value": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "review_acceptance",
+      "label": "核实恢复验收",
+      "fields": [
+        {
+          "key": "note",
+          "label": "办理说明",
+          "type": "textarea",
+          "value": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "handover_contact",
+      "label": "交接客户经办人",
+      "fields": [
+        {
+          "key": "customerId",
+          "label": "接替客户账号",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "reason",
+          "label": "交接原因",
+          "type": "text",
+          "value": "",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "loan": [
+    {
+      "key": "orderId",
+      "label": "关联工单编号",
+      "type": "text",
+      "value": "",
+      "required": false
+    },
+    {
+      "key": "partId",
+      "label": "配件编号",
+      "type": "text",
+      "value": "part-board",
+      "required": true
+    },
+    {
+      "key": "quantity",
+      "label": "借用数量",
+      "type": "int",
+      "value": 1,
+      "required": true
+    },
+    {
+      "key": "borrowerId",
+      "label": "工程师账号",
+      "type": "text",
+      "value": "engineer",
+      "required": true
+    },
+    {
+      "key": "dueAt",
+      "label": "预计归还时间",
+      "type": "datetime",
+      "value": "",
+      "required": true
+    },
+    {
+      "key": "note",
+      "label": "办理说明",
+      "type": "textarea",
+      "value": "",
+      "required": false
+    }
+  ],
+  "loanActions": [
+    {
+      "type": "return",
+      "label": "归还配件",
+      "fields": [
+        {
+          "key": "quantity",
+          "label": "归还数量",
+          "type": "int",
+          "value": 1,
+          "required": true
+        },
+        {
+          "key": "condition",
+          "label": "归还状态",
+          "type": "select",
+          "value": "good",
+          "required": true,
+          "options": [
+            {
+              "value": "good",
+              "label": "完好"
+            },
+            {
+              "value": "quarantine",
+              "label": "待检"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "consume",
+      "label": "转维修耗用",
+      "fields": [
+        {
+          "key": "quantity",
+          "label": "耗用数量",
+          "type": "int",
+          "value": 1,
+          "required": true
+        },
+        {
+          "key": "reason",
+          "label": "批准原因",
+          "type": "text",
+          "value": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "dispose",
+      "label": "批准处置",
+      "fields": [
+        {
+          "key": "quantity",
+          "label": "处置数量",
+          "type": "int",
+          "value": 1,
+          "required": true
+        },
+        {
+          "key": "reason",
+          "label": "批准原因",
+          "type": "text",
+          "value": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "transfer",
+      "label": "转独立跟踪",
+      "fields": [
+        {
+          "key": "quantity",
+          "label": "转出数量",
+          "type": "int",
+          "value": 1,
+          "required": true
+        },
+        {
+          "key": "ownerId",
+          "label": "责任人账号",
+          "type": "text",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "dueAt",
+          "label": "跟踪期限",
+          "type": "datetime",
+          "value": "",
+          "required": true
+        },
+        {
+          "key": "reason",
+          "label": "批准原因",
+          "type": "text",
+          "value": "",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "purchase": [
+    {
+      "key": "supplier",
+      "label": "供应商账号",
+      "type": "text",
+      "value": "supplier",
+      "required": true
+    },
+    {
+      "key": "partId",
+      "label": "配件编号",
+      "type": "text",
+      "value": "part-board",
+      "required": true
+    },
+    {
+      "key": "quantity",
+      "label": "采购数量",
+      "type": "int",
+      "value": 1,
+      "required": true
+    },
+    {
+      "key": "unitCents",
+      "label": "采购单价（元）",
+      "type": "money",
+      "value": 0,
+      "required": true
+    },
+    {
+      "key": "note",
+      "label": "办理说明",
+      "type": "textarea",
+      "value": "",
+      "required": false
+    }
+  ],
+  "receivePurchase": [
+    {
+      "key": "quantity",
+      "label": "本次收货数量",
+      "type": "int",
+      "value": 1,
+      "required": true
+    },
+    {
+      "key": "note",
+      "label": "办理说明",
+      "type": "textarea",
+      "value": "",
+      "required": false
+    }
+  ],
+  "labels": {
+    "reload": "重新加载",
+    "create": "新建工单",
+    "logout": "退出",
+    "emptyTitle": "暂时没有记录",
+    "emptyBody": "可以调整筛选条件，或重新加载。",
+    "submit": "确认提交",
+    "cancel": "取消",
+    "search": "搜索工单号、客户、设备",
+    "sourceOnline": "服务端数据",
+    "sourceDemo": "独立合成演示"
+  },
+  "seed": {
+    "parts": [
+      {
+        "id": "part-board",
+        "name": "工业控制主板",
+        "sku": "PCB-38",
+        "available": 28,
+        "quarantine": 1
+      },
+      {
+        "id": "part-sensor",
+        "name": "温度传感器",
+        "sku": "SNS-24",
+        "available": 64,
+        "quarantine": 0
+      },
+      {
+        "id": "part-power",
+        "name": "24V 电源模块",
+        "sku": "PWR-24",
+        "available": 16,
+        "quarantine": 0
+      }
+    ],
+    "orders": [
+      {
+        "id": "demo-intake",
+        "number": "DEMO-0001",
+        "type": "onsite",
+        "customer": "海棠物业（合成）",
+        "customerId": "customer",
+        "companyId": "company-a",
+        "project": "松风花园 · 机房",
+        "device": "变频水泵控制柜",
+        "description": "频繁跳闸，预约现场检测",
+        "status": "pending_intake",
+        "version": 1
+      },
+      {
+        "id": "demo-quote",
+        "number": "DEMO-0002",
+        "type": "mail",
+        "customer": "海棠物业（合成）",
+        "customerId": "customer",
+        "companyId": "company-a",
+        "project": "海棠中心 · 中控",
+        "device": "工业控制主板",
+        "description": "上电无响应，需要检测与维修报价",
+        "status": "pending_customer_confirmation",
+        "version": 1,
+        "quote": {
+          "version": 1,
+          "amountCents": 128000,
+          "description": "板级维修与老化测试",
+          "warrantyMonths": 3,
+          "paymentTerms": "credit",
+          "prepayCents": 0,
+          "startRequiresPrepayment": false,
+          "approved": true,
+          "signed": false
+        }
+      },
+      {
+        "id": "demo-repair",
+        "number": "DEMO-0003",
+        "type": "onsite",
+        "customer": "海棠物业（合成）",
+        "customerId": "customer",
+        "companyId": "company-a",
+        "project": "松风花园 · 地库",
+        "device": "排污泵控制系统",
+        "description": "现场更换故障传感器",
+        "status": "repairing",
+        "version": 1,
+        "quote": {
+          "version": 1,
+          "amountCents": 68000,
+          "signed": true,
+          "approved": true
+        }
+      }
+    ],
+    "loans": [],
+    "purchases": [
+      {
+        "id": "demo-purchase",
+        "version": 1,
+        "supplier": "supplier",
+        "partId": "part-board",
+        "quantity": 10,
+        "received": 4,
+        "unitCents": 32000,
+        "note": "合成采购，支持分批收货"
+      }
+    ]
+  }
+}

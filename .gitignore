@@ -49,20 +49,24 @@ dist/
 
 # 本地项目技能与编译、调试、离线部署产物
 /.agents/skills/
-/发布包/
-/代码/项目依赖/*/发布包/
-/代码/项目依赖/*/.agents/skills/
+/.发布包/
+/项目代码/项目依赖/*/.发布包/
+/项目代码/项目依赖/*/.agents/skills/
 # Node.js 依赖与 Python 字节码缓存。
 node_modules
 __pycache__/
 *.pyc
 
 # Windows 桌面工程的 .NET 编译输出和中间文件
-/代码/项目代码/前端/PC端/WindowsOS/bin/
-/代码/项目代码/前端/PC端/WindowsOS/obj/
-/测试/前端/PC端/原生桌面端/Windows/bin/
-/测试/前端/PC端/原生桌面端/Windows/obj/
+/项目代码/大前端代码/PC／Web端代码/WindowsOS/bin/
+/项目代码/大前端代码/PC／Web端代码/WindowsOS/obj/
+/.测试/前端/PC端/原生桌面端/Windows/bin/
+/.测试/前端/PC端/原生桌面端/Windows/obj/
 
 # 各级项目报告仅保留在本机，含接入示例和内嵌依赖。
 .项目相关报告/
 项目相关报告/
+
+# Graphify 生成的图谱、报告和缓存只保留在本机。
+.graphify-out/
+graphify-out/

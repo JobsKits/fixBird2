@@ -1,0 +1,39 @@
+{
+  "package": "JobsGetWindow@Pods",
+  "hostTests": [
+    "Podfile",
+    "Podfile.deps",
+    "Podfile.lock",
+    "JobsByPods/.官网/验证/复验消费方.rb",
+    "JobsByPods/.官网/验证/用例/JobsGetWindow/JobsGetWindowStabilityTests.swift.txt"
+  ],
+  "digest": "49ff39f2e4d4f9cf3cf571cac40174ae24ce26094f785c868d5c1235c183d9d9",
+  "runs": [
+    {
+      "date": "2026-12-26",
+      "environment": "Apple Swift 6.4.4 · Swift 5 语言模式",
+      "kind": "语法解析",
+      "scope": "独立核验「场景窗口定位」本地源码。",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "root": "组件目录",
+      "command": "xcrun swiftc -frontend -parse -swift-version 5 'Inlines.swift' 'UIApplication.swift' 'UIWindowScene.swift'"
+    },
+    {
+      "date": "2026-12-26",
+      "environment": "Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64",
+      "kind": "消费方独立 XCTest",
+      "scope": "从导航栈定位最上层控制器，切换标签后返回当前选中控制器。",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        "JobsGetWindowStabilityTests/testSelectedTabDeterminesTopMostController()",
+        "JobsGetWindowStabilityTests/testTopMostControllerTraversesAnExplicitNavigationRoot()"
+      ],
+      "root": "啄木鸟维修平台 iOS 工程根目录",
+      "command": "ruby JobsByPods/.官网/验证/复验消费方.rb \"$SIMULATOR_UDID\""
+    }
+  ]
+}

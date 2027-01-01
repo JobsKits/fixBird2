@@ -61,15 +61,19 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-> 当前总行数：456（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
+> 当前总行数：458（有效行，不计空行、以 # 开头的行和代码围栏行，代码正文计入）
 
-本指南对应 `代码/项目代码/后端/后端代码/cmd/workbench` 和各客户端，适用于第一阶段本机合成演示。后端使用 [**Go**](https://go.dev/)，常规部署使用 [**PostgreSQL 19.x**](https://www.postgresql.org/docs/19/) 保存加密业务快照。完整目录见 [根说明](../README.md#directory)，平台入口见 [系统部署索引](#systems)。
+<span id="portable-platform">**单系统拷贝**</span> 例如在 Windows 运行，只需保留干净的 `项目代码/` 和完整的 `部署/Windows/`，保持相对层级。其他系统目录和部署根的说明文件都可省略。不要搬运旧实例、运行缓存或凭据。部署、反部署和归零都由所选系统目录提供。
+
+部署脚本内嵌初始工具版本、下载地址和 SHA-256 清单。Shell 的 `jobs_deploy_sources` 和 PowerShell 的 `Write-JobsDeploySources` 在构建目录中展开版本解析器、二维码源码及依赖许可。更新工具时要同步各平台并核对摘要。首次安装仍需准备匹配的工具和业务依赖。二维码仅编码经过核验的访问地址，不写入登录凭据。
+
+本指南对应 `项目代码/服务端代码/后端代码/cmd/workbench` 和各客户端，适用于第一阶段本机合成演示。后端使用 [**Go**](https://go.dev/)，常规部署使用 [**PostgreSQL 19.x**](https://www.postgresql.org/docs/19/) 保存加密业务快照。完整目录见 [根说明](../README.md#directory)，平台入口见 [系统部署索引](#systems)。
 
 ## 一、<span id="systems">系统入口与目录职责</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-部署前核对 [实现范围](../需求/技术方案与实现范围/技术方案与实现范围.md)、[交付清单](../需求/交付与运维清单/交付与运维清单.md) 和 [当前问题清单](../需求/当前问题清单/当前问题清单.md)。各端及目标系统的构建、设备业务和正式发布分别验收，见 [测试与验收](../测试/测试与分级验收/测试与分级验收.md)。普通使用者先看 [零基础说明](../代码/项目代码/README.md#usage-guide)。
+部署前核对 [实现范围](../.需求/技术方案与实现范围/技术方案与实现范围.md)、[交付清单](../.需求/交付与运维清单/交付与运维清单.md) 和 [当前问题清单](../.需求/当前问题清单/当前问题清单.md)。各端及目标系统的构建、设备业务和正式发布分别验收，见 [测试与验收](../.测试/测试与分级验收/测试与分级验收.md)。普通使用者先看 [零基础说明](../项目代码/README.md#usage-guide)。
 
-**最快运行方式**：在 `MacOS/` 文件夹中双击 [MacOS 部署快捷入口](./MacOS/【MacOS】双击部署（快捷入口）.command)，阅读自述并按回车，按菜单选择部署方式。启动成功后在“打开网页”[**fzf**](https://formulae.brew.sh/formula/fzf)菜单选择本次公网地址或本机地址，回车交给默认浏览器打开；打开后菜单继续保留，可反复选，不需要复制或输入网址。终端保持运行，停止服务按 `Ctrl+C`。
+**最快运行方式**：在 `MacOS/` 文件夹中双击 [MacOS 部署快捷入口](./MacOS/【MacOS】双击部署（快捷入口）.command)，阅读自述并按回车，按菜单选择部署方式。[**fzf**](https://github.com/junegunn/fzf) 每次选择独占一屏，↑/↓ 移动，回车确认。关掉菜单后可以继续查看原终端输出。启动成功后在“打开网页”[**fzf**](https://formulae.brew.sh/formula/fzf)菜单选择本次公网地址或本机地址，回车交给默认浏览器打开；打开后菜单继续保留，可反复选，不需要复制或输入网址。终端保持运行，停止服务按 `Ctrl+C`。
 
 本文档的文件链接以当前 `部署/` 目录为基准；下文命令除另有说明外，均从项目根目录执行。在本文件所在目录打开终端时，先执行 `cd ..`；路径包含中文或空格时保留引号。
 
@@ -77,7 +81,7 @@
 
 选择部署范围后，后续局域网地址、穿透及部署前数据库归零提示可按提示用 `←` 返回上一页。回退期间可以调整现有计划，确认后才接管本项目的旧服务。反部署阶段，清理配置、最终确认和可选归零按实际提示用 `←` 返回，重新选择后须再次确认。
 
-每个系统以自身的 `README.md` 作为完整部署说明，`部署/` 管理部署脚本，`反部署/` 管理停止与反部署边界。跨系统复用的辅助模块统一放在[公共组件](./公共组件/README.md)，不与操作系统目录混放；根目录保留总导航及共用锁清单。
+每个系统以自身的 `README.md` 作为完整部署说明，`部署/` 管理部署脚本，`反部署/` 管理停止与反部署边界。每个平台直接内嵌所需工具和清单，部署根的总说明仅供阅读。
 
 | 系统 | 资料 | 当前脚本状态 |
 | --- | --- | --- |
@@ -90,9 +94,9 @@
 
 **<span id="deployment-shortcuts">各系统部署／反部署快捷入口与唯一实现</span>**
 
-部署通过服务及网页检查后，终端打印维修工作台 `/`、Web 管理后台 `/admin/` 和可用的 HTTPS 官网 `/website/` 地址。部署机有图形会话时，优先自动打开已通过公信 HTTPS 验证的 Tunnel 官网。本机或局域网地址使用项目调试 CA，可按下文配置浏览器信任。正式模式使用部署方配置的 HTTPS 代理地址访问官网。方向键选择，回车打开入口，Esc 收起菜单。局域网及穿透模式的扫码页包含对应入口。官网与 Go 服务一同启停。[证书信任](#local-debug-tls) · [官网目录](../官网/README.md)
+部署通过服务及网页检查后，终端打印维修工作台 `/`、Web 管理后台 `/admin/` 和可用的 HTTPS 官网 `/website/` 地址。部署机有图形会话时，优先自动打开已通过公信 HTTPS 验证的 Tunnel 官网。本机或局域网地址使用项目调试 CA，可按下文配置浏览器信任。正式模式使用部署方配置的 HTTPS 代理地址访问官网。方向键选择，回车打开入口，Esc 收起菜单。局域网及穿透模式的扫码页包含对应入口。官网与 Go 服务一同启停。[证书信任](#local-debug-tls) · [官网目录](../.官网/README.md)
 
-[交互部署流程图](../官网/diagrams.html)覆盖 MacOS、Windows 和四个 Linux 发行版，可直接在本地浏览器打开，也可从部署后的官网架构区进入。各系统 README 保留静态 [**Mermaid**](https://mermaid.js.org/) 图与对应深链接。上表的部署图和反部署图分别说明两个入口的操作顺序，图上方可跳到同名脚本包查看执行细节。
+[交互部署流程图](../.官网/diagrams.html)覆盖 MacOS、Windows 和四个 Linux 发行版，可直接在本地浏览器打开，也可从部署后的官网架构区进入。各系统 README 保留静态 [**Mermaid**](https://mermaid.js.org/) 图与对应深链接。上表的部署图和反部署图分别说明两个入口的操作顺序，图上方可跳到同名脚本包查看执行细节。
 
 在本系统文件夹中按用途选择“部署”或“反部署”快捷入口；下表路径以各自系统目录为基准。两组快捷文件分别定位并调用 `部署/`、`反部署/` 中各自唯一的规范实现，复用原有自述、确认和完整流程，不保存另一套业务逻辑。
 
@@ -136,13 +140,13 @@ MacOS 快捷文件按自身位置转交对应 zsh 脚本；Windows 快捷 CMD �
 - 本地文件模式的备份同时保留原数据目录和匹配密钥。归零后尚无新业务数据时，可将备份内的 `Data/`（Windows 为 `data/`）作为隔离恢复的约束来源。已有后续撤权、删除或其他状态的实例，应使用最新约束来源，恢复目标使用新的目录。
 - 选择「不备份直接归零」后，必须精确输入全大写 `YES`。确认未通过时，再用 fzf 选择重新输入或取消，默认取消。Ctrl+C 或输入结束可退出。归零时停止对应部署进程，保留原密钥、证书、部署资料和数据库结构。归零后重新走系统部署入口启动，服务按现有初始化逻辑生成初始数据。
 - 默认定位当前项目的常规运行目录。MacOS 添加 `--lan` 可定位独立的局域网调试实例及已登记的仅本机 PostgreSQL 调试实例。Windows 添加 `-Lan` 可定位独立的局域网调试实例。曾通过 `WB_RUNTIME_DIR` 自定义运行目录的实例，运行归零前传入原值。
-- 对仍有加密快照且后端不支持归零的文件实例，确认后从当前源码在系统临时目录编译归零工具。优先复用可用的 Go，也可通过 `GO_BIN` 指定。找不到可用版本时按 `deploy-tools.lock.tsv` 下载官方 Go 发行包并核验 SHA-256。临时工具执行备份和清零，处理结束后回收。下载、编译或能力检查失败时保留业务快照。PostgreSQL 使用成功部署时登记的私有连接配置摘要处理应用聚合快照。归零前连接文件须与摘要一致。旧原点缺少摘要时跳过归零，使用原配置成功部署一次；只读检查、保留数据的反部署和文件存储不受影响。
+- 对仍有加密快照且后端不支持归零的文件实例，确认后从当前源码在系统临时目录编译归零工具。优先复用可用的 Go，也可通过 `GO_BIN` 指定。找不到可用版本时按 脚本内嵌清单 下载官方 Go 发行包并核验 SHA-256。临时工具执行备份和清零，处理结束后回收。下载、编译或能力检查失败时保留业务快照。PostgreSQL 使用成功部署时登记的私有连接配置摘要处理应用聚合快照。归零前连接文件须与摘要一致。旧原点缺少摘要时跳过归零，使用原配置成功部署一次；只读检查、保留数据的反部署和文件存储不受影响。
 
 最低资源预算及系统兼容边界见[最低支持的机器配置](#minimum-machine)，公共工具与运行数据目录见[机器环境说明](#machine-environment)。
 
 ### 1.1、<span id="policy">源码与数据约定</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-各系统构建同一份 [Go 服务端](../代码/项目代码/后端/后端代码/README.md)，不复制业务实现。通用环境变量、手动前台运行及验证边界在本文对应章节维护。
+各系统构建同一份 [Go 服务端](../项目代码/服务端代码/后端代码/README.md)，不复制业务实现。通用环境变量、手动前台运行及验证边界在本文对应章节维护。
 
 部署与反部署入口成对提供。部署前保存原有程序、必要配置、产物与资源归属，反部署核对后停止属于该项目的进程、恢复原有产物，并撤回本次新增的程序、依赖与 SDK。显式指定、系统 PATH 或机器环境中原有的健康公共工具继续保留；不按工具名称批量卸载，不修改其它项目、系统服务或全局环境。
 
@@ -171,7 +175,7 @@ Shell 命令追加 `--check` 或 `--plan`；PowerShell 追加 `-Check` 或 `-Pla
 
 反部署审计默认放在 Runtime 外、同级的 `UndeploymentBackups/`。Shell 可用 `WB_UNDEPLOY_BACKUP_DIR` 指定不与运行资料重叠的位置。数据库归零的业务备份默认写入系统桌面，也可在菜单指定独立目录。备份和审计须作私有资料保管。PostgreSQL 19 仅处理当前应用的 `v38_workbench_snapshot` 中 `id=1` 聚合记录，默认备份策略在清零时引用已验证备份，与最新业务内容和读取版本核对；备份失败、备份后出现新写入或版本冲突时保留数据并停止。不删除数据库、表结构、账号权限、其它记录或数据库服务，应用备份也不等于数据库完整灾备。
 
-MacOS 与四个 Linux 发行版的数据库归零将聚合备份写入独立 `database-attempt.*` 候选目录，主文件、摘要清单与 `.media/` 原件旁件一起保留；只读取唯一顶层 `sha256`，成功引用保存在 `database-backup.path`。失败后重试另建目标，保留旧候选及未知旁件，不通过删除目录腾位置；已开始的旧反部署按原检查点与既定数据策略续跑，以免重新选择或重复处理。具体位置及保管范围见各系统反部署说明，隔离验证入口见[媒体备份专项](../测试/部署/反部署/验证反部署.mjs/README.md)。
+MacOS 与四个 Linux 发行版的数据库归零将聚合备份写入独立 `database-attempt.*` 候选目录，主文件、摘要清单与 `.media/` 原件旁件一起保留；只读取唯一顶层 `sha256`，成功引用保存在 `database-backup.path`。失败后重试另建目标，保留旧候选及未知旁件，不通过删除目录腾位置；已开始的旧反部署按原检查点与既定数据策略续跑，以免重新选择或重复处理。具体位置及保管范围见各系统反部署说明，隔离验证入口见[媒体备份专项](../.测试/部署/反部署/验证反部署.mjs/README.md)。
 
 自行配置的 cpolar、命名 Tunnel、DNS、订阅、系统常驻项与电源设置继续按原记录单独撤回；部署脚本没有安装的对象不纳入自动删除。脚本源码、隔离回归和各目标系统实机反部署分别验收，不能用本机临时夹具推定 Windows／Linux 原生或真实数据库已验收。
 
@@ -181,9 +185,9 @@ MacOS 与四个 Linux 发行版的数据库归零将聚合备份写入独立 `da
 
 支持颜色且宽度足够的终端显示黑白方块码；窄窗口、纯文本、非 TTY、`TERM=dumb` 或 `NO_COLOR` 时保留 URL，并在 fzf 的“打开扫码页面”中打开本地 `index.html`。页面内嵌二维码，不依赖网络图片或在线二维码服务，同时保留 SVG／PNG；无桌面的服务器可取出这些本地文件后打开。选择器仍用方向键与回车，Esc收起、回车恢复，Ctrl+C停止本次服务。
 
-[二维码工具与固定依赖](./公共组件/地址二维码/README.md)由部署已准备的 Go 构建；不新增 Node.js／Python 运行依赖，不改业务模块。辅助构建或生成失败只告警，URL与服务仍然保留。二进制及每轮独占的 `access-qr-N/` 位于本次 Runtime 会话，归原有部署与反部署原点清单管理；退出或隧道地址变化时将旧页面标记失效，地址变化后重新生成。已另存图片无法远程撤销，重新部署应使用新码。
+[二维码工具与固定依赖](#portable-platform)由部署已准备的 Go 构建；不新增 Node.js／Python 运行依赖，不改业务模块。辅助构建或生成失败只告警，URL与服务仍然保留。二进制及每轮独占的 `access-qr-N/` 位于本次 Runtime 会话，归原有部署与反部署原点清单管理；退出或隧道地址变化时将旧页面标记失效，地址变化后重新生成。已另存图片无法远程撤销，重新部署应使用新码。
 
-二维码只包含访问地址，不包含账号、密码、令牌或签名；生成成功和扫码打开均不代表公网验收通过，仍用手机移动网络验证真实登录、写入、刷新重读及文件权限。隔离验证见[访问二维码验证](../测试/部署/二维码/验证访问二维码.mjs/README.md)。
+二维码只包含访问地址，不包含账号、密码、令牌或签名；生成成功和扫码打开均不代表公网验收通过，仍用手机移动网络验证真实登录、写入、刷新重读及文件权限。隔离验证见[访问二维码验证](../.测试/部署/二维码/验证访问二维码.mjs/README.md)。
 
 ## 二、<span id="routes">选择部署路线</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
@@ -207,7 +211,7 @@ MacOS 与四个 Linux 发行版的数据库归零将聚合备份写入独立 `da
 
 部署入口的 Go 构建统一使用 `-buildvcs=false`，业务二进制及本轮辅助工具的构建不依赖 Git 工作区状态。部署仍按源依赖锁构建，Git 过滤器配置保留。
 
-管理后台为 `代码/项目代码/前端/后台管理端/{Web,Flutter}` 两套客户端，均调用 `/api/v38`。此目录没有针对本平台应用的一键容器／集群部署包；下文容器示例仅准备演示数据库。
+管理后台为 `项目代码/大前端代码/后台管理端/{Web,Flutter}` 两套客户端，均调用 `/api/v38`。此目录没有针对本平台应用的一键容器／集群部署包；下文容器示例仅准备演示数据库。
 
 ### 2.1、<span id="minimum-machine">最低支持的机器配置</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
@@ -267,7 +271,7 @@ MacOS 真机联调默认使用同级的 `Runtime-LAN-<项目路径校验值>` �
 
 ### 3.2、<span id="sdk-and-data">SDK 与数据分别管理</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-公共工具按名称、版本、系统及架构隔离；已有工具还须达到当次官方稳定目标，不能只因健康便跳过版本检查。需要新增时，工具、下载暂存及 Go 构建缓存进入机器环境 `Projects/RepairWorkbench/<项目标识>/` 下的 `Tools/`、`Downloads/`、`GoCache/`，与其它项目和原有共享 SDK 分开，便于按原点完整撤回。来源及校验信息见 [SDK来源](#sdk-provenance) 和 [工具锁清单](./deploy-tools.lock.tsv)。不将公共 SDK、下载归档或 Go 缓存复制回源码，不以项目内软链接替代外置。
+公共工具按名称、版本、系统及架构隔离；已有工具还须达到当次官方稳定目标，不能只因健康便跳过版本检查。需要新增时，工具、下载暂存及 Go 构建缓存进入机器环境 `Projects/RepairWorkbench/<项目标识>/` 下的 `Tools/`、`Downloads/`、`GoCache/`，与其它项目和原有共享 SDK 分开，便于按原点完整撤回。来源及校验信息见 [SDK来源](#sdk-provenance) 和 [内嵌工具清单](#portable-platform)。不将公共 SDK、下载归档或 Go 缓存复制回源码，不以项目内软链接替代外置。
 
 Runtime 保留 `data/`、匹配 `keys/`、备份与恢复副本的原有相对结构；默认数据为其 `data/`，默认密钥为同级 `keys/storage.key`。已有显式 `WB_DATA_DIR`、`WB_KEY_FILE`、`WB_BACKUP_DIR` 配置继续有效。运行目录中的旧验证快照及密钥仍按数据保管，不能按构建缓存删除。
 
@@ -277,11 +281,11 @@ Runtime 保留 `data/`、匹配 `keys/`、备份与恢复副本的原有相对�
 
 部署入口从自身位置定位完整项目，通过 `WB_PROJECT_ROOT` 指定项目根；Go 手工运行同样需显式指定，或把二进制放在完整项目树内由其祖先定位。`WB_WEB_DIR`、各管理及 Flutter 静态目录、契约目录仍可显式覆盖。
 
-Flutter 发布网页默认位于各端 `Dist/Web/`；它是已构建发布副本，不属于源码或公共 SDK。重新构建按前端 README 操作。外置 Go 单测使用 [测试入口](../测试/后端/运行测试.py/README.md)，不把测试复制到业务源码。目标系统部署、真实数据库、联网下载及公网穿透仍分别验收。
+Flutter 发布网页默认位于各端 `Dist/Web/`；它是已构建发布副本，不属于源码或公共 SDK。重新构建按前端 README 操作。外置 Go 单测使用 [测试入口](../.测试/后端/运行测试.py/README.md)，不把测试复制到业务源码。目标系统部署、真实数据库、联网下载及公网穿透仍分别验收。
 
 ### 3.4、<span id="sdk-provenance">SDK 来源记录</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-以下是已有Apple Silicon共享Go的来源记录，保留来源、SHA256、许可文件及安装布局；不是本次部署采用版本的声明。静态[工具锁清单](./deploy-tools.lock.tsv)用于引导与精确摘要兜底，当次官方目标和实际采用版本以运行日志为准。
+以下是已有Apple Silicon共享Go的来源记录，保留来源、SHA256、许可文件及安装布局；不是本次部署采用版本的声明。静态[内嵌工具清单](#portable-platform)用于引导与精确摘要兜底，当次官方目标和实际采用版本以运行日志为准。
 
 ```json
 {
@@ -299,7 +303,7 @@ Flutter 发布网页默认位于各端 `Dist/Web/`；它是已构建发布副本
 
 ### 3.5、<span id="tool-updates">工具更新与业务依赖检查</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-六个系统的正常部署在确认用途并选择模式后，每次查询Go、fzf的官方最新稳定版；仅 Web 调试 Tunnel 模式在本机源站健康后查询 cloudflared。Go使用官方发行目录，fzf／cloudflared使用对应官方GitHub Release，排除预发布。菜单所需fzf及编译标准库[版本解析器](./公共组件/依赖版本/README.md)的Go可先复用健康工具，缺失时依静态锁校验引导；最终构建会再次按官方目标核验，静态锁不冒充当次最新版。
+六个系统的正常部署在确认用途并选择模式后，每次查询Go、fzf的官方最新稳定版；仅 Web 调试 Tunnel 模式在本机源站健康后查询 cloudflared。Go使用官方发行目录，fzf／cloudflared使用对应官方GitHub Release，排除预发布。菜单所需fzf及编译标准库[版本解析器](#portable-platform)的Go可先复用健康工具，缺失时依静态锁校验引导；最终构建会再次按官方目标核验，静态锁不冒充当次最新版。
 
 日志显示当前版本、官方稳定目标及实际采用路径。MacOS 的 Go、fzf 和 cloudflared 已可用但低于官方稳定目标时，直接回车沿用当前版本，输入任意字符后回车才尝试升级。MacOS 的显式 Go 或 fzf 未满足项目最低版本或功能要求时停止，由操作者修正配置。Windows 和 Linux 的显式路径继续核对官方稳定目标。缺少可用版本时按官方摘要准备受管版本。升级失败时复检并复用仍健康的旧版本，缺少健康版本时保留本机 HTTPS。其他系统继续按各平台说明检查并采用目标版。新工具进入项目专属机器缓存，反部署按原清单恢复专属资源，保留原有工具和之后的修改。
 
@@ -309,7 +313,7 @@ SDK元数据或归档获取的临时网络错误、限流及服务端故障采�
 
 后端与二维码业务库按当前模块路径报告可更新的稳定版本。MacOS 后端有候选时，回车确认升级，输入任意字符后回车或结束输入则跳过。入口先在临时 `module.mod/module.sum` 采用已显示的精确版本，核对依赖并运行后端外置 Go 单元回归，通过后才发布源码 `go.mod/go.sum`。回归失败按旧锁构建，发布遇到并发变化或残留事务记录时停止核对。二维码和其他平台的业务库仍只报告候选。检查默认每模块 30 秒，可用 `WB_DEPENDENCY_CHECK_TIMEOUT_SECONDS` 设置 1—300 秒。超时或查询失败显示检查未完成，后续可按现有锁构建。
 
-本入口不暗中升级Flutter、Pods、Gradle／Android或其它客户端依赖；它只托管已存在的Web及Flutter发布资源。客户端依赖更新须在各自工程单独回归；不会批量升级系统基础包或执行sudo、Homebrew、APT、DNF全局安装。隔离边界与命令见[依赖更新验证](../测试/部署/依赖更新/README.md)。
+本入口不暗中升级Flutter、Pods、Gradle／Android或其它客户端依赖；它只托管已存在的Web及Flutter发布资源。客户端依赖更新须在各自工程单独回归；不会批量升级系统基础包或执行sudo、Homebrew、APT、DNF全局安装。隔离边界与命令见[依赖更新验证](../.测试/部署/依赖更新/README.md)。
 
 ## 四、<span id="macos">MacOS 本机启动</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
@@ -317,7 +321,7 @@ SDK元数据或归档获取的临时网络错误、限流及服务端故障采�
 
 本机已准备的公共工具为官方 Go 1.27.2 `darwin-arm64`，适用于 [**MacOS**](https://www.apple.com/macos/) 的 Apple Silicon。来源、归档校验值与许可位置见 [SDK 来源记录](#sdk-provenance)。Intel Mac、Windows、Linux必须使用匹配平台工具；双模式入口可按锁定清单自动准备机器公共环境中的工具，也可按[Go官方说明](https://go.dev/doc/install)复用本人健康环境。
 
-`./代码/项目代码/后端/后端代码/go.mod` 声明最低 Go 1.26.0；已经实测的编译基线为已核验工具版本。默认启动脚本先找 `GO_BIN`，再找 `PATH`，再找机器环境中的已有 SDK，缺失时按锁清单准备。PATH 中版本过旧时，用 `GO_BIN` 明确选择可用工具。
+`./项目代码/服务端代码/后端代码/go.mod` 声明最低 Go 1.26.0；已经实测的编译基线为已核验工具版本。默认启动脚本先找 `GO_BIN`，再找 `PATH`，再找机器环境中的已有 SDK，缺失时按锁清单准备。PATH 中版本过旧时，用 `GO_BIN` 明确选择可用工具。
 
 ```zsh
 export WB_PROJECT_ROOT="$PWD"
@@ -325,8 +329,8 @@ export WB_ENV_ROOT="${WB_ENV_ROOT:-$HOME/Library/Caches/JobsSoftwareEnvironments
 export WB_RUNTIME_DIR="${WB_RUNTIME_DIR:-$HOME/Library/Application Support/JobsSoftwareProjects/RepairWorkbench/Runtime}"
 export GO_BIN="${GO_BIN:-$WB_ENV_ROOT/Go/go1.27.2/MacOS-arm64/go/bin/go}"
 pwd
-test -f './代码/项目代码/后端/后端代码/go.mod'
-test -f './代码/项目代码/前端/PC端/Web/维修工作台/index.html'
+test -f './项目代码/服务端代码/后端代码/go.mod'
+test -f './项目代码/大前端代码/PC／Web端代码/Web/维修工作台/index.html'
 test -x './部署/MacOS/部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command'
 "$GO_BIN" version
 lsof -nP -iTCP:8098 -sTCP:LISTEN
@@ -340,7 +344,7 @@ lsof -nP -iTCP:8098 -sTCP:LISTEN
 
 - 双击 [MacOS 部署快捷入口](./MacOS/【MacOS】双击部署（快捷入口）.command)。移动项目时保留它与同名脚本包的相对目录。
 
-- 阅读终端自述并按回车，用 fzf 的 `↑`／`↓` 选择“本地部署＋内网穿透”或“服务器部署”，回车确认、`Esc` 取消。MacOS 本地模式只需再按回车确认公开临时入口，不收邮箱，也不要求输入 `PUBLIC`；仅使用合成数据。确认后先按登记身份停止本项目旧实例，等待退出封存、解锁再准备依赖与构建；确认前取消及 `--check`／`--plan` 保留旧实例，未知归属或反部署作业保留并报告。脚本每次编译 `./代码/项目代码/后端/后端代码/cmd/workbench`，成功后以前台方式运行 `"${WB_RUNTIME_DIR}/workbench"`，本次后端健康后才建立隧道，构建失败不启动旧二进制。
+- 阅读终端自述并按回车，用 fzf 的 `↑`／`↓` 选择“本地部署＋内网穿透”或“服务器部署”，回车确认、`Esc` 取消。MacOS 本地模式只需再按回车确认公开临时入口，不收邮箱，也不要求输入 `PUBLIC`；仅使用合成数据。确认后先按登记身份停止本项目旧实例，等待退出封存、解锁再准备依赖与构建；确认前取消及 `--check`／`--plan` 保留旧实例，未知归属或反部署作业保留并报告。脚本每次编译 `./项目代码/服务端代码/后端代码/cmd/workbench`，成功后以前台方式运行 `"${WB_RUNTIME_DIR}/workbench"`，本次后端健康后才建立隧道，构建失败不启动旧二进制。
 
 - 启动后集中显示「部署结果」，包括主机、时间、模式、穿透状态及已核验的工作台、管理端和官网地址。局域网或公网地址可扫码，窄终端可用本地扫码页。网页菜单按 `Esc` 或选「返回部署结果」可回看结果并保持服务运行，回车再次打开菜单。`Ctrl+C` 或关闭终端回收本轮菜单、后端和隧道，保留数据、配置、密钥及首轮原点。[运行菜单与本机演示登录](./MacOS/README.md#runtime-result)
 
@@ -351,7 +355,7 @@ GO_BIN="$GO_BIN" \
 WB_ADDR='127.0.0.1:8098' \
 WB_DATA_DIR="${WB_RUNTIME_DIR}/data" \
 WB_KEY_FILE="${WB_RUNTIME_DIR}/keys/storage.key" \
-WB_WEB_DIR='./代码/项目代码/前端/PC端/Web/维修工作台' \
+WB_WEB_DIR='./项目代码/大前端代码/PC／Web端代码/Web/维修工作台' \
 WB_TIDB_DSN='' \
 WB_BACKUP_DIR='' \
 /bin/zsh './部署/MacOS/部署/【MacOS】启动维修工作台.command/【MacOS】启动维修工作台.command'
@@ -374,7 +378,7 @@ curl --fail --silent --show-error --cacert '/本机显示的公开CA文件' 'htt
 
 健康结果应包含 `status: ok`、`version: 3.8`、`mode: synthetic_demo`。当前没有新入口的 `/readyz`；`healthz` 只说明服务在响应，不保证运行中的数据库、业务数据或备份始终健康。
 
-工作台右上角进入账号页，用 `admin`、`dispatcher`、`finance`、`warehouse`、`customer` 等合成账号登录。统一演示密码为 `Demo-Repair-2026!`；完整角色与交接账号见 [演示账号](../代码/项目代码/README.md#demo-accounts)。
+工作台右上角进入账号页，用 `admin`、`dispatcher`、`finance`、`warehouse`、`customer` 等合成账号登录。统一演示密码为 `Demo-Repair-2026!`；完整角色与交接账号见 [演示账号](../项目代码/README.md#demo-accounts)。
 
 页面显示“合成演示”不能证明后端已连接；只有成功登录并读取授权工单后，才应显示服务端来源。服务重启后原会话失效，重新登录。停机前待验收工单重启后需核实线下异议，再办理“复核停机期间异议”。
 
@@ -385,14 +389,14 @@ curl --fail --silent --show-error --cacert '/本机显示的公开CA文件' 'htt
 | `WB_ENV_ROOT` | 公共 SDK 与依赖缓存根；默认按目标操作系统当前用户缓存目录解析 |
 | `WB_RUNTIME_DIR` | 本项目独立运行资料根；默认按目标系统用户资料／状态目录解析 |
 | `WB_PROJECT_ROOT` | 完整项目根；部署入口从自身位置解析后传给后端 |
-| `WB_ADMIN_DIR` | `代码/项目代码/前端/后台管理端/Web` |
-| `WB_ADMIN_FLUTTER_DIR` | `代码/项目代码/前端/后台管理端/Flutter/Dist/Web` |
-| `WB_CLIENT_FLUTTER_DIR` | `代码/项目代码/前端/移动端/Flutter/Dist/Web` |
-| `WB_ADMIN_CONTRACT_DIR` | `代码/项目代码/前端/后台管理端/共享契约`，唯一管理UI契约 |
+| `WB_ADMIN_DIR` | `项目代码/大前端代码/后台管理端/Web` |
+| `WB_ADMIN_FLUTTER_DIR` | `项目代码/大前端代码/后台管理端/Flutter/Dist/Web` |
+| `WB_CLIENT_FLUTTER_DIR` | `项目代码/大前端代码/移动端代码/Flutter/Dist/Web` |
+| `WB_ADMIN_CONTRACT_DIR` | `项目代码/大前端代码/后台管理端/共享契约`，唯一管理UI契约 |
 | `GO_BIN` | 启动与验证脚本使用的已有 Go 可执行文件；显式指定但无效时直接失败 |
 | `WB_ADDR` | `127.0.0.1:8098`；仅回环监听 |
 | `WB_DATA_DIR` | Runtime 下的 `data/`，保留 PostgreSQL 模式的私有原件目录 |
-| `WB_WEB_DIR` | 启动脚本使用项目根 `./代码/项目代码/前端/PC端/Web/维修工作台`；保持该静态资源边界，不要指向项目根或数据目录 |
+| `WB_WEB_DIR` | 启动脚本使用项目根 `./项目代码/大前端代码/PC／Web端代码/Web/维修工作台`；保持该静态资源边界，不要指向项目根或数据目录 |
 | `WB_KEY_FILE` | 未设置时取数据目录同级的 `keys/storage.key`；须保留原密钥 |
 | `WB_POSTGRES_DSN_FILE` | 私有连接配置绝对路径，默认 `<Runtime>/postgres.dsn`。独立局域网实例使用自己的文件 |
 | `WB_STORAGE_MODE` | 默认 `postgres`。旧文件维护、回滚和测试须明确选 `file` |
@@ -418,11 +422,11 @@ Runtime/
 
 旧文件实例仍以 `writer.lock` 和内核 `.writer.guard` 串行化写入。停止旧实例并按 [迁移流程](#postgresql-migration) 迁移，再选新运行目录。
 
-不把 本项目独立 Runtime、密钥、备份、日志或数据库配置公开为静态资源。默认 Logo 位于 `./代码/项目代码/前端/PC端/Web/维修工作台/assets/RepairLogo.png`，运行时使用本地打包资源。
+不把 本项目独立 Runtime、密钥、备份、日志或数据库配置公开为静态资源。默认 Logo 位于 `./项目代码/大前端代码/PC／Web端代码/Web/维修工作台/assets/RepairLogo.png`，运行时使用本地打包资源。
 
 ### 5.1、<span id="reading-audit-capacity">读取权限、审计与容量</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-工单读取统一使用 [职责矩阵](../代码/项目代码/后端/README.md#field-permissions)：管理员／调度／财务可读成本提成，工程师／仓库只读本人成本，质检及外部角色无成本提成。财务审批、发票及现金交接事件的内部正文也按矩阵过滤，原件下载重新校验工单授权与证据职责。公开报告及本人上传资料保持可读；私有附件依据已有阶段与资料引用判断，仍需正式用途分类模型。
+工单读取统一使用 [职责矩阵](../项目代码/服务端代码/README.md#field-permissions)：管理员／调度／财务可读成本提成，工程师／仓库只读本人成本，质检及外部角色无成本提成。财务审批、发票及现金交接事件的内部正文也按矩阵过滤，原件下载重新校验工单授权与证据职责。公开报告及本人上传资料保持可读；私有附件依据已有阶段与资料引用判断，仍需正式用途分类模型。
 
 管理员在设置页查看安全审计，接口为 `GET /api/v38/audit?page=1&pageSize=30`，只有管理员可用。账号停用／启用保存操作人、目标、原因、前后状态与授权版本；它们与账号变更同一次原子提交。完整工单详情、完整工单幂等重试、原件下载和导出在返回内容前持久保存读取审计；审计保存失败时请求失败，不释放资料。审计与业务仍在同一加密聚合快照中，没有独立不可篡改审计或独立运维审计服务。
 
@@ -432,11 +436,11 @@ Runtime/
 
 ### 5.2、<span id="payment-acceptance-calendar">先款、验收原件与质保日期</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-维修报价只有明确设置 `quote.startRequiresPrepayment=true` 才要求先款开修；此时约定预付款须大于零，核实收款减退款的净额达到约定后允许开修。仅填写预付款金额不自动形成先款约定，旧快照缺少开关按 false 处理。现款销售仍须核实达到冻结报价总额后才可出库，应收调整不改变该门槛；账期销售保留原有预付款条件。报价形成新版本，客户签署前展示当前约定，见 [执行门槛合同](../代码/项目代码/后端/README.md#execution-payment-contract)。
+维修报价只有明确设置 `quote.startRequiresPrepayment=true` 才要求先款开修；此时约定预付款须大于零，核实收款减退款的净额达到约定后允许开修。仅填写预付款金额不自动形成先款约定，旧快照缺少开关按 false 处理。现款销售仍须核实达到冻结报价总额后才可出库，应收调整不改变该门槛；账期销售保留原有预付款条件。报价形成新版本，客户签署前展示当前约定，见 [执行门槛合同](../项目代码/服务端代码/README.md#execution-payment-contract)。
 
 人工验收通过或不通过均追加 `acceptanceRecords`，保存原件、签署人、时间和报价／工单版本；不通过继续保留异议，后续通过不覆盖原件。完整记录仅向当前授权客户经办人及管理员／调度／财务返回，列表摘要不含原件。记录随加密快照备份和恢复，恢复仍使用最新源的当前授权；旧版本已丢失的原件不能补造。普通页面提供历史只读展示，不通过提交路径由公开 API 及正式测试覆盖。
 
-新验收按中国日期加 1 至 60 个完整日历月，目标月无同日则取月末；质保截止日全天有效，次日中国时间零点到期。升级不会重算已有持久化截止日；历史订单应按真实约定核对，详见 [验收签署与日历合同](../代码/项目代码/后端/README.md#acceptance-history-contract)。
+新验收按中国日期加 1 至 60 个完整日历月，目标月无同日则取月末；质保截止日全天有效，次日中国时间零点到期。升级不会重算已有持久化截止日；历史订单应按真实约定核对，详见 [验收签署与日历合同](../项目代码/服务端代码/README.md#acceptance-history-contract)。
 
 <a id="tidb"></a>
 
@@ -489,11 +493,11 @@ export WB_PROJECT_ROOT="$PWD"
 export WB_RUNTIME_DIR="${WB_RUNTIME_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/JobsSoftwareProjects/RepairWorkbench/Runtime}"
 go version
 mkdir -p "$WB_RUNTIME_DIR"
-go -C ./代码/项目代码/后端/后端代码 build -o "$WB_RUNTIME_DIR/workbench" ./cmd/workbench && \
+go -C ./项目代码/服务端代码/后端代码 build -o "$WB_RUNTIME_DIR/workbench" ./cmd/workbench && \
 WB_ADDR=127.0.0.1:8098 \
 WB_DATA_DIR="$WB_RUNTIME_DIR/data" \
 WB_KEY_FILE="$WB_RUNTIME_DIR/keys/storage.key" \
-WB_WEB_DIR=./代码/项目代码/前端/PC端/Web/维修工作台 \
+WB_WEB_DIR=./项目代码/大前端代码/PC／Web端代码/Web/维修工作台 \
 WB_TIDB_DSN='' \
 WB_BACKUP_DIR='' \
 "$WB_RUNTIME_DIR/workbench"
@@ -511,12 +515,12 @@ if (-not $env:WB_RUNTIME_DIR) { $env:WB_RUNTIME_DIR = Join-Path $env:LOCALAPPDAT
 go version
 if ($LASTEXITCODE -ne 0) { throw 'Go 不可用' }
 New-Item -ItemType Directory -Force $env:WB_RUNTIME_DIR | Out-Null
-go -C ./代码/项目代码/后端/后端代码 build -o (Join-Path $env:WB_RUNTIME_DIR 'workbench.exe') ./cmd/workbench
+go -C ./项目代码/服务端代码/后端代码 build -o (Join-Path $env:WB_RUNTIME_DIR 'workbench.exe') ./cmd/workbench
 if ($LASTEXITCODE -ne 0) { throw 'Go 构建失败' }
 $env:WB_ADDR = '127.0.0.1:8098'
 $env:WB_DATA_DIR = Join-Path $env:WB_RUNTIME_DIR 'data'
 $env:WB_KEY_FILE = Join-Path $env:WB_RUNTIME_DIR 'keys/storage.key'
-$env:WB_WEB_DIR = './代码/项目代码/前端/PC端/Web/维修工作台'
+$env:WB_WEB_DIR = './项目代码/大前端代码/PC／Web端代码/Web/维修工作台'
 $env:WB_TIDB_DSN = ''
 $env:WB_BACKUP_DIR = ''
 & (Join-Path $env:WB_RUNTIME_DIR 'workbench.exe')
@@ -530,7 +534,7 @@ $env:WB_BACKUP_DIR = ''
 
 ```sh
 node --version
-node './代码/项目代码/前端/PC端/Web/离线预览.mjs'
+node './项目代码/大前端代码/PC／Web端代码/Web/离线预览.mjs'
 ```
 
 打开 [离线预览](http://127.0.0.1:8099/)，按 `Ctrl+C` 停止。该服务公开维修工作台，以及 `/admin/` 新 Web 管理端、已构建的 `/admin-flutter/` 和 `/client-flutter/`、管理界面契约与共用字体；Flutter 未构建时对应路径为404。API 返回 `503 offline_preview`，不会读写 本项目独立 Runtime 或连接数据库。自定义端口使用环境变量 `WB_PREVIEW_PORT`。
@@ -541,7 +545,7 @@ node './代码/项目代码/前端/PC端/Web/离线预览.mjs'
 
 服务端写入失败时保留输入并提示拒绝；超时或返回结构错误时提示结果未知，不显示保存成功、不自动重放，也不把真实表单、签名、附件复制到演示数据。一次业务意图保留原请求键用于核对，无关弹窗不清除该键；明确成功后只释放对应意图，同样内容的下一次办理使用新键，避免合法重复采购／借用被旧结果吞掉。
 
-网页动作版本／返修关联、导出身份及嵌套完整响应保护尚待补齐；独立演示也有本地业务边界问题，见 [当前问题清单](../需求/当前问题清单/当前问题清单.md)。演示可操作不代表对应真实接口放行。
+网页动作版本／返修关联、导出身份及嵌套完整响应保护尚待补齐；独立演示也有本地业务边界问题，见 [当前问题清单](../.需求/当前问题清单/当前问题清单.md)。演示可操作不代表对应真实接口放行。
 
 连接页只接受与当前网页同源的 API 地址，留空代表当前地址；需要不同端口时，先打开该端口的工作台再登录。`file://` 页面仅作离线合成预览，不连接后端，也没有默认回退到其它端口的行为。建议用上述静态服务预览。离线样例操作不能当成服务端已保存；正式记录、签署和票据按页面来源区分。Logo 使用本地资源，当前没有必须联网加载的视觉素材。
 
@@ -597,7 +601,7 @@ WB_TIDB_DSN='' \
 WB_ADDR='127.0.0.1:18098' \
 WB_DATA_DIR="${WB_RUNTIME_DIR}/restore-drill-20261014-01" \
 WB_KEY_FILE="${WB_RUNTIME_DIR}/keys/storage.key" \
-WB_WEB_DIR='./代码/项目代码/前端/PC端/Web/维修工作台' \
+WB_WEB_DIR='./项目代码/大前端代码/PC／Web端代码/Web/维修工作台' \
 WB_TIDB_DSN='' \
 WB_BACKUP_DIR='' \
 "${WB_RUNTIME_DIR}/workbench"
@@ -611,7 +615,7 @@ WB_BACKUP_DIR='' \
 
 ## 九、<span id="maintenance">升级、停止与项目移动</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-- 记录当前存储路线、数据目录、密钥路径、数据库、监听地址和备份目标，保留当前代码及 `代码/项目代码/前端/PC端/Web/维修工作台` 页面版本。
+- 记录当前存储路线、数据目录、密钥路径、数据库、监听地址和备份目标，保留当前代码及 `项目代码/大前端代码/PC／Web端代码/Web/维修工作台` 页面版本。
 
 - 在原服务终端按 `Ctrl+C`。程序进行最多 5 秒的 HTTP 停机处理，正常退出释放文件写锁；不使用强制杀死或批量关闭进程作为常规停止方式。
 
@@ -621,7 +625,7 @@ WB_BACKUP_DIR='' \
 
 - 用原存储与原密钥启动，重新登录，检查健康、存储来源、关键工单与附件，并核对停机期间异议。当前快照 schema 为 38；未来版本若改变格式，先检查其明确迁移方案，不把更换二进制当成自动数据迁移。
 
-项目可整体移动，但要保留启动相对链接、`代码/项目代码/后端/后端代码`、`代码/项目代码/前端/PC端/Web/维修工作台`、工具及运行数据。使用外部绝对目录或独立介质时，它们不会随项目移动；记录并验证实际路径。浏览器的服务地址与账号会话也需按新地址重新配置。
+项目可整体移动，但要保留启动相对链接、`项目代码/服务端代码/后端代码`、`项目代码/大前端代码/PC／Web端代码/Web/维修工作台`、工具及运行数据。使用外部绝对目录或独立介质时，它们不会随项目移动；记录并验证实际路径。浏览器的服务地址与账号会话也需按新地址重新配置。
 
 按 `Ctrl+C` 停止应用仍保留程序、依赖与业务数据；需要撤回部署时运行[本系统配对反部署脚本](#undeployment)。反部署只处理有原点归属的程序／依赖及明确选定的数据；原有共享 Go、数据库服务、卷和其它应用不按名称批量删除。
 
@@ -654,12 +658,12 @@ MacOS 启动日志在系统临时目录的 `【MacOS】启动维修工作台.log
 
 ## 十一、<span id="verification">验收入口与正式部署条件</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-按 [测试与验收](../测试/测试与分级验收/测试与分级验收.md) 确定环境、数据、用例和当前结果。构建、安装、目标环境业务与正式发布分别核验，不根据演示页面或交叉构建推定生产通过。
+按 [测试与验收](../.测试/测试与分级验收/测试与分级验收.md) 确定环境、数据、用例和当前结果。构建、安装、目标环境业务与正式发布分别核验，不根据演示页面或交叉构建推定生产通过。
 
 可选验证入口在项目根运行，会创建自己的临时服务与合成数据，不连接当前实例：
 
 ```sh
-node './测试/后端/接口/验证工作台.mjs'
+node './.测试/后端/接口/验证工作台.mjs'
 ```
 
 文档核对命令路径、环境变量、CLI 参数、相对链接与代码围栏；不将静态检查或交叉编译写成新的 Windows／Linux／数据库部署实测。
@@ -693,7 +697,7 @@ Web管理端随Go服务位于 `/admin/`，共同规范位于 `/admin-contract/ad
 | RockyLinux | `/bin/bash './部署/RockyLinux/部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](./RockyLinux/README.md#local-tunnel) |
 | AlibabaCloudLinux | `/bin/bash './部署/AlibabaCloudLinux/部署/【Linux】部署维修工作台.sh/【Linux】部署维修工作台.sh'` | [本平台教程](./AlibabaCloudLinux/README.md#local-tunnel) |
 
-- 选择“本地部署＋内网穿透”：模式确认后先核对 Go 和 fzf，完成依赖、构建与本机 HTTPS 体检。仅 Tunnel 模式再查询 cloudflared 官方稳定版。缺少可用 cloudflared 时校验后准备。MacOS 已有健康旧版的更新键位见[工具更新](#tool-updates)。工具无法继续时保留已健康的本机服务。构建成功且本次回环 HTTPS 通过严格健康检查后才连接免费 Cloudflare Quick Tunnel，无需注册账号、购买域名或云主机。穿透客户端使用本次会话配置和公开 CA 验证 HTTPS 源站，清除继承的 `TUNNEL_*` 后启动。首次下载和 Go 依赖需要网络。Go 与 fzf 的临时网络失败按既有规则重试，Ctrl+C 可取消。Tunnel 查询或下载失败则保留本机入口；来源、摘要或参数出错时停用本次 Tunnel。系统还需自带基础下载／解压／校验工具（Shell需要curl、tar与shasum或sha256sum）；不会自动执行sudo、brew、apt、dnf或全局安装。来源清单见[锁定文件](./deploy-tools.lock.tsv)。
+- 选择“本地部署＋内网穿透”：模式确认后先核对 Go 和 fzf，完成依赖、构建与本机 HTTPS 体检。仅 Tunnel 模式再查询 cloudflared 官方稳定版。缺少可用 cloudflared 时校验后准备。MacOS 已有健康旧版的更新键位见[工具更新](#tool-updates)。工具无法继续时保留已健康的本机服务。构建成功且本次回环 HTTPS 通过严格健康检查后才连接免费 Cloudflare Quick Tunnel，无需注册账号、购买域名或云主机。穿透客户端使用本次会话配置和公开 CA 验证 HTTPS 源站，清除继承的 `TUNNEL_*` 后启动。首次下载和 Go 依赖需要网络。Go 与 fzf 的临时网络失败按既有规则重试，Ctrl+C 可取消。Tunnel 查询或下载失败则保留本机入口；来源、摘要或参数出错时停用本次 Tunnel。系统还需自带基础下载／解压／校验工具（Shell需要curl、tar与shasum或sha256sum）；不会自动执行sudo、brew、apt、dnf或全局安装。来源清单见[内嵌工具清单](#portable-platform)。
 
 - **MacOS 本地模式：** 直接采用公开演示／App 联调，模式选定后再按回车确认公开，不收邮箱，不要求输入 `PUBLIC`，继承的 `WB_TUNNEL_ALLOWED_MAIL` 不会重新启用邮箱门禁。自述、模式选择或公开确认取消均保留旧实例；确认后先按登记身份停止本项目旧实例，等待其退出封存、解锁再部署，未知归属与反部署作业保留并报告。此调整仅适用于 MacOS。
 

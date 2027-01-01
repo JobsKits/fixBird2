@@ -180,6 +180,10 @@
       "TestTiDBPersistenceEncryptedCASAndRestart",
       "TestTiDBTLSRejectsUnsafeConfigurationBeforeNetwork"
     ],
+    "internal/workbench/support_logs_test.go": [
+      "TestSupportDiscover",
+      "TestSupportWindowAndPagination"
+    ],
     "internal/workbench/writer_lock_test.go": [
       "TestWriterLockCloseReopensAndKeepsGuard",
       "TestWriterLockConcurrentProcessesHaveOneOwner",

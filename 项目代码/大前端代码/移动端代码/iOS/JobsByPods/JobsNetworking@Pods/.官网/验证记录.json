@@ -1,0 +1,40 @@
+{
+  "package": "JobsNetworking@Pods",
+  "hostTests": [
+    "Podfile",
+    "Podfile.deps",
+    "Podfile.lock",
+    "JobsByPods/.官网/验证/复验消费方.rb",
+    "JobsByPods/.官网/验证/用例/JobsNetworking/JobsNetworkingStabilityTests.swift.txt"
+  ],
+  "digest": "5ef1f65a003ad5c6dbc96f046fd2301cb648d26d5b51e8b614479cc97acb33a1",
+  "runs": [
+    {
+      "date": "2026-12-26",
+      "environment": "Apple Swift 6.4.4 · Swift 5 语言模式",
+      "kind": "语法解析",
+      "scope": "独立核验「网络请求与文件传输」本地源码。",
+      "passed": 42,
+      "failed": 0,
+      "skipped": 0,
+      "root": "组件目录",
+      "command": "xcrun swiftc -frontend -parse -swift-version 5 'Adapters/AF4.x/Compat.swift' 'Adapters/AF4.x/Placeholder.swift' 'Adapters/AF5.x/Compat.swift' 'Adapters/AF5.x/Placeholder.swift' 'Adapters/PromiseKit/JobsAgent+PromiseKit.swift' 'Agent/HTTPClient.swift' 'Agent/JobsAgent.swift' 'Agent/JobsDefaultAgent.swift' 'Agent/JobsPreparedRequest.swift' 'Agent/JobsResponseEvent.swift' 'Async/JobsAgent+Async.swift' 'Async/JobsBatch.swift' 'Async/JobsDownload+Async.swift' 'Async/JobsUpload+Async.swift' 'Async/JobsWorkflow.swift' 'Cache/JobsCacheKey.swift' 'Cache/JobsCachePolicy.swift' 'Cache/JobsCacheStore.swift' 'Core/APIResponse.swift' 'Core/JobsEnvelope.swift' 'Core/JobsError.swift' 'Download/JobsDefaultAgent+Download.swift' 'Download/JobsDownload.swift' 'Download/JobsDownloadRequest.swift' 'Download/JobsDownloadValidator.swift' 'Request/JobsParameterEncoding.swift' 'Request/JobsRequest.swift' 'Request/JobsValue.swift' 'RequestConfig/JobsHooks.swift' 'RequestConfig/JobsNetworkingDebugEnvironment/JobsNetworkingDebugEnvironment.swift' 'RequestConfig/JobsRequestConfig.swift' 'RequestConfig/JobsRetryPolicy.swift' 'RequestConfig/JobsSSLPinning.swift' 'Support/HTTPMethod.swift' 'Support/JobsAsyncResultBox.swift' 'Support/JobsLogger.swift' 'Support/JobsRequestToken.swift' 'Support/JobsTrace.swift' 'Types/AnySendable+Network.swift' 'Upload/JobsDefaultAgent+Upload.swift' 'Upload/JobsUpload.swift' 'Upload/JobsUploadRequest.swift'"
+    },
+    {
+      "date": "2026-12-26",
+      "environment": "Xcode 27.3 · iPhone 17 模拟器 · iOS 27.3 · Debug arm64",
+      "kind": "消费方独立 XCTest",
+      "scope": "缓存键能区分参数类型和请求体，非有限数值在发送前被拒绝，重复取消只生效一次。",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        "JobsNetworkingStabilityTests/testCacheKeyKeepsTypesSeparatorsAndBodyIdentity()",
+        "JobsNetworkingStabilityTests/testCancelIsIdempotentAndLateHandlerRunsImmediately()",
+        "JobsNetworkingStabilityTests/testNonfiniteJSONValuesAreRejectedBeforeTransport()"
+      ],
+      "root": "啄木鸟维修平台 iOS 工程根目录",
+      "command": "ruby JobsByPods/.官网/验证/复验消费方.rb \"$SIMULATOR_UDID\""
+    }
+  ]
+}
